@@ -786,7 +786,7 @@ export default function TransactionsView({
         </section>
       </main>
 
-      <footer className="ledger-footer txv-footer w-full border-t border-b border-neutral-200 bg-white font-mono font-normal text-xs text-zinc-600">
+      <footer className="txv-footer h-16 px-6 border-t border-zinc-200 bg-white flex items-center justify-between w-full font-mono font-normal text-xs text-zinc-600 shrink-0">
         <span className="font-mono font-normal text-xs">
           MENAMPILKAN {filteredTransactions.length} DARI {transactions.length} BARIS
         </span>

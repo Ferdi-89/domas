@@ -18,7 +18,7 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: 20px; /* gap-5, sama seperti jarak main↔footer di Beranda */
   width: 100%;
   max-width: none;
   min-height: 100%;
@@ -27,11 +27,6 @@
 
 /* Utility yang dipakai JSX tetapi tidak tersedia global. */
 .txv-shell.text-neutral-500 { color: #71717a; }
-.txv-footer.border-neutral-200 { border-color: #e4e4e7; }
-.txv-footer.border-b {
-  border-bottom-width: 1px;
-  border-bottom-style: solid;
-}
 
 .txv-main {
   box-sizing: border-box;
@@ -246,7 +241,7 @@
 }
 
 /* Bottom status bar: menyentuh garis sidebar di kiri & ujung kanan layar. */
-.ledger-footer.txv-footer {
+.txv-footer {
   position: sticky;
   z-index: 5;
   bottom: 0;
@@ -259,8 +254,7 @@
   margin: 0;
   padding: 0 24px;
   border: 0;
-  border-top: 1px solid #e4e4e7; /* border-t border-neutral-200 */
-  border-bottom: 1px solid #e4e4e7;
+  border-top: 1px solid #e4e4e7; /* border-t border-zinc-200, sama seperti Beranda */
   border-radius: 0;
   background: #ffffff;
   color: #52525b;
@@ -908,10 +902,6 @@
     grid-template-columns: 1fr;
   }
 
-  .ledger-footer.txv-footer {
-    padding: 0 16px;
-  }
-
   .txv-head-right {
     justify-content: flex-start;
   }
@@ -920,10 +910,6 @@
 @media (max-width: 480px) {
   .txv-main {
     padding: 14px;
-  }
-
-  .ledger-footer.txv-footer {
-    padding: 0 14px;
   }
 }
 
