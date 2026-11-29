@@ -753,7 +753,7 @@ export default function Home() {
       )}
 
       <div
-        className="app-main flex-1 flex flex-col h-full overflow-hidden"
+        className="app-main flex-1 flex flex-col h-full min-h-0 overflow-hidden"
         style={supabase && session && user ? undefined : { marginLeft: 0 }}
       >
       {supabase && session && user && (
@@ -776,7 +776,7 @@ export default function Home() {
         </div>
       )}
 
-      <div className="flex-1 overflow-hidden flex flex-col">
+      <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
       {/* Jika Supabase Belum Dikonfigurasi */}
       {!supabase && (
         <div className="app-content flex-1 overflow-y-auto">

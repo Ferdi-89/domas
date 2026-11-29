@@ -342,8 +342,8 @@ export default function DashboardView({
   }
 
   return (
-    <div className="dashboard ledger-dashboard flex-1 flex flex-col h-full overflow-hidden gap-5">
-      <main className="flex-1 flex flex-col h-full overflow-hidden gap-5">
+    <div className="dashboard ledger-dashboard flex-1 flex flex-col h-full min-h-0 overflow-hidden gap-5">
+      <main className="flex-1 flex flex-col h-full min-h-0 overflow-y-auto gap-5">
       <section className="system-banner bg-amber-50/70" role="status">
         <span className="system-banner-icon" aria-hidden="true">!</span>
         <div>
@@ -717,13 +717,27 @@ export default function DashboardView({
       </div>
       </main>
 
-      <footer className="h-16 px-6 border-t border-zinc-200 bg-white flex items-center justify-between w-full text-xs font-mono text-zinc-600 shrink-0">
-        <span>MENAMPILKAN {filteredRecentTransactions.length} DARI {totalEntri} BARIS</span>
-        <span>• DEBIT: <span className="text-red-600">-{formatRupiah(totalExpense)}</span></span>
-        <span>• KREDIT: <span className="text-emerald-600">+{formatRupiah(totalIncome)}</span></span>
+      <footer className="h-16 px-6 border-t border-zinc-200 bg-white flex items-center justify-between w-full font-mono font-normal text-xs text-zinc-600 shrink-0">
+        <span className="font-mono font-normal text-xs">
+          MENAMPILKAN {filteredRecentTransactions.length} DARI {totalEntri} BARIS
+        </span>
+        <span className="font-mono font-normal text-xs">
+          • DEBIT:{' '}
+          <span className="text-red-600 font-mono font-normal text-xs">
+            -{formatRupiah(totalExpense)}
+          </span>
+        </span>
+        <span className="font-mono font-normal text-xs">
+          • KREDIT:{' '}
+          <span className="text-emerald-600 font-mono font-normal text-xs">
+            +{formatRupiah(totalIncome)}
+          </span>
+        </span>
         <div className="flex items-center gap-2">
-          <span className="border border-zinc-300 px-2 py-1 text-[11px] text-zinc-700">J / K</span>
-          <span className="text-zinc-600">Navigasi Entri</span>
+          <span className="border border-zinc-300 px-2 py-1 font-mono font-normal text-xs text-zinc-700">
+            J / K
+          </span>
+          <span className="font-mono font-normal text-xs text-zinc-600">Navigasi Entri</span>
         </div>
       </footer>
     </div>
