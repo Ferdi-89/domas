@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 70" width="120" height="70" fill="none">
+  <!-- Sleeping / Loafing Square Black Cat (Tidur Santai Petak) -->
+  <!-- Wide flat rectangular body -->
+  <rect x="15" y="24" width="90" height="42" fill="#09090B" stroke="#09090B" stroke-width="2"/>
+  
+  <!-- Flat relaxed ears -->
+  <polygon points="15,24 15,10 32,24" fill="#09090B"/>
+  <polygon points="45,24 60,10 60,24" fill="#09090B"/>
+
+  <!-- Contented sleeping closed eyes (minimal horizontal slits) -->
+  <line x1="28" y1="40" x2="42" y2="40" stroke="#FFFFFF" stroke-width="3"/>
+  <line x1="50" y1="40" x2="64" y2="40" stroke="#FFFFFF" stroke-width="3"/>
+  
+  <!-- Tiny nose -->
+  <rect x="44" y="47" width="5" height="3" fill="#A1A1AA"/>
+
+  <!-- Tiny square tail curled flat -->
+  <rect x="100" y="48" width="14" height="10" fill="#09090B"/>
+  <rect x="106" y="38" width="8" height="12" fill="#09090B"/>
+
+  <!-- Whiskers -->
+  <line x1="8" y1="44" x2="22" y2="44" stroke="#09090B" stroke-width="1.5"/>
+  <line x1="72" y1="44" x2="86" y2="44" stroke="#09090B" stroke-width="1.5"/>
+</svg>

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none">
+  <!-- Waving / Holding Money Coin Square Black Cat (Kucing Finansial / Menyapa) -->
+  <!-- Crisp square black body -->
+  <rect x="22" y="32" width="76" height="76" fill="#09090B" stroke="#09090B" stroke-width="2"/>
+  
+  <!-- Sharp ears -->
+  <polygon points="22,32 22,8 46,32" fill="#09090B"/>
+  <polygon points="98,32 98,8 74,32" fill="#09090B"/>
+  <polygon points="26,30 26,16 40,30" fill="#27272A"/>
+  <polygon points="94,30 94,16 80,30" fill="#27272A"/>
+
+  <!-- Square Eyes -->
+  <rect x="36" y="50" width="12" height="12" fill="#FFFFFF"/>
+  <rect x="42" y="52" width="5" height="8" fill="#09090B"/>
+  
+  <rect x="68" y="50" width="12" height="12" fill="#FFFFFF"/>
+  <rect x="70" y="52" width="5" height="8" fill="#09090B"/>
+
+  <!-- Tiny square nose -->
+  <rect x="55" y="68" width="6" height="4" fill="#E4E4E7"/>
+  
+  <!-- Whiskers -->
+  <line x1="10" y1="64" x2="26" y2="64" stroke="#09090B" stroke-width="2"/>
+  <line x1="8" y1="72" x2="26" y2="70" stroke="#09090B" stroke-width="2"/>
+  <line x1="90" y1="64" x2="106" y2="64" stroke="#09090B" stroke-width="2"/>
+  <line x1="90" y1="70" x2="108" y2="72" stroke="#09090B" stroke-width="2"/>
+
+  <!-- Left paw down -->
+  <rect x="32" y="102" width="14" height="4" fill="#27272A"/>
+  <rect x="70" y="102" width="14" height="4" fill="#27272A"/>
+
+  <!-- Raised waving paw holding sharp golden coin -->
+  <rect x="94" y="38" width="14" height="14" fill="#09090B"/>
+  <rect x="100" y="26" width="16" height="16" fill="#D97706" stroke="#09090B" stroke-width="2"/>
+  <rect x="105" y="31" width="6" height="6" fill="#FEF3C7"/>
+</svg>
