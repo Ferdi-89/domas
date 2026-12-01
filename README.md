@@ -2,6 +2,11 @@
 
 Aplikasi manajemen keuangan berbasis web dan mobile untuk mahasiswa: Budgeting, Shopping List, Split Bill, dan Tagihan Langganan.
 
+## Anggota
+1. Ferdiyansyah (2411081009)
+2. Alya Dhiya Najla (2411081003)
+3. Aprila Maulida (2411083002)
+
 ## Tech Stack
 - **Framework**: Next.js 15 (App Router) + React 19 + TypeScript
 - **Database & Auth**: Supabase (PostgreSQL + Row Level Security + Auth)
