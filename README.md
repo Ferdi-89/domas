@@ -1,6 +1,6 @@
 # DOMAS (INISIATOR) · Sistem Pengelolaan Keuangan Mahasiswa
 
-Aplikasi manajemen keuangan berbasis web dan mobile untuk mahasiswa: Budgeting, Shopping List, Split Bill, dan Tagihan Langganan.
+Aplikasi manajemen keuangan berbasis mobile dan web untuk mahasiswa: Akun Kas, Transaksi, Budgeting, Shopping List, Split Bill, dan Tagihan Langganan.
 
 ## Anggota
 1. Ferdiyansyah (2411081009)
@@ -8,35 +8,57 @@ Aplikasi manajemen keuangan berbasis web dan mobile untuk mahasiswa: Budgeting, 
 3. Aprila Maulida (2411083002)
 
 ## Tech Stack
-- **Framework**: Next.js 15 (App Router) + React 19 + TypeScript
-- **Database & Auth**: Supabase (PostgreSQL + Row Level Security + Auth)
-- **Styling**: Modern Responsive CSS
+- **Framework Utama**: Flutter + Dart (Target Android & Web Adaptive)
+- **State Management & Routing**: `flutter_riverpod` + `go_router`
+- **Database & Auth**: Supabase (`supabase_flutter`, PostgreSQL + Row Level Security + RPC Functions)
+- **UI & Visualisasi**: Stitch Swiss-Brutalist Design System (`google_fonts`, `flutter_svg`, `fl_chart`)
+- **Arsip Web Sebelumnya**: Next.js 15 (App Router) + React 19 + TypeScript (tetap dipertahankan di repositori)
 
-## Menjalankan Proyek Secara Lokal
+## Menjalankan Proyek Flutter Secara Lokal
 
 1. **Instalasi Dependensi**:
    ```bash
-   npm install
+   flutter pub get
    ```
 
-2. **Konfigurasi Lingkungan (`.env.local`)**:
-   Salin `.env.example` ke `.env.local` dan isi kredensial Supabase Anda:
+2. **Konfigurasi Lingkungan (`.env`)**:
+   Salin `.env.example` ke `.env` dan isi kredensial Supabase Anda:
    ```env
-   NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
-   NEXT_PUBLIC_SUPABASE_ANON_KEY=<your-anon-key>
+   SUPABASE_URL=https://<project-ref>.supabase.co
+   SUPABASE_ANON_KEY=<your-anon-key>
+   GUEST_BASE_URL=http://localhost:8080
    ```
 
 3. **Inisialisasi Database**:
    Jalankan seluruh query dari `supabase.sql` pada SQL Editor di dashboard Supabase Anda.
 
-4. **Jalankan Development Server**:
+4. **Jalankan Aplikasi Flutter**:
    ```bash
-   npm run dev
+   flutter run --dart-define-from-file=.env
    ```
-   Buka [http://localhost:3000](http://localhost:3000) di browser Anda.
+   Atau di Windows PowerShell menggunakan helper [tool/run_flutter.ps1](tool/run_flutter.ps1):
+   ```powershell
+   ./tool/run_flutter.ps1 -Command run -Device chrome
+   ```
+
+5. **Analisis & Pengujian**:
+   ```bash
+   flutter analyze
+   flutter test --dart-define-from-file=.env
+   ```
+
+<details>
+<summary>Menjalankan Versi Web Arsip (Next.js)</summary>
+
+1. `npm install`
+2. Salin `.env.example` ke `.env.local` dan isi `NEXT_PUBLIC_SUPABASE_URL` serta `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+3. `npm run dev` lalu buka `http://localhost:3000`.
+
+</details>
 
 ## Modul Utama (35 Use Cases)
 - **Autentikasi**: Registrasi, Login Sesi, Logout.
+- **Saldo & Akun Kas**: Rekening bank, e-wallet, kas tunai, dan transfer antar akun.
 - **Transaksi**: Catat pemasukan & pengeluaran, riwayat, filter kategori.
 - **Budgeting & Alert**: Plafon anggaran bulanan per kategori, indikator 80% & 100% limit.
 - **Shopping List**: Rencana belanja, auto-deduct budget & auto-catat transaksi saat barang dicentang dibeli.
