@@ -12,7 +12,6 @@ Aplikasi manajemen keuangan berbasis mobile dan web untuk mahasiswa: Akun Kas, T
 - **State Management & Routing**: `flutter_riverpod` + `go_router`
 - **Database & Auth**: Supabase (`supabase_flutter`, PostgreSQL + Row Level Security + RPC Functions)
 - **UI & Visualisasi**: Stitch Swiss-Brutalist Design System (`google_fonts`, `flutter_svg`, `fl_chart`)
-- **Arsip Web Sebelumnya**: Next.js 15 (App Router) + React 19 + TypeScript (tetap dipertahankan di repositori)
 
 ## Menjalankan Proyek Flutter Secara Lokal
 
@@ -46,15 +45,6 @@ Aplikasi manajemen keuangan berbasis mobile dan web untuk mahasiswa: Akun Kas, T
    flutter analyze
    flutter test --dart-define-from-file=.env
    ```
-
-<details>
-<summary>Menjalankan Versi Web Arsip (Next.js)</summary>
-
-1. `npm install`
-2. Salin `.env.example` ke `.env.local` dan isi `NEXT_PUBLIC_SUPABASE_URL` serta `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
-3. `npm run dev` lalu buka `http://localhost:3000`.
-
-</details>
 
 ## Modul Utama (35 Use Cases)
 - **Autentikasi**: Registrasi, Login Sesi, Logout.

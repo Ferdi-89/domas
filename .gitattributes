@@ -1,7 +1,2 @@
-# Kecualikan arsip web Next.js dan referensi desain dari statistik bahasa GitHub
-src/** linguist-vendored
-utils/** linguist-vendored
-next.config.ts linguist-vendored
-next-env.d.ts linguist-vendored
-global.d.ts linguist-vendored
+# Kecualikan referensi desain dari statistik bahasa GitHub
 design_reference/** linguist-documentation
