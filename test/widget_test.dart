@@ -584,6 +584,8 @@ void main() {
               .overrideWithValue(FakeShoppingListsRepository(store)),
           splitBillsRepositoryProvider
               .overrideWithValue(FakeSplitBillsRepository(store)),
+          subscriptionsRepositoryProvider
+              .overrideWithValue(FakeSubscriptionsRepository(store)),
         ],
       );
       addTearDown(container.dispose);
@@ -755,6 +757,133 @@ void main() {
       await tester.tap(find.text('LAPORAN & ANALITIK'));
       await tester.pumpAndSettle();
       expect(find.text('ARUS KAS MINGGUAN'), findsOneWidget);
+    });
+
+    testWidgets(
+        'renders all authenticated modules without overflow across Mobile (375px), Tablet (768px), and Desktop (1280px)',
+        (tester) async {
+      final now = DateTime.now();
+      final dueSoon = DateTime(now.year, now.month, now.day).add(
+        const Duration(days: 2),
+      );
+
+      for (final viewport in const [
+        Size(375, 812),
+        Size(768, 1024),
+        Size(1280, 900),
+      ]) {
+        tester.view.physicalSize = viewport;
+        tester.view.devicePixelRatio = 1.0;
+
+        final repo = FakeAuthRepository(initialUser: sampleUser);
+        final store = createSeededStore()
+          ..shoppingLists.add(
+            const ShoppingList(
+              id: 1,
+              userId: 'u1',
+              categoryId: 1,
+              accountId: 2,
+              title: 'Belanja Mingguan',
+            ),
+          )
+          ..shoppingItems.add(
+            const ShoppingItem(
+              id: 1,
+              shoppingListId: 1,
+              name: 'Kopi Kampus',
+              estimatedPrice: 18000,
+            ),
+          )
+          ..subscriptions.add(
+            Subscription(
+              id: 1,
+              userId: 'u1',
+              categoryId: 1,
+              accountId: 2,
+              serviceName: 'WiFi Kosan',
+              amount: 150000,
+              dueDay: dueSoon.day,
+              nextDueDate: dueSoon,
+            ),
+          );
+        await FakeSplitBillsRepository(store).createSplitBill(
+          const CreateSplitBillInput(
+            title: 'Makan Malam Bareng',
+            members: [
+              CalculationMemberInput(
+                key: 'raka',
+                name: 'Raka Pratama',
+                isOwner: true,
+              ),
+              CalculationMemberInput(
+                key: 'budi',
+                name: 'Budi Santoso',
+                phoneNumber: '081244910021',
+              ),
+            ],
+            items: [
+              CalculationItemInput(
+                key: 'sate',
+                name: 'Sate Ayam',
+                unitPrice: 60000,
+                memberWeights: {'raka': 1, 'budi': 1},
+              ),
+            ],
+          ),
+        );
+
+        final container = ProviderContainer(
+          overrides: [
+            authRepositoryProvider.overrideWithValue(repo),
+            accountsRepositoryProvider
+                .overrideWithValue(FakeAccountsRepository(store)),
+            transactionsRepositoryProvider
+                .overrideWithValue(FakeTransactionsRepository(store)),
+            budgetsRepositoryProvider
+                .overrideWithValue(FakeBudgetsRepository(store)),
+            shoppingListsRepositoryProvider
+                .overrideWithValue(FakeShoppingListsRepository(store)),
+            splitBillsRepositoryProvider
+                .overrideWithValue(FakeSplitBillsRepository(store)),
+            subscriptionsRepositoryProvider
+                .overrideWithValue(FakeSubscriptionsRepository(store)),
+          ],
+        );
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const InisiatorApp(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        for (final path in const [
+          '/beranda',
+          '/saldo',
+          '/transaksi',
+          '/anggaran',
+          '/split-bill',
+          '/langganan',
+          '/laporan',
+          '/profil',
+        ]) {
+          container.read(appRouterProvider).go(path);
+          await tester.pumpAndSettle();
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'Unexpected exception on $path at $viewport',
+          );
+        }
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        container.dispose();
+        repo.dispose();
+      }
+
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
     });
   });
 

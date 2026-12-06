@@ -42,7 +42,7 @@
 | **Bagian 6** | Split Bill, Kalkulasi Itemized, Piutang & WhatsApp | `04_split_bill_piutang` (`UC-21` – `UC-27`) | `[x] Selesai & Disempurnakan` |
 | **Bagian 7** | Guest Link Webview Read-Only (Digital Receipt Publik) | `06_guest_webview` (`UC-23` Public Web) | `[x] Selesai & Disempurnakan` |
 | **Bagian 8** | Langganan Berkala (H-3) & Laporan Keuangan | `05_langganan_laporan` (`UC-28` – `UC-35`) | `[x] Selesai & Disempurnakan` |
-| **Bagian 9** | Hardening, Pengujian Terpadu & Verifikasi Build | QA & Rilis | `[ ] Belum Dimulai` |
+| **Bagian 9** | Hardening, Pengujian Terpadu & Verifikasi Build | QA & Rilis | `[x] Selesai & Disempurnakan` |
 
 ---
 
@@ -245,6 +245,6 @@
    - Perbarui dokumentasi di `AI manager/` dan [README.md](README.md).
 
 ### Kriteria Penyempurnaan Akhir
-- [ ] `flutter analyze` dan `flutter test` lulus 100%.
-- [ ] Build Android & Web sukses tanpa error.
-- [ ] Seluruh 35 Use Cases + modul Saldo & Akun Kas + Guest Webview terverifikasi berjalan end-to-end.
+- [x] `flutter analyze` dan `flutter test` lulus 100%.
+- [x] Build Android & Web sukses tanpa error.
+- [x] Seluruh 35 Use Cases + modul Saldo & Akun Kas + Guest Webview terverifikasi berjalan end-to-end.

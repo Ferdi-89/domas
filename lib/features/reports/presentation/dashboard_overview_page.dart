@@ -15,6 +15,7 @@ import '../../../core/widgets/mascot_widget.dart';
 import '../../accounts/application/accounts_providers.dart';
 import '../../budgets/application/budgets_providers.dart';
 import '../../budgets/domain/budget.dart';
+import '../../split_bills/application/split_bills_providers.dart';
 import '../../subscriptions/application/subscriptions_providers.dart';
 import '../../subscriptions/domain/subscription.dart';
 import '../../transactions/application/transactions_providers.dart';
@@ -40,6 +41,7 @@ class _DashboardOverviewPageState extends ConsumerState<DashboardOverviewPage> {
     final accountsState = ref.watch(accountsControllerProvider);
     final txState = ref.watch(transactionsControllerProvider);
     final budgetSummary = ref.watch(budgetsPeriodSummaryProvider);
+    final splitState = ref.watch(splitBillsControllerProvider);
     final subsState = ref.watch(subscriptionsControllerProvider);
     final dueSubscriptions = ref.watch(dueSubscriptionsAlertsProvider);
     final period = ref.watch(ledgerPeriodProvider);
@@ -85,6 +87,7 @@ class _DashboardOverviewPageState extends ConsumerState<DashboardOverviewPage> {
             lowBalanceCount: lowBalanceAccounts.length,
             txSummary: txSummary,
             budgetSummary: budgetSummary,
+            splitState: splitState,
             period: period,
           ),
           if (isDesktop)
@@ -283,6 +286,7 @@ class _DashboardOverviewPageState extends ConsumerState<DashboardOverviewPage> {
     required int lowBalanceCount,
     required TransactionSummary txSummary,
     required BudgetsPeriodSummary budgetSummary,
+    required SplitBillsState splitState,
     required LedgerPeriod period,
   }) {
     final columns = width >= AppSpacing.desktopBreakpoint
@@ -358,14 +362,20 @@ class _DashboardOverviewPageState extends ConsumerState<DashboardOverviewPage> {
       _HeroMetricCard(
         title: 'PIUTANG PATUNGAN',
         backgroundColor: AppColors.surface,
-        trailing: const BrutalistBadge(
-          label: 'BAGIAN 6',
-          tone: BrutalistBadgeTone.neutral,
+        trailing: BrutalistBadge(
+          label: splitState.unpaidDebtorsCount > 0
+              ? '${splitState.unpaidDebtorsCount} DEBTOR'
+              : 'LUNAS',
+          tone: splitState.unpaidDebtorsCount > 0
+              ? BrutalistBadgeTone.danger
+              : BrutalistBadgeTone.safe,
           compact: true,
         ),
-        value: CurrencyFormatter.formatIdr(0),
-        valueColor: AppColors.primary,
-        footerLeft: 'Modul Split Bill',
+        value: CurrencyFormatter.formatIdr(splitState.totalUnpaidReceivable),
+        valueColor: splitState.totalUnpaidReceivable > 0
+            ? AppColors.dangerRed
+            : AppColors.primary,
+        footerLeft: '${splitState.activeBillsCount} acara patungan aktif',
         footerRight: InkWell(
           onTap: () => context.go('/split-bill'),
           child: Text(
@@ -374,7 +384,7 @@ class _DashboardOverviewPageState extends ConsumerState<DashboardOverviewPage> {
           ),
         ),
         cornerMascot: const MascotWidget(
-          mascot: InisiatorMascot.tidur,
+          mascot: InisiatorMascot.pegangKoin,
           width: 48,
           height: 28,
         ),
