@@ -15,6 +15,8 @@ import '../../../core/widgets/mascot_widget.dart';
 import '../../accounts/application/accounts_providers.dart';
 import '../../budgets/application/budgets_providers.dart';
 import '../../budgets/domain/budget.dart';
+import '../../subscriptions/application/subscriptions_providers.dart';
+import '../../subscriptions/domain/subscription.dart';
 import '../../transactions/application/transactions_providers.dart';
 import '../../transactions/domain/ledger_transaction.dart';
 import '../../transactions/presentation/widgets/transaction_drawer.dart';
@@ -38,6 +40,8 @@ class _DashboardOverviewPageState extends ConsumerState<DashboardOverviewPage> {
     final accountsState = ref.watch(accountsControllerProvider);
     final txState = ref.watch(transactionsControllerProvider);
     final budgetSummary = ref.watch(budgetsPeriodSummaryProvider);
+    final subsState = ref.watch(subscriptionsControllerProvider);
+    final dueSubscriptions = ref.watch(dueSubscriptionsAlertsProvider);
     final period = ref.watch(ledgerPeriodProvider);
 
     final accountsById = {
@@ -63,11 +67,14 @@ class _DashboardOverviewPageState extends ConsumerState<DashboardOverviewPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (alertEvaluations.isNotEmpty || lowBalanceAccounts.isNotEmpty)
+          if (alertEvaluations.isNotEmpty ||
+              lowBalanceAccounts.isNotEmpty ||
+              dueSubscriptions.isNotEmpty)
             _buildSystemAlertStrip(
               context,
               alertEvaluations: alertEvaluations,
               lowBalanceCount: lowBalanceAccounts.length,
+              dueSubscriptions: dueSubscriptions,
               categoriesById: categoriesById,
             ),
           _buildHeroMetricStrip(
@@ -113,7 +120,10 @@ class _DashboardOverviewPageState extends ConsumerState<DashboardOverviewPage> {
                         categoriesById: categoriesById,
                       ),
                       const Divider(height: 1),
-                      _buildRecurringBillsSummaryModule(context),
+                      _buildRecurringBillsSummaryModule(
+                        context,
+                        subsState: subsState,
+                      ),
                     ],
                   ),
                 ),
@@ -135,7 +145,10 @@ class _DashboardOverviewPageState extends ConsumerState<DashboardOverviewPage> {
               categoriesById: categoriesById,
             ),
             const Divider(height: 1),
-            _buildRecurringBillsSummaryModule(context),
+            _buildRecurringBillsSummaryModule(
+              context,
+              subsState: subsState,
+            ),
           ],
         ],
       ),
@@ -146,12 +159,16 @@ class _DashboardOverviewPageState extends ConsumerState<DashboardOverviewPage> {
     BuildContext context, {
     required List<BudgetEvaluation> alertEvaluations,
     required int lowBalanceCount,
+    required List<EvaluatedSubscription> dueSubscriptions,
     required Map<int, TransactionCategory> categoriesById,
   }) {
     final hasOverbudget =
         alertEvaluations.any((e) => e.status == BudgetStatus.overbudget);
-    final accentColor =
-        hasOverbudget ? AppColors.dangerRed : AppColors.warningAmber;
+    final hasOverdueSub = dueSubscriptions
+        .any((s) => s.alertLevel == SubscriptionAlertLevel.overdue);
+    final accentColor = (hasOverbudget || hasOverdueSub)
+        ? AppColors.dangerRed
+        : AppColors.warningAmber;
 
     final parts = <String>[];
     if (alertEvaluations.isNotEmpty) {
@@ -169,6 +186,17 @@ class _DashboardOverviewPageState extends ConsumerState<DashboardOverviewPage> {
       if (alertEvaluations.length > 1) {
         parts.add('${alertEvaluations.length - 1} kategori budget lain perlu perhatian');
       }
+    }
+    if (dueSubscriptions.isNotEmpty) {
+      final topSub = dueSubscriptions.first;
+      final dayLabel = topSub.daysUntilDue < 0
+          ? 'terlambat ${topSub.daysUntilDue.abs()} hari'
+          : (topSub.daysUntilDue == 0
+              ? 'jatuh tempo hari ini'
+              : 'jatuh tempo H-${topSub.daysUntilDue}');
+      parts.add(
+        'Tagihan "${topSub.subscription.serviceName}" $dayLabel (${CurrencyFormatter.formatIdr(topSub.subscription.amount)})',
+      );
     }
     if (lowBalanceCount > 0) {
       parts.add('$lowBalanceCount akun kas di bawah ambang minimum');
@@ -822,7 +850,15 @@ class _DashboardOverviewPageState extends ConsumerState<DashboardOverviewPage> {
     );
   }
 
-  Widget _buildRecurringBillsSummaryModule(BuildContext context) {
+  Widget _buildRecurringBillsSummaryModule(
+    BuildContext context, {
+    required SubscriptionsState subsState,
+  }) {
+    final activeSubs = subsState.subscriptions
+        .where((s) => s.isActive)
+        .take(3)
+        .toList(growable: false);
+
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       color: AppColors.surfaceLowest,
@@ -872,26 +908,94 @@ class _DashboardOverviewPageState extends ConsumerState<DashboardOverviewPage> {
             ),
           ),
           const SizedBox(height: AppSpacing.md),
-          BrutalistCard(
-            backgroundColor: AppColors.surface,
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Row(
-              children: [
-                const MascotWidget(
-                  mascot: InisiatorMascot.tidur,
-                  width: 52,
-                  height: 32,
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(
-                    'Pengingat jatuh tempo H-3 (WiFi Kos, Spotify, dll.) akan terhubung pada Bagian 8.',
-                    style: AppTypography.bodySm(),
+          if (activeSubs.isEmpty)
+            BrutalistCard(
+              backgroundColor: AppColors.surface,
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Row(
+                children: [
+                  const MascotWidget(
+                    mascot: InisiatorMascot.tidur,
+                    width: 52,
+                    height: 32,
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      'Belum ada langganan rutin aktif. Tambahkan WiFi kos atau tagihan bulanan untuk pengingat H-3.',
+                      style: AppTypography.bodySm(),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            ...activeSubs.map((sub) {
+              final eval = SubscriptionStatusEvaluator.evaluate(sub);
+              final isDue = eval.needsAttention;
+              final badgeLabel = eval.alertLevel ==
+                      SubscriptionAlertLevel.overdue
+                  ? 'TERLAMBAT'
+                  : (isDue
+                      ? 'H-${eval.daysUntilDue}'
+                      : '${eval.daysUntilDue}H');
+              final badgeTone = eval.alertLevel == SubscriptionAlertLevel.overdue
+                  ? BrutalistBadgeTone.danger
+                  : (isDue
+                      ? BrutalistBadgeTone.warning
+                      : BrutalistBadgeTone.neutral);
+
+              return Container(
+                margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+                padding: const EdgeInsets.all(AppSpacing.sm),
+                decoration: BoxDecoration(
+                  color: isDue ? AppColors.surfaceLow : AppColors.surfaceLowest,
+                  border: Border.all(
+                    color: isDue ? AppColors.warningAmber : AppColors.border,
+                    width: 1,
                   ),
                 ),
-              ],
-            ),
-          ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            sub.serviceName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.labelLg(),
+                          ),
+                          Text(
+                            DateFormatter.formatShort(sub.nextDueDate),
+                            style: AppTypography.labelSm(
+                              color: AppColors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          CurrencyFormatter.formatIdr(sub.amount),
+                          style: AppTypography.labelLg(),
+                        ),
+                        const SizedBox(height: 2),
+                        BrutalistBadge(
+                          label: badgeLabel,
+                          tone: badgeTone,
+                          compact: true,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              );
+            }),
         ],
       ),
     );

@@ -40,8 +40,8 @@
 | **Bagian 4** | Beranda Overview, Budgeting & Alert Real-Time (80% & 100%) | `01_beranda_overview`, `03_anggaran_belanja` (`UC-09` – `UC-14`) | `[x] Selesai & Disempurnakan` |
 | **Bagian 5** | Shopping List Terhubung & Auto-Deduct Budget | `03_anggaran_belanja` (`UC-15` – `UC-20`) | `[x] Selesai & Disempurnakan` |
 | **Bagian 6** | Split Bill, Kalkulasi Itemized, Piutang & WhatsApp | `04_split_bill_piutang` (`UC-21` – `UC-27`) | `[x] Selesai & Disempurnakan` |
-| **Bagian 7** | Guest Link Webview Read-Only (Digital Receipt Publik) | `06_guest_webview` (`UC-23` Public Web) | `[ ] Belum Dimulai` |
-| **Bagian 8** | Langganan Berkala (H-3) & Laporan Keuangan | `05_langganan_laporan` (`UC-28` – `UC-35`) | `[ ] Belum Dimulai` |
+| **Bagian 7** | Guest Link Webview Read-Only (Digital Receipt Publik) | `06_guest_webview` (`UC-23` Public Web) | `[x] Selesai & Disempurnakan` |
+| **Bagian 8** | Langganan Berkala (H-3) & Laporan Keuangan | `05_langganan_laporan` (`UC-28` – `UC-35`) | `[x] Selesai & Disempurnakan` |
 | **Bagian 9** | Hardening, Pengujian Terpadu & Verifikasi Build | QA & Rilis | `[ ] Belum Dimulai` |
 
 ---
@@ -201,9 +201,9 @@
    - Tampilan ramah bila token tidak ditemukan atau tidak valid (dengan maskot `07_kucing_tidur.svg`).
 
 ### Kriteria Penyempurnaan (Gate ke Bagian 8)
-- [ ] URL `/guest/bill/<valid-uuid>` dapat dibuka di tab incognito tanpa login.
-- [ ] Token invalid ditangani bersih tanpa error runtime.
-- [ ] Audit payload RPC mengonfirmasi tidak ada kebocoran data sensitif.
+- [x] URL `/guest/bill/<valid-uuid>` dapat dibuka di tab incognito tanpa login.
+- [x] Token invalid ditangani bersih tanpa error runtime.
+- [x] Audit payload RPC mengonfirmasi tidak ada kebocoran data sensitif.
 
 ---
 
@@ -222,9 +222,9 @@
    - **Chart 02 — Porsi Pengeluaran per Kategori** (Stacked horizontal proportional bar + tabel ranking `#1..#n` dengan persentase, nominal, dan perbandingan vs bulan lalu).
 
 ### Kriteria Penyempurnaan (Gate ke Bagian 9)
-- [ ] Unit test kalkulasi `next_due_date` dan evaluator H-3 lulus.
-- [ ] Grafik arus kas & breakdown kategori akurat dengan data transaksi riil + filter tanggal responsif.
-- [ ] Ekspor CSV laporan berfungsi di Web dan Mobile.
+- [x] Unit test kalkulasi `next_due_date` dan evaluator H-3 lulus.
+- [x] Grafik arus kas & breakdown kategori akurat dengan data transaksi riil + filter tanggal responsif.
+- [x] Ekspor CSV laporan berfungsi di Web dan Mobile.
 
 ---
 

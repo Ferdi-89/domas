@@ -1,9 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
 
-import '../../core/widgets/mascot_widget.dart';
-import '../../core/widgets/module_placeholder_page.dart';
 import '../../features/accounts/presentation/accounts_page.dart';
 import '../../features/auth/application/auth_providers.dart';
 import '../../features/auth/presentation/login_page.dart';
@@ -11,6 +8,8 @@ import '../../features/auth/presentation/profile_page.dart';
 import '../../features/auth/presentation/register_page.dart';
 import '../../features/budgets/presentation/anggaran_belanja_page.dart';
 import '../../features/reports/presentation/dashboard_overview_page.dart';
+import '../../features/reports/presentation/langganan_laporan_page.dart';
+import '../../features/split_bills/presentation/guest_bill_page.dart';
 import '../../features/split_bills/presentation/split_bill_page.dart';
 import '../../features/transactions/presentation/transactions_page.dart';
 import '../shell/inisiator_shell.dart';
@@ -71,32 +70,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/langganan',
-            builder: (context, state) => const ModulePlaceholderPage(
-              moduleCode: 'MODUL 05 // LANGGANAN BERKALA',
-              title: 'Langganan & Jatuh Tempo H-3',
-              subtitle:
-                  'Pantau tagihan rutin bulanan/mingguan/tahunan dengan pengingat H-3.',
-              planPartLabel: 'Siap di Bagian 8 (UC-28 - UC-34)',
-              mascot: InisiatorMascot.tidur,
-              highlights: [
-                'Deteksi jatuh tempo H-3 otomatis',
-                'Konfirmasi bayar otomatis mencatat pengeluaran & memajukan tanggal siklus',
-              ],
+            builder: (context, state) => const LanggananLaporanPage(
+              initialTab: LanggananLaporanTab.combined,
             ),
           ),
           GoRoute(
             path: '/laporan',
-            builder: (context, state) => const ModulePlaceholderPage(
-              moduleCode: 'MODUL 06 // LAPORAN & ANALITIK',
-              title: 'Laporan Keuangan Bulanan',
-              subtitle:
-                  'Grafik arus kas mingguan, porsi pengeluaran per kategori, dan ekspor CSV.',
-              planPartLabel: 'Siap di Bagian 8 (UC-35)',
-              mascot: InisiatorMascot.hitamPetak,
-              highlights: [
-                'Chart Arus Kas Mingguan (Pemasukan vs Pengeluaran)',
-                'Distribusi porsi kategori & perbandingan bulan sebelumnya',
-              ],
+            builder: (context, state) => const LanggananLaporanPage(
+              initialTab: LanggananLaporanTab.reports,
             ),
           ),
           GoRoute(
@@ -117,15 +98,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/guest/bill/:token',
         builder: (context, state) {
           final token = state.pathParameters['token'] ?? '';
-          return Scaffold(
-            body: ModulePlaceholderPage(
-              moduleCode: 'PUBLIC GUEST WEBVIEW',
-              title: 'Struk Digital Tamu (Read-Only)',
-              subtitle: 'Token struk: $token',
-              planPartLabel: 'Siap di Bagian 7 (UC-23)',
-              mascot: InisiatorMascot.peeking,
-            ),
-          );
+          return GuestBillPage(guestToken: token);
         },
       ),
     ],

@@ -12,8 +12,12 @@ import 'package:inisiator/features/budgets/domain/budgets_repository.dart';
 import 'package:inisiator/features/shopping_lists/domain/shopping_list.dart';
 import 'package:inisiator/features/shopping_lists/domain/shopping_lists_repository.dart';
 import 'package:inisiator/features/split_bills/domain/bill_calculation_service.dart';
+import 'package:inisiator/features/split_bills/domain/guest_bill.dart';
+import 'package:inisiator/features/split_bills/domain/guest_bill_repository.dart';
 import 'package:inisiator/features/split_bills/domain/split_bill.dart';
 import 'package:inisiator/features/split_bills/domain/split_bills_repository.dart';
+import 'package:inisiator/features/subscriptions/domain/subscription.dart';
+import 'package:inisiator/features/subscriptions/domain/subscriptions_repository.dart';
 import 'package:inisiator/features/transactions/application/transactions_providers.dart';
 import 'package:inisiator/features/transactions/domain/ledger_transaction.dart';
 import 'package:inisiator/features/transactions/domain/transactions_repository.dart';
@@ -63,6 +67,7 @@ class InMemoryLedgerStore {
     shoppingLists = [];
     shoppingItems = [];
     splitBills = [];
+    subscriptions = [];
   }
 
   late List<CashAccount> accounts;
@@ -73,6 +78,7 @@ class InMemoryLedgerStore {
   late List<ShoppingList> shoppingLists;
   late List<ShoppingItem> shoppingItems;
   late List<SplitBillBundle> splitBills;
+  late List<Subscription> subscriptions;
   int _nextAccId = 3;
   int _nextCatId = 4;
   int _nextTxId = 1;
@@ -81,6 +87,7 @@ class InMemoryLedgerStore {
   int _nextListId = 1;
   int _nextItemId = 1;
   int _nextSplitSeq = 1;
+  int _nextSubId = 1;
 }
 
 class FakeBudgetsRepository implements BudgetsRepository {
@@ -743,6 +750,202 @@ class FakeSplitBillsRepository implements SplitBillsRepository {
   @override
   Future<void> deleteSplitBill(String splitBillId) async {
     store.splitBills.removeWhere((b) => b.bill.id == splitBillId);
+  }
+}
+
+class FakeGuestBillRepository implements GuestBillRepository {
+  FakeGuestBillRepository(this.store);
+
+  final InMemoryLedgerStore store;
+
+  @override
+  Future<GuestSplitBill?> fetchGuestBill(String guestToken) async {
+    final normalized = guestToken.trim();
+    if (!GuestSplitBill.isValidUuid(normalized)) {
+      return null;
+    }
+
+    final bundle = store.splitBills
+        .where((b) => b.bill.guestToken == normalized)
+        .firstOrNull;
+    if (bundle == null) return null;
+
+    final acc = bundle.bill.accountId != null
+        ? store.accounts
+            .where((a) => a.id == bundle.bill.accountId)
+            .firstOrNull
+        : null;
+
+    return GuestSplitBill(
+      id: bundle.bill.id,
+      title: bundle.bill.title,
+      organizerName: 'Raka Pratama',
+      totalAmount: bundle.bill.totalAmount,
+      taxAmount: bundle.bill.taxAmount,
+      discountAmount: bundle.bill.discountAmount,
+      status: bundle.bill.status,
+      paymentInfo: bundle.bill.paymentInfo,
+      accountName: acc?.name,
+      accountNumber: acc?.accountNumber,
+      createdAt: bundle.bill.createdAt,
+      settledAt: bundle.bill.settledAt,
+      members: bundle.members
+          .map(
+            (m) => GuestBillMember(
+              id: m.id,
+              name: m.name,
+              amountOwed: m.amountOwed,
+              isPaid: m.isPaid,
+              paidAt: m.paidAt,
+            ),
+          )
+          .toList(growable: false),
+      items: bundle.items
+          .map(
+            (i) => GuestBillItem(
+              id: i.id,
+              name: i.name,
+              price: i.price,
+              quantity: i.quantity,
+            ),
+          )
+          .toList(growable: false),
+    );
+  }
+}
+
+class FakeSubscriptionsRepository implements SubscriptionsRepository {
+  FakeSubscriptionsRepository(this.store);
+
+  final InMemoryLedgerStore store;
+
+  @override
+  Future<List<Subscription>> fetchSubscriptions() async =>
+      List<Subscription>.from(store.subscriptions);
+
+  @override
+  Future<Subscription> createSubscription({
+    required String serviceName,
+    required int categoryId,
+    int? accountId,
+    required double amount,
+    required BillingCycle billingCycle,
+    required int dueDay,
+    required DateTime nextDueDate,
+    int reminderDaysBefore = 3,
+    bool isActive = true,
+  }) async {
+    final created = Subscription(
+      id: store._nextSubId++,
+      userId: 'u1',
+      categoryId: categoryId,
+      accountId: accountId,
+      serviceName: serviceName.trim(),
+      amount: amount,
+      billingCycle: billingCycle,
+      dueDay: dueDay.clamp(1, 31),
+      nextDueDate: SubscriptionStatusEvaluator.dateOnly(nextDueDate),
+      reminderDaysBefore: reminderDaysBefore,
+      isActive: isActive,
+    );
+    store.subscriptions.add(created);
+    return created;
+  }
+
+  @override
+  Future<Subscription> updateSubscription({
+    required int id,
+    required String serviceName,
+    required int categoryId,
+    int? accountId,
+    required double amount,
+    required BillingCycle billingCycle,
+    required int dueDay,
+    required DateTime nextDueDate,
+    int reminderDaysBefore = 3,
+    bool isActive = true,
+  }) async {
+    final idx = store.subscriptions.indexWhere((s) => s.id == id);
+    if (idx == -1) throw const NotFoundFailure();
+    final updated = store.subscriptions[idx].copyWith(
+      categoryId: categoryId,
+      accountId: accountId,
+      clearAccountId: accountId == null,
+      serviceName: serviceName.trim(),
+      amount: amount,
+      billingCycle: billingCycle,
+      dueDay: dueDay.clamp(1, 31),
+      nextDueDate: SubscriptionStatusEvaluator.dateOnly(nextDueDate),
+      reminderDaysBefore: reminderDaysBefore,
+      isActive: isActive,
+    );
+    store.subscriptions[idx] = updated;
+    return updated;
+  }
+
+  @override
+  Future<void> deleteSubscription(int id) async {
+    store.subscriptions.removeWhere((s) => s.id == id);
+  }
+
+  @override
+  Future<PaySubscriptionResult> paySubscription({
+    required int subscriptionId,
+    int? accountId,
+    DateTime? paidAt,
+  }) async {
+    final idx = store.subscriptions.indexWhere((s) => s.id == subscriptionId);
+    if (idx == -1) throw const NotFoundFailure();
+    final sub = store.subscriptions[idx];
+    final effectiveAccountId = accountId ?? sub.accountId;
+
+    double? updatedBalance;
+    if (effectiveAccountId != null) {
+      final accIdx =
+          store.accounts.indexWhere((a) => a.id == effectiveAccountId);
+      if (accIdx == -1) throw const NotFoundFailure();
+      final nextBalance = store.accounts[accIdx].balance - sub.amount;
+      if (nextBalance < 0) {
+        throw const ValidationFailure('Saldo akun tidak mencukupi.');
+      }
+      store.accounts[accIdx] =
+          store.accounts[accIdx].copyWith(balance: nextBalance);
+      updatedBalance = nextBalance;
+    }
+
+    final paymentTime = paidAt ?? DateTime.now();
+    final nextDue = SubscriptionStatusEvaluator.advanceNextDueDate(
+      currentDueDate: sub.nextDueDate,
+      cycle: sub.billingCycle,
+      dueDay: sub.dueDay,
+    );
+
+    final updatedSub = sub.copyWith(
+      nextDueDate: nextDue,
+      lastPaidAt: paymentTime,
+    );
+    store.subscriptions[idx] = updatedSub;
+
+    final tx = LedgerTransaction(
+      id: store._nextTxId++,
+      userId: 'u1',
+      categoryId: sub.categoryId,
+      accountId: effectiveAccountId,
+      type: TransactionType.expense,
+      amount: sub.amount,
+      transactionDate: paymentTime,
+      description: 'Langganan: ${sub.serviceName}',
+      source: TransactionSource.subscription,
+      referenceId: '${sub.id}',
+      createdAt: paymentTime,
+    );
+    store.transactions.insert(0, tx);
+
+    return PaySubscriptionResult(
+      subscription: updatedSub,
+      transaction: tx,
+      accountBalance: updatedBalance,
+    );
   }
 }
 

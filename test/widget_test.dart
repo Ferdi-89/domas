@@ -14,9 +14,12 @@ import 'package:inisiator/features/budgets/application/budgets_providers.dart';
 import 'package:inisiator/features/budgets/domain/budget.dart';
 import 'package:inisiator/features/shopping_lists/application/shopping_lists_providers.dart';
 import 'package:inisiator/features/shopping_lists/domain/shopping_list.dart';
+import 'package:inisiator/features/split_bills/application/guest_bill_providers.dart';
 import 'package:inisiator/features/split_bills/application/split_bills_providers.dart';
 import 'package:inisiator/features/split_bills/domain/bill_calculation_service.dart';
 import 'package:inisiator/features/split_bills/domain/split_bills_repository.dart';
+import 'package:inisiator/features/subscriptions/application/subscriptions_providers.dart';
+import 'package:inisiator/features/subscriptions/domain/subscription.dart';
 import 'package:inisiator/features/transactions/application/transactions_providers.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -69,6 +72,8 @@ void main() {
                 .overrideWithValue(FakeShoppingListsRepository(store)),
             splitBillsRepositoryProvider
                 .overrideWithValue(FakeSplitBillsRepository(store)),
+            subscriptionsRepositoryProvider
+                .overrideWithValue(FakeSubscriptionsRepository(store)),
           ],
           child: const InisiatorApp(),
         ),
@@ -93,13 +98,18 @@ void main() {
       expect(find.text('Raka Pratama'), findsOneWidget);
     });
 
-    testWidgets('allows public /guest/bill/:token route without login',
+    testWidgets('allows public /guest/bill/:token route without login and handles invalid token safely',
         (tester) async {
       final repo = FakeAuthRepository();
+      final store = createSeededStore();
       addTearDown(repo.dispose);
 
       final container = ProviderContainer(
-        overrides: [authRepositoryProvider.overrideWithValue(repo)],
+        overrides: [
+          authRepositoryProvider.overrideWithValue(repo),
+          guestBillRepositoryProvider
+              .overrideWithValue(FakeGuestBillRepository(store)),
+        ],
       );
       addTearDown(container.dispose);
 
@@ -114,8 +124,86 @@ void main() {
       container.read(appRouterProvider).go('/guest/bill/token-tamu-001');
       await tester.pumpAndSettle();
 
-      expect(find.text('Struk Digital Tamu (Read-Only)'), findsOneWidget);
-      expect(find.text('Token struk: token-tamu-001'), findsOneWidget);
+      expect(find.text('STRUK TIDAK DITEMUKAN'), findsOneWidget);
+      expect(
+        find.text('Tautan Struk Tidak Valid atau Sudah Dihapus'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets(
+        'renders valid public /guest/bill/:uuid receipt on mobile without login, phone leak, or overflow',
+        (tester) async {
+      tester.view.physicalSize = const Size(375, 812);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final repo = FakeAuthRepository();
+      final store = createSeededStore();
+      final createdBundle =
+          await FakeSplitBillsRepository(store).createSplitBill(
+        const CreateSplitBillInput(
+          title: 'Makan Malam Bareng',
+          taxAmount: 10000,
+          accountId: 1,
+          paymentInfo: 'Bank BCA 8820-4910 a.n. Raka Pratama',
+          members: [
+            CalculationMemberInput(
+              key: 'raka',
+              name: 'Raka Pratama',
+              isOwner: true,
+            ),
+            CalculationMemberInput(
+              key: 'budi',
+              name: 'Budi Santoso',
+              phoneNumber: '081244910021',
+            ),
+          ],
+          items: [
+            CalculationItemInput(
+              key: 'sate',
+              name: 'Nasi Goreng Spesial',
+              unitPrice: 50000,
+              memberWeights: {'raka': 1, 'budi': 1},
+            ),
+          ],
+        ),
+      );
+      addTearDown(repo.dispose);
+
+      final container = ProviderContainer(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(repo),
+          guestBillRepositoryProvider
+              .overrideWithValue(FakeGuestBillRepository(store)),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const InisiatorApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      container
+          .read(appRouterProvider)
+          .go('/guest/bill/${createdBundle.bill.guestToken}');
+      await tester.pumpAndSettle();
+
+      expect(find.text('INISIATOR // DIGITAL RECEIPT'), findsOneWidget);
+      expect(find.text('Makan Malam Bareng'), findsOneWidget);
+      expect(find.text('BELUM LUNAS'), findsOneWidget);
+      expect(find.text('Salin Nomor Rekening'), findsOneWidget);
+      expect(find.text('Kirim Bukti Transfer via WhatsApp'), findsOneWidget);
+      expect(find.text('STRUK RESMI INISIATOR'), findsOneWidget);
+
+      // Pastikan nomor HP peserta tidak pernah dirender di Guest Webview publik.
+      expect(find.textContaining('081244910021'), findsNothing);
+      expect(find.textContaining('6281244910021'), findsNothing);
     });
   });
 
@@ -154,6 +242,8 @@ void main() {
                 .overrideWithValue(FakeShoppingListsRepository(store)),
             splitBillsRepositoryProvider
                 .overrideWithValue(FakeSplitBillsRepository(store)),
+            subscriptionsRepositoryProvider
+                .overrideWithValue(FakeSubscriptionsRepository(store)),
           ],
           child: const InisiatorApp(),
         ),
@@ -243,6 +333,8 @@ void main() {
                 .overrideWithValue(FakeShoppingListsRepository(store)),
             splitBillsRepositoryProvider
                 .overrideWithValue(FakeSplitBillsRepository(store)),
+            subscriptionsRepositoryProvider
+                .overrideWithValue(FakeSubscriptionsRepository(store)),
           ],
           child: const InisiatorApp(),
         ),
@@ -328,6 +420,8 @@ void main() {
                 .overrideWithValue(FakeShoppingListsRepository(store)),
             splitBillsRepositoryProvider
                 .overrideWithValue(FakeSplitBillsRepository(store)),
+            subscriptionsRepositoryProvider
+                .overrideWithValue(FakeSubscriptionsRepository(store)),
           ],
           child: const InisiatorApp(),
         ),
@@ -400,6 +494,8 @@ void main() {
                 .overrideWithValue(FakeShoppingListsRepository(store)),
             splitBillsRepositoryProvider
                 .overrideWithValue(FakeSplitBillsRepository(store)),
+            subscriptionsRepositoryProvider
+                .overrideWithValue(FakeSubscriptionsRepository(store)),
           ],
           child: const InisiatorApp(),
         ),
@@ -512,6 +608,153 @@ void main() {
       await tester.tap(find.text('← KEMBALI KE DAFTAR'));
       await tester.pumpAndSettle();
       expect(find.text('← KEMBALI KE DAFTAR'), findsNothing);
+    });
+
+    testWidgets(
+        'LanggananLaporanPage shows H-3 alert on Beranda, pays subscription, switches tabs, and exports CSV without overflow',
+        (tester) async {
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final now = DateTime.now();
+      final dueSoon = DateTime(now.year, now.month, now.day).add(
+        const Duration(days: 2),
+      );
+      final repo = FakeAuthRepository(initialUser: sampleUser);
+      final store = createSeededStore()
+        ..subscriptions.add(
+          Subscription(
+            id: 1,
+            userId: 'u1',
+            categoryId: 1,
+            accountId: 2,
+            serviceName: 'WiFi Kosan',
+            amount: 150000,
+            dueDay: dueSoon.day,
+            nextDueDate: dueSoon,
+          ),
+        );
+      addTearDown(repo.dispose);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authRepositoryProvider.overrideWithValue(repo),
+            accountsRepositoryProvider
+                .overrideWithValue(FakeAccountsRepository(store)),
+            transactionsRepositoryProvider
+                .overrideWithValue(FakeTransactionsRepository(store)),
+            budgetsRepositoryProvider
+                .overrideWithValue(FakeBudgetsRepository(store)),
+            shoppingListsRepositoryProvider
+                .overrideWithValue(FakeShoppingListsRepository(store)),
+            splitBillsRepositoryProvider
+                .overrideWithValue(FakeSplitBillsRepository(store)),
+            subscriptionsRepositoryProvider
+                .overrideWithValue(FakeSubscriptionsRepository(store)),
+          ],
+          child: const InisiatorApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Beranda displays H-3 subscription reminder & system alert strip
+      expect(find.text('PERINGATAN SISTEM:'), findsOneWidget);
+      expect(find.text('WiFi Kosan'), findsOneWidget);
+      expect(find.text('H-2'), findsOneWidget);
+
+      // Navigate to Langganan
+      await tester.tap(find.text('Langganan'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('LANGGANAN BERKALA (RECURRING)'), findsOneWidget);
+      expect(find.text('LAPORAN KEUANGAN & ANALITIK'), findsOneWidget);
+      expect(find.text('H-2 JATUH TEMPO'), findsOneWidget);
+
+      // Pay subscription via dialog
+      await tester.ensureVisible(find.text('Bayar Sekarang'));
+      await tester.tap(find.text('Bayar Sekarang'));
+      await tester.pumpAndSettle();
+      expect(find.text('KONFIRMASI BAYAR LANGGANAN'), findsOneWidget);
+      await tester.tap(find.text('KONFIRMASI BAYAR'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('1 Layanan'), findsWidgets);
+
+      // Export CSV opens CSV dialog with summary
+      await tester.ensureVisible(find.text('Ekspor CSV'));
+      await tester.tap(find.text('Ekspor CSV'));
+      await tester.pumpAndSettle();
+      expect(find.text('EKSPOR CSV LAPORAN'), findsOneWidget);
+      await tester.tap(find.text('TUTUP'));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('LanggananLaporanPage renders mobile viewport without overflow',
+        (tester) async {
+      tester.view.physicalSize = const Size(375, 812);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final now = DateTime.now();
+      final dueSoon = DateTime(now.year, now.month, now.day).add(
+        const Duration(days: 1),
+      );
+      final repo = FakeAuthRepository(initialUser: sampleUser);
+      final store = createSeededStore()
+        ..subscriptions.add(
+          Subscription(
+            id: 1,
+            userId: 'u1',
+            categoryId: 1,
+            accountId: 2,
+            serviceName: 'Spotify Student',
+            amount: 27500,
+            dueDay: dueSoon.day,
+            nextDueDate: dueSoon,
+          ),
+        );
+      addTearDown(repo.dispose);
+
+      final container = ProviderContainer(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(repo),
+          accountsRepositoryProvider
+              .overrideWithValue(FakeAccountsRepository(store)),
+          transactionsRepositoryProvider
+              .overrideWithValue(FakeTransactionsRepository(store)),
+          budgetsRepositoryProvider
+              .overrideWithValue(FakeBudgetsRepository(store)),
+          shoppingListsRepositoryProvider
+              .overrideWithValue(FakeShoppingListsRepository(store)),
+          splitBillsRepositoryProvider
+              .overrideWithValue(FakeSplitBillsRepository(store)),
+          subscriptionsRepositoryProvider
+              .overrideWithValue(FakeSubscriptionsRepository(store)),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const InisiatorApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      container.read(appRouterProvider).go('/langganan');
+      await tester.pumpAndSettle();
+
+      expect(find.text('LANGGANAN BERKALA (RECURRING)'), findsOneWidget);
+      expect(find.text('Spotify Student'), findsWidgets);
+
+      await tester.tap(find.text('LAPORAN & ANALITIK'));
+      await tester.pumpAndSettle();
+      expect(find.text('ARUS KAS MINGGUAN'), findsOneWidget);
     });
   });
 
