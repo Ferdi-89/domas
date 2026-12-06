@@ -11,6 +11,9 @@ import 'package:inisiator/features/budgets/domain/budget.dart';
 import 'package:inisiator/features/budgets/domain/budgets_repository.dart';
 import 'package:inisiator/features/shopping_lists/domain/shopping_list.dart';
 import 'package:inisiator/features/shopping_lists/domain/shopping_lists_repository.dart';
+import 'package:inisiator/features/split_bills/domain/bill_calculation_service.dart';
+import 'package:inisiator/features/split_bills/domain/split_bill.dart';
+import 'package:inisiator/features/split_bills/domain/split_bills_repository.dart';
 import 'package:inisiator/features/transactions/application/transactions_providers.dart';
 import 'package:inisiator/features/transactions/domain/ledger_transaction.dart';
 import 'package:inisiator/features/transactions/domain/transactions_repository.dart';
@@ -59,6 +62,7 @@ class InMemoryLedgerStore {
     budgets = [];
     shoppingLists = [];
     shoppingItems = [];
+    splitBills = [];
   }
 
   late List<CashAccount> accounts;
@@ -68,6 +72,7 @@ class InMemoryLedgerStore {
   late List<Budget> budgets;
   late List<ShoppingList> shoppingLists;
   late List<ShoppingItem> shoppingItems;
+  late List<SplitBillBundle> splitBills;
   int _nextAccId = 3;
   int _nextCatId = 4;
   int _nextTxId = 1;
@@ -75,6 +80,7 @@ class InMemoryLedgerStore {
   int _nextBudgetId = 1;
   int _nextListId = 1;
   int _nextItemId = 1;
+  int _nextSplitSeq = 1;
 }
 
 class FakeBudgetsRepository implements BudgetsRepository {
@@ -543,6 +549,200 @@ class FakeShoppingListsRepository implements ShoppingListsRepository {
       transaction: tx,
       accountBalance: updatedBalance,
     );
+  }
+}
+
+class FakeSplitBillsRepository implements SplitBillsRepository {
+  FakeSplitBillsRepository(this.store);
+
+  final InMemoryLedgerStore store;
+
+  @override
+  Future<List<SplitBillBundle>> fetchSplitBills() async =>
+      List<SplitBillBundle>.from(store.splitBills);
+
+  @override
+  Future<SplitBillBundle> createSplitBill(CreateSplitBillInput input) async {
+    final calc = BillCalculationService.calculate(
+      members: input.members,
+      items: input.items,
+      taxAmount: input.taxAmount,
+      discountAmount: input.discountAmount,
+    );
+    final seq = store._nextSplitSeq++;
+    final billId = '00000000-0000-4000-8000-${seq.toString().padLeft(12, '0')}';
+    final guestToken =
+        '11111111-1111-4000-8000-${seq.toString().padLeft(12, '0')}';
+    final now = DateTime.now();
+
+    final bill = SplitBill(
+      id: billId,
+      userId: 'u1',
+      title: input.title.trim(),
+      totalAmount: calc.totalAmount,
+      taxAmount: calc.taxAmount,
+      discountAmount: calc.discountAmount,
+      guestToken: guestToken,
+      status: SplitBillStatus.active,
+      accountId: input.accountId,
+      paymentInfo: input.paymentInfo,
+      createdAt: now,
+    );
+
+    final memberIdByKey = <String, int>{};
+    final members = <SplitBillMember>[];
+    for (final m in input.members) {
+      final id = store._nextSplitSeq++;
+      memberIdByKey[m.key] = id;
+      members.add(
+        SplitBillMember(
+          id: id,
+          splitBillId: billId,
+          name: m.name.trim(),
+          phoneNumber:
+              WhatsAppBillingHelper.normalizeIndonesianPhone(m.phoneNumber) ??
+                  m.phoneNumber,
+          amountOwed: calc.memberShares[m.key]?.amountOwed ?? 0,
+          isPaid: m.isOwner,
+          paidAt: m.isOwner ? now : null,
+        ),
+      );
+    }
+
+    final items = <SplitBillItem>[];
+    final assignments = <SplitBillItemAssignment>[];
+    for (final itemInput in input.items) {
+      final itemId = store._nextSplitSeq++;
+      items.add(
+        SplitBillItem(
+          id: itemId,
+          splitBillId: billId,
+          name: itemInput.name.trim(),
+          price: itemInput.unitPrice,
+          quantity: itemInput.quantity,
+        ),
+      );
+      final ratios = calc.normalizedItemRatios[itemInput.key] ?? const {};
+      for (final entry in ratios.entries) {
+        final memberId = memberIdByKey[entry.key];
+        if (memberId != null) {
+          assignments.add(
+            SplitBillItemAssignment(
+              id: store._nextSplitSeq++,
+              splitBillItemId: itemId,
+              splitBillMemberId: memberId,
+              splitRatio: entry.value,
+            ),
+          );
+        }
+      }
+    }
+
+    final bundle = SplitBillBundle(
+      bill: bill,
+      members: members,
+      items: items,
+      assignments: assignments,
+    );
+    store.splitBills.insert(0, bundle);
+    return bundle;
+  }
+
+  @override
+  Future<void> toggleMemberPaid({
+    required int memberId,
+    required bool isPaid,
+  }) async {
+    final now = DateTime.now();
+    for (var i = 0; i < store.splitBills.length; i++) {
+      final b = store.splitBills[i];
+      final mIdx = b.members.indexWhere((m) => m.id == memberId);
+      if (mIdx != -1) {
+        final updatedMembers = List<SplitBillMember>.from(b.members);
+        updatedMembers[mIdx] = updatedMembers[mIdx].copyWith(
+          isPaid: isPaid,
+          paidAt: isPaid ? now : null,
+          clearPaidAt: !isPaid,
+        );
+        store.splitBills[i] = b.copyWith(members: updatedMembers);
+        return;
+      }
+    }
+    throw const NotFoundFailure();
+  }
+
+  @override
+  Future<CompleteSplitBillResult> completeSplitBill({
+    required String splitBillId,
+    int? categoryId,
+    int? accountId,
+  }) async {
+    final idx = store.splitBills.indexWhere((b) => b.bill.id == splitBillId);
+    if (idx == -1) throw const NotFoundFailure();
+    final bundle = store.splitBills[idx];
+
+    if (bundle.bill.status == SplitBillStatus.settled) {
+      return CompleteSplitBillResult(
+        alreadySettled: true,
+        bill: bundle.bill,
+      );
+    }
+
+    final now = DateTime.now();
+    final settledMembers = bundle.members
+        .map(
+          (m) => m.isPaid ? m : m.copyWith(isPaid: true, paidAt: now),
+        )
+        .toList(growable: false);
+
+    final settledBill = bundle.bill.copyWith(
+      status: SplitBillStatus.settled,
+      settledAt: now,
+    );
+    store.splitBills[idx] = bundle.copyWith(
+      bill: settledBill,
+      members: settledMembers,
+    );
+
+    final incomeAmount = bundle.bill.totalAmount;
+    final effectiveAccountId = accountId ?? bundle.bill.accountId;
+    double? newBalance;
+    if (effectiveAccountId != null && incomeAmount > 0) {
+      final accIdx =
+          store.accounts.indexWhere((a) => a.id == effectiveAccountId);
+      if (accIdx != -1) {
+        newBalance = store.accounts[accIdx].balance + incomeAmount;
+        store.accounts[accIdx] =
+            store.accounts[accIdx].copyWith(balance: newBalance);
+      }
+    }
+
+    final tx = LedgerTransaction(
+      id: store._nextTxId++,
+      userId: 'u1',
+      categoryId: categoryId ?? 3,
+      accountId: effectiveAccountId,
+      type: TransactionType.income,
+      amount: incomeAmount > 0 ? incomeAmount : 1,
+      transactionDate: now,
+      description: 'Pelunasan Split Bill: ${bundle.bill.title}',
+      source: TransactionSource.splitBill,
+      referenceId: splitBillId,
+      createdAt: now,
+    );
+    store.transactions.insert(0, tx);
+
+    return CompleteSplitBillResult(
+      alreadySettled: false,
+      bill: settledBill,
+      transaction: tx,
+      accountBalance: newBalance,
+    );
+  }
+
+  @override
+  Future<void> deleteSplitBill(String splitBillId) async {
+    store.splitBills.removeWhere((b) => b.bill.id == splitBillId);
   }
 }
 

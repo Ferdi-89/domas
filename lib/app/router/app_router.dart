@@ -11,6 +11,7 @@ import '../../features/auth/presentation/profile_page.dart';
 import '../../features/auth/presentation/register_page.dart';
 import '../../features/budgets/presentation/anggaran_belanja_page.dart';
 import '../../features/reports/presentation/dashboard_overview_page.dart';
+import '../../features/split_bills/presentation/split_bill_page.dart';
 import '../../features/transactions/presentation/transactions_page.dart';
 import '../shell/inisiator_shell.dart';
 
@@ -66,18 +67,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/split-bill',
-            builder: (context, state) => const ModulePlaceholderPage(
-              moduleCode: 'MODUL 04 // SPLIT BILL & PIUTANG',
-              title: 'Split Bill & Penagihan',
-              subtitle:
-                  'Pembagian tagihan itemized, proporsi pajak/diskon, dan penagihan WhatsApp.',
-              planPartLabel: 'Siap di Bagian 6 (UC-21 - UC-27)',
-              mascot: InisiatorMascot.pegangKoin,
-              highlights: [
-                'Kalkulasi proporsional item, pajak, dan diskon tepat 100%',
-                'Tautan Struk Digital Tamu & tombol pengingat wa.me',
-              ],
-            ),
+            builder: (context, state) => const SplitBillPage(),
           ),
           GoRoute(
             path: '/langganan',

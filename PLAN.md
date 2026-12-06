@@ -39,7 +39,7 @@
 | **Bagian 3** | Saldo & Akun Kas, Kategori, dan Transaksi Kas + Slide-Over Drawer | `11_saldo_akun_kas`, `02_transaksi_drawer` (`UC-04` – `UC-08`) | `[x] Selesai & Disempurnakan` |
 | **Bagian 4** | Beranda Overview, Budgeting & Alert Real-Time (80% & 100%) | `01_beranda_overview`, `03_anggaran_belanja` (`UC-09` – `UC-14`) | `[x] Selesai & Disempurnakan` |
 | **Bagian 5** | Shopping List Terhubung & Auto-Deduct Budget | `03_anggaran_belanja` (`UC-15` – `UC-20`) | `[x] Selesai & Disempurnakan` |
-| **Bagian 6** | Split Bill, Kalkulasi Itemized, Piutang & WhatsApp | `04_split_bill_piutang` (`UC-21` – `UC-27`) | `[ ] Belum Dimulai` |
+| **Bagian 6** | Split Bill, Kalkulasi Itemized, Piutang & WhatsApp | `04_split_bill_piutang` (`UC-21` – `UC-27`) | `[x] Selesai & Disempurnakan` |
 | **Bagian 7** | Guest Link Webview Read-Only (Digital Receipt Publik) | `06_guest_webview` (`UC-23` Public Web) | `[ ] Belum Dimulai` |
 | **Bagian 8** | Langganan Berkala (H-3) & Laporan Keuangan | `05_langganan_laporan` (`UC-28` – `UC-35`) | `[ ] Belum Dimulai` |
 | **Bagian 9** | Hardening, Pengujian Terpadu & Verifikasi Build | QA & Rilis | `[ ] Belum Dimulai` |
@@ -180,9 +180,9 @@
    - Aksi **Tutup Acara / Selesaikan Split Bill** (`UC-27`) dengan auto-catat pemasukan (`source = 'split_bill'`).
 
 ### Kriteria Penyempurnaan (Gate ke Bagian 7)
-- [ ] Unit test komprehensif `BillCalculationService` (pembagian ganjil, pajak + diskon, sharing multi-orang, nol pajak/diskon) memastikan total rekonsiliasi = 100%.
-- [ ] Tautan `wa.me` dan salin link berfungsi normal.
-- [ ] Status lunas peserta & penutupan split bill tersimpan konsisten di Supabase.
+- [x] Unit test komprehensif `BillCalculationService` (pembagian ganjil, pajak + diskon, sharing multi-orang, nol pajak/diskon) memastikan total rekonsiliasi = 100%.
+- [x] Tautan `wa.me` dan salin link berfungsi normal.
+- [x] Status lunas peserta & penutupan split bill tersimpan konsisten di Supabase.
 
 ---
 

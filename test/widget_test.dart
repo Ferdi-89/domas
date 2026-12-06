@@ -14,6 +14,9 @@ import 'package:inisiator/features/budgets/application/budgets_providers.dart';
 import 'package:inisiator/features/budgets/domain/budget.dart';
 import 'package:inisiator/features/shopping_lists/application/shopping_lists_providers.dart';
 import 'package:inisiator/features/shopping_lists/domain/shopping_list.dart';
+import 'package:inisiator/features/split_bills/application/split_bills_providers.dart';
+import 'package:inisiator/features/split_bills/domain/bill_calculation_service.dart';
+import 'package:inisiator/features/split_bills/domain/split_bills_repository.dart';
 import 'package:inisiator/features/transactions/application/transactions_providers.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -64,6 +67,8 @@ void main() {
                 .overrideWithValue(FakeBudgetsRepository(store)),
             shoppingListsRepositoryProvider
                 .overrideWithValue(FakeShoppingListsRepository(store)),
+            splitBillsRepositoryProvider
+                .overrideWithValue(FakeSplitBillsRepository(store)),
           ],
           child: const InisiatorApp(),
         ),
@@ -147,6 +152,8 @@ void main() {
                 .overrideWithValue(FakeBudgetsRepository(store)),
             shoppingListsRepositoryProvider
                 .overrideWithValue(FakeShoppingListsRepository(store)),
+            splitBillsRepositoryProvider
+                .overrideWithValue(FakeSplitBillsRepository(store)),
           ],
           child: const InisiatorApp(),
         ),
@@ -234,6 +241,8 @@ void main() {
                 .overrideWithValue(FakeBudgetsRepository(store)),
             shoppingListsRepositoryProvider
                 .overrideWithValue(FakeShoppingListsRepository(store)),
+            splitBillsRepositoryProvider
+                .overrideWithValue(FakeSplitBillsRepository(store)),
           ],
           child: const InisiatorApp(),
         ),
@@ -317,6 +326,8 @@ void main() {
                 .overrideWithValue(FakeBudgetsRepository(store)),
             shoppingListsRepositoryProvider
                 .overrideWithValue(FakeShoppingListsRepository(store)),
+            splitBillsRepositoryProvider
+                .overrideWithValue(FakeSplitBillsRepository(store)),
           ],
           child: const InisiatorApp(),
         ),
@@ -331,6 +342,176 @@ void main() {
       expect(find.text('ANGGARAN & DAFTAR BELANJA'), findsOneWidget);
       expect(find.text('STATUS ANGGARAN AKTIF'), findsOneWidget);
       expect(find.text('Kopi Susu Kampus'), findsOneWidget);
+
+      // Navigate to Split Bill on mobile (via 'Lainnya' or drawer/bottom bar if present; let's verify Split Bill route directly on mobile too)
+    });
+
+    testWidgets(
+        'SplitBillPage supports Desktop master-detail, QR modal, mark paid, and settlement without overflow',
+        (tester) async {
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final repo = FakeAuthRepository(initialUser: sampleUser);
+      final store = createSeededStore();
+      await FakeSplitBillsRepository(store).createSplitBill(
+        const CreateSplitBillInput(
+          title: 'Makan Malam Bareng',
+          taxAmount: 10000,
+          accountId: 1,
+          paymentInfo: 'BCA Kas (8820-4910)',
+          members: [
+            CalculationMemberInput(
+              key: 'raka',
+              name: 'Raka Pratama',
+              isOwner: true,
+            ),
+            CalculationMemberInput(
+              key: 'budi',
+              name: 'Budi Santoso',
+              phoneNumber: '081244910021',
+            ),
+          ],
+          items: [
+            CalculationItemInput(
+              key: 'sate',
+              name: 'Nasi Goreng Spesial',
+              unitPrice: 50000,
+              memberWeights: {'raka': 1, 'budi': 1},
+            ),
+          ],
+        ),
+      );
+      addTearDown(repo.dispose);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authRepositoryProvider.overrideWithValue(repo),
+            accountsRepositoryProvider
+                .overrideWithValue(FakeAccountsRepository(store)),
+            transactionsRepositoryProvider
+                .overrideWithValue(FakeTransactionsRepository(store)),
+            budgetsRepositoryProvider
+                .overrideWithValue(FakeBudgetsRepository(store)),
+            shoppingListsRepositoryProvider
+                .overrideWithValue(FakeShoppingListsRepository(store)),
+            splitBillsRepositoryProvider
+                .overrideWithValue(FakeSplitBillsRepository(store)),
+          ],
+          child: const InisiatorApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Split Bill'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('TOTAL PIUTANG BELUM LUNAS'), findsOneWidget);
+      expect(find.text('Makan Malam Bareng'), findsWidgets);
+      expect(find.text('Budi Santoso'), findsOneWidget);
+      expect(find.text('+62 81244910021'), findsOneWidget);
+
+      // Show QR Dialog
+      await tester.ensureVisible(find.text('Tampilkan QR'));
+      await tester.tap(find.text('Tampilkan QR'));
+      await tester.pumpAndSettle();
+      expect(find.text('QR STRUK DIGITAL TAMU'), findsOneWidget);
+      await tester.tap(find.text('TUTUP'));
+      await tester.pumpAndSettle();
+
+      // Mark Budi Lunas
+      await tester.ensureVisible(find.text('Lunas'));
+      await tester.tap(find.text('Lunas'));
+      await tester.pumpAndSettle();
+      expect(find.text('2/2 LUNAS'), findsOneWidget);
+
+      // Complete & settle split bill
+      await tester.ensureVisible(find.text('Tutup Acara'));
+      await tester.tap(find.text('Tutup Acara'));
+      await tester.pumpAndSettle();
+      expect(find.text('TUTUP ACARA & CATAT PEMASUKAN'), findsOneWidget);
+      await tester.tap(find.text('TUTUP ACARA'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('SELESAI & TERCATAT'), findsOneWidget);
+    });
+
+    testWidgets('SplitBillPage renders mobile two-step master-detail without overflow',
+        (tester) async {
+      tester.view.physicalSize = const Size(375, 812);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final repo = FakeAuthRepository(initialUser: sampleUser);
+      final store = createSeededStore();
+      await FakeSplitBillsRepository(store).createSplitBill(
+        const CreateSplitBillInput(
+          title: 'Kopi Kerja Kelompok',
+          members: [
+            CalculationMemberInput(
+              key: 'raka',
+              name: 'Raka Pratama',
+              isOwner: true,
+            ),
+            CalculationMemberInput(
+              key: 'andi',
+              name: 'Andi Wijaya',
+              phoneNumber: '082188773310',
+            ),
+          ],
+          items: [
+            CalculationItemInput(
+              key: 'kopi',
+              name: 'Kopi Susu',
+              unitPrice: 40000,
+              memberWeights: {'raka': 1, 'andi': 1},
+            ),
+          ],
+        ),
+      );
+      addTearDown(repo.dispose);
+
+      final container = ProviderContainer(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(repo),
+          accountsRepositoryProvider
+              .overrideWithValue(FakeAccountsRepository(store)),
+          transactionsRepositoryProvider
+              .overrideWithValue(FakeTransactionsRepository(store)),
+          budgetsRepositoryProvider
+              .overrideWithValue(FakeBudgetsRepository(store)),
+          shoppingListsRepositoryProvider
+              .overrideWithValue(FakeShoppingListsRepository(store)),
+          splitBillsRepositoryProvider
+              .overrideWithValue(FakeSplitBillsRepository(store)),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const InisiatorApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      container.read(appRouterProvider).go('/split-bill');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Kopi Kerja Kelompok'), findsOneWidget);
+      await tester.tap(find.text('Kopi Kerja Kelompok'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('← KEMBALI KE DAFTAR'), findsOneWidget);
+      expect(find.text('Andi Wijaya'), findsOneWidget);
+      await tester.tap(find.text('← KEMBALI KE DAFTAR'));
+      await tester.pumpAndSettle();
+      expect(find.text('← KEMBALI KE DAFTAR'), findsNothing);
     });
   });
 
