@@ -163,7 +163,7 @@ class SplitBillsController extends Notifier<SplitBillsState> {
 
   Future<bool> createSplitBill(CreateSplitBillInput input) async {
     if (input.title.trim().isEmpty) {
-      state = state.copyWith(errorMessage: 'Judul acara patungan wajib diisi.');
+      state = state.copyWith(errorMessage: 'Judul acara/tagihan wajib diisi.');
       return false;
     }
     if (input.members.isEmpty) {

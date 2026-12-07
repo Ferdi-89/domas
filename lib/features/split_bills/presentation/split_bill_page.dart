@@ -225,7 +225,12 @@ class _SplitBillPageState extends ConsumerState<SplitBillPage> {
         .toList(growable: false);
 
     int? selectedCategoryId = incomeCategories
-            .where((c) => c.name.toLowerCase().contains('patungan'))
+            .where((c) {
+              final name = c.name.toLowerCase();
+              return name.contains('split') ||
+                  name.contains('patungan') ||
+                  name.contains('pelunasan');
+            })
             .firstOrNull
             ?.id ??
         incomeCategories.firstOrNull?.id;
@@ -576,7 +581,7 @@ class _SplitBillPageState extends ConsumerState<SplitBillPage> {
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            'Tertunda dari ${state.unpaidBillsCount} acara patungan aktif',
+            'Tertunda dari ${state.unpaidBillsCount} tagihan split bill aktif',
             style: AppTypography.bodySm(),
           ),
         ],
@@ -659,7 +664,7 @@ class _SplitBillPageState extends ConsumerState<SplitBillPage> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
-                'ACARA PATUNGAN AKTIF',
+                'SPLIT BILL AKTIF',
                 style: AppTypography.labelSm(color: AppColors.onSurfaceVariant),
               ),
               const BrutalistBadge(
@@ -809,13 +814,13 @@ class _SplitBillPageState extends ConsumerState<SplitBillPage> {
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   Text(
-                    'Belum Ada Acara Patungan',
+                    'Belum Ada Tagihan Split Bill',
                     style: AppTypography.headlineSm(),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
-                    'Catat patungan makan atau acara kampus, bagi per item + pajak/diskon secara presisi, dan kirim tagihan WhatsApp.',
+                    'Catat tagihan makan atau acara kampus bayar sendiri-sendiri, hitung pesanan per orang + pajak/diskon secara presisi, dan kirim tagihan WhatsApp.',
                     style: AppTypography.bodySm(),
                     textAlign: TextAlign.center,
                   ),
@@ -1014,13 +1019,13 @@ class _SplitBillPageState extends ConsumerState<SplitBillPage> {
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
-              'Pilih atau Buat Acara Patungan',
+              'Pilih atau Buat Split Bill',
               style: AppTypography.headlineMd(),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(
-              'Pilih salah satu acara di sebelah kiri atau buat tagihan baru untuk membagi item, pajak, diskon, dan menagih peserta via WhatsApp.',
+              'Pilih salah satu tagihan di sebelah kiri atau buat baru untuk menetapkan pesanan masing-masing, pajak/diskon proporsional, dan menagih peserta via WhatsApp.',
               style: AppTypography.bodySm(),
               textAlign: TextAlign.center,
             ),
@@ -1282,7 +1287,7 @@ class _SplitBillPageState extends ConsumerState<SplitBillPage> {
                         .whereType<String>()
                         .toList(growable: false);
                     final allocSummary = assignedItemNames.isEmpty
-                        ? 'Proporsi merata • Pajak/Diskon'
+                        ? 'Tidak ada pesanan item'
                         : '${assignedItemNames.join(', ')} • Prop. Pajak/Diskon';
                     final displayPhone =
                         WhatsAppBillingHelper.formatDisplayPhone(
@@ -1456,14 +1461,14 @@ class _SplitBillPageState extends ConsumerState<SplitBillPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'FORMULA: 01 ITEM -> 02 ASSIGNMENT -> 03 PROP. TAX',
+                          'FORMULA: 01 ITEM -> 02 PEMESAN -> 03 PROP. TAX',
                           style: AppTypography.labelSm(
                             color: AppColors.onSurfaceVariant,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'RINCIAN PESANAN & PEMBAGIAN ITEM',
+                          'RINCIAN PESANAN PER ORANG',
                           style: AppTypography.headlineSm(),
                         ),
                       ],
@@ -1488,19 +1493,21 @@ class _SplitBillPageState extends ConsumerState<SplitBillPage> {
                       final idx = entry.key;
                       final item = entry.value;
                       final assigns = bundle.assignmentsForItem(item.id);
-                      final assigneeLabel = assigns.isEmpty ||
-                              assigns.length == bundle.members.length
-                          ? 'Semua Peserta (${bundle.members.length}x)'
-                          : assigns
-                              .map((a) {
-                                final name = membersById[a.splitBillMemberId]
-                                        ?.name ??
-                                    'Peserta';
-                                return assigns.length > 1
-                                    ? '$name (${(a.splitRatio * 100).round()}%)'
-                                    : name;
-                              })
-                              .join(', ');
+                      final assigneeLabel = assigns.isEmpty
+                          ? 'Belum dialokasikan'
+                          : assigns.length == 1
+                              ? (membersById[assigns.first.splitBillMemberId]
+                                      ?.name ??
+                                  'Peserta')
+                              : assigns
+                                  .map((a) {
+                                    final name = membersById[
+                                                a.splitBillMemberId]
+                                            ?.name ??
+                                        'Peserta';
+                                    return '$name (${(a.splitRatio * 100).round()}%)';
+                                  })
+                                  .join(', ');
 
                       return Container(
                         padding: const EdgeInsets.all(AppSpacing.md),

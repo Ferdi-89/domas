@@ -360,7 +360,7 @@ class _DashboardOverviewPageState extends ConsumerState<DashboardOverviewPage> {
         footerLeft: budgetPctText,
       ),
       _HeroMetricCard(
-        title: 'PIUTANG PATUNGAN',
+        title: 'PIUTANG SPLIT BILL',
         backgroundColor: AppColors.surface,
         trailing: BrutalistBadge(
           label: splitState.unpaidDebtorsCount > 0
@@ -375,7 +375,7 @@ class _DashboardOverviewPageState extends ConsumerState<DashboardOverviewPage> {
         valueColor: splitState.totalUnpaidReceivable > 0
             ? AppColors.dangerRed
             : AppColors.primary,
-        footerLeft: '${splitState.activeBillsCount} acara patungan aktif',
+        footerLeft: '${splitState.activeBillsCount} split bill aktif',
         footerRight: InkWell(
           onTap: () => context.go('/split-bill'),
           child: Text(

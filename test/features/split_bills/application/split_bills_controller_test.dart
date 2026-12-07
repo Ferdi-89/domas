@@ -72,10 +72,16 @@ void main() {
               ],
               items: [
                 CalculationItemInput(
-                  key: 'sate',
-                  name: 'Sate Ayam',
-                  unitPrice: 50000,
-                  memberWeights: {'raka': 1, 'budi': 1},
+                  key: 'sate_raka',
+                  name: 'Sate Ayam Raka',
+                  unitPrice: 25000,
+                  assignedMemberKey: 'raka',
+                ),
+                CalculationItemInput(
+                  key: 'sate_budi',
+                  name: 'Sate Ayam Budi',
+                  unitPrice: 25000,
+                  assignedMemberKey: 'budi',
                 ),
               ],
             ),

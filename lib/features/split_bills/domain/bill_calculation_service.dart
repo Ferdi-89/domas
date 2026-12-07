@@ -17,13 +17,14 @@ class CalculationMemberInput {
   final bool isOwner;
 }
 
-/// Input item struk dengan bobot/rasio peserta (`memberWeights`).
+/// Input item struk dengan alokasi 1 peserta pemesan (`assignedMemberKey`).
 class CalculationItemInput {
   const CalculationItemInput({
     required this.key,
     required this.name,
     required this.unitPrice,
     this.quantity = 1,
+    this.assignedMemberKey,
     this.memberWeights = const <String, double>{},
   });
 
@@ -32,8 +33,11 @@ class CalculationItemInput {
   final double unitPrice;
   final int quantity;
 
-  /// Peta `memberKey -> bobot` (misalnya `{'budi': 1, 'siti': 1}` atau `{'budi': 0.5, 'siti': 0.5}`).
-  /// Jika kosong, dibagi rata ke seluruh peserta.
+  /// Key peserta pemilik pesanan item ini (1 item = 1 peserta, bayar sendiri-sendiri).
+  final String? assignedMemberKey;
+
+  /// Peta `memberKey -> bobot` opsional untuk kompatibilitas: hanya boleh berisi
+  /// tepat 1 peserta valid bila [assignedMemberKey] tidak diisi.
   final Map<String, double> memberWeights;
 
   double get lineTotal => unitPrice * quantity;
@@ -79,8 +83,8 @@ class BillCalculationResult {
   final Map<String, Map<String, double>> normalizedItemRatios;
 }
 
-/// Pure Domain Service untuk menghitung porsi Split Bill itemized,
-/// proporsi pajak & diskon, dan alokasi selisih pembulatan ke pemilik tagihan (`UC-21`, `UC-22`).
+/// Pure Domain Service untuk menghitung tagihan Split Bill bayar sendiri-sendiri
+/// (1 item = 1 pemesan), proporsi pajak & diskon, dan alokasi selisih pembulatan ke pemilik tagihan (`UC-21`, `UC-22`).
 class BillCalculationService {
   const BillCalculationService._();
 
@@ -154,18 +158,13 @@ class BillCalculationService {
       final lineTotal = item.lineTotal;
       rawItemsSubtotal += lineTotal;
 
-      final normalized = _normalizeWeights(
-        item.memberWeights,
+      final assigneeKey = _resolveSingleAssigneeKey(
+        item,
         allMemberKeys: memberKeys,
-        ownerKey: ownerKey,
       );
-      normalizedItemRatios[item.key] = normalized.roundedDbRatios;
-
-      for (final entry in normalized.exactRatios.entries) {
-        rawMemberItemSubtotals[entry.key] =
-            (rawMemberItemSubtotals[entry.key] ?? 0.0) +
-                (lineTotal * entry.value);
-      }
+      normalizedItemRatios[item.key] = <String, double>{assigneeKey: 1.0};
+      rawMemberItemSubtotals[assigneeKey] =
+          (rawMemberItemSubtotals[assigneeKey] ?? 0.0) + lineTotal;
     }
 
     final itemsSubtotal = _roundByScale(rawItemsSubtotal, scaleFactor);
@@ -274,52 +273,41 @@ class BillCalculationService {
     );
   }
 
-  static ({
-    Map<String, double> exactRatios,
-    Map<String, double> roundedDbRatios,
-  }) _normalizeWeights(
-    Map<String, double> rawWeights, {
+  static String _resolveSingleAssigneeKey(
+    CalculationItemInput item, {
     required List<String> allMemberKeys,
-    required String ownerKey,
   }) {
-    final validEntries = <String, double>{};
-    for (final entry in rawWeights.entries) {
-      if (allMemberKeys.contains(entry.key) && entry.value > 0) {
-        validEntries[entry.key] = entry.value;
+    final explicitKey = item.assignedMemberKey?.trim();
+    if (explicitKey != null && explicitKey.isNotEmpty) {
+      if (!allMemberKeys.contains(explicitKey)) {
+        throw ArgumentError.value(
+          explicitKey,
+          'assignedMemberKey',
+          'Peserta pemesan untuk item "${item.name}" tidak ditemukan.',
+        );
       }
+      final extraWeightKeys = item.memberWeights.entries
+          .where((e) => e.value > 0 && e.key != explicitKey)
+          .toList(growable: false);
+      if (extraWeightKeys.isNotEmpty) {
+        throw ArgumentError(
+          'Item "${item.name}" hanya boleh dialokasikan ke 1 peserta (bayar sendiri-sendiri).',
+        );
+      }
+      return explicitKey;
     }
 
-    if (validEntries.isEmpty) {
-      for (final key in allMemberKeys) {
-        validEntries[key] = 1.0;
-      }
+    final validEntries = item.memberWeights.entries
+        .where((e) => allMemberKeys.contains(e.key) && e.value > 0)
+        .toList(growable: false);
+
+    if (validEntries.length != 1) {
+      throw ArgumentError(
+        'Item "${item.name}" harus dialokasikan ke tepat 1 peserta (bayar sendiri-sendiri, bukan patungan).',
+      );
     }
 
-    final sumWeight = validEntries.values.fold(0.0, (a, b) => a + b);
-    final keys = validEntries.keys.toList(growable: false);
-    final anchorKey = keys.contains(ownerKey) ? ownerKey : keys.last;
-
-    final exact = <String, double>{
-      for (final key in keys) key: validEntries[key]! / sumWeight,
-    };
-
-    final rounded = <String, double>{};
-    var othersRatioSum = 0.0;
-    for (final key in keys) {
-      if (key == anchorKey) continue;
-      final roundedRatio = _roundRatio(exact[key]!);
-      if (roundedRatio > 0) {
-        rounded[key] = roundedRatio;
-        othersRatioSum += roundedRatio;
-      }
-    }
-
-    final anchorRatio = math.max(
-      0.0001,
-      _roundRatio(1.0 - othersRatioSum),
-    );
-    rounded[anchorKey] = anchorRatio;
-    return (exactRatios: exact, roundedDbRatios: rounded);
+    return validEntries.first.key;
   }
 
   static bool _hasSubRupiahDecimals(double value) =>
@@ -327,8 +315,6 @@ class BillCalculationService {
 
   static double _roundByScale(double value, double scaleFactor) =>
       (value * scaleFactor).roundToDouble() / scaleFactor;
-
-  static double _roundRatio(double value) => (value * 10000).roundToDouble() / 10000;
 }
 
 /// Utilitas normalisasi nomor WhatsApp Indonesia & generator tautan `wa.me` (`UC-26`).
@@ -379,7 +365,7 @@ class WhatsAppBillingHelper {
     final buffer = StringBuffer()
       ..writeln('Halo $memberName,')
       ..writeln(
-        'Berikut rincian patungan "$billTitle" porsi kamu sebesar $formattedAmount.',
+        'Berikut rincian tagihan "$billTitle" pesanan kamu sebesar $formattedAmount.',
       );
 
     final trimmedPayment = paymentInfo?.trim();

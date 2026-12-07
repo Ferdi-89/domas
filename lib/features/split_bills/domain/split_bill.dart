@@ -1,6 +1,6 @@
 import '../../transactions/domain/ledger_transaction.dart';
 
-/// Status siklus acara patungan (`public.split_bills.status`).
+/// Status siklus split bill (`public.split_bills.status`).
 enum SplitBillStatus {
   active('active', 'Belum Lunas'),
   settled('settled', 'Selesai');
@@ -104,7 +104,7 @@ class SplitBill {
   }
 }
 
-/// Peserta patungan (`public.split_bill_members`).
+/// Peserta split bill (`public.split_bill_members`).
 class SplitBillMember {
   const SplitBillMember({
     required this.id,

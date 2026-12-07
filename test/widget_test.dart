@@ -162,10 +162,16 @@ void main() {
           ],
           items: [
             CalculationItemInput(
-              key: 'sate',
-              name: 'Nasi Goreng Spesial',
-              unitPrice: 50000,
-              memberWeights: {'raka': 1, 'budi': 1},
+              key: 'nasgor_raka',
+              name: 'Nasi Goreng Raka',
+              unitPrice: 25000,
+              assignedMemberKey: 'raka',
+            ),
+            CalculationItemInput(
+              key: 'nasgor_budi',
+              name: 'Nasi Goreng Budi',
+              unitPrice: 25000,
+              assignedMemberKey: 'budi',
             ),
           ],
         ),
@@ -470,10 +476,16 @@ void main() {
           ],
           items: [
             CalculationItemInput(
-              key: 'sate',
-              name: 'Nasi Goreng Spesial',
-              unitPrice: 50000,
-              memberWeights: {'raka': 1, 'budi': 1},
+              key: 'nasgor_raka',
+              name: 'Nasi Goreng Raka',
+              unitPrice: 25000,
+              assignedMemberKey: 'raka',
+            ),
+            CalculationItemInput(
+              key: 'nasgor_budi',
+              name: 'Nasi Goreng Budi',
+              unitPrice: 25000,
+              assignedMemberKey: 'budi',
             ),
           ],
         ),
@@ -507,7 +519,7 @@ void main() {
 
       expect(find.text('TOTAL PIUTANG BELUM LUNAS'), findsOneWidget);
       expect(find.text('Makan Malam Bareng'), findsWidgets);
-      expect(find.text('Budi Santoso'), findsOneWidget);
+      expect(find.text('Budi Santoso'), findsAtLeastNWidgets(2));
       expect(find.text('+62 81244910021'), findsOneWidget);
 
       // Show QR Dialog
@@ -533,6 +545,89 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('SELESAI & TERCATAT'), findsOneWidget);
+    });
+
+    testWidgets(
+        'SplitBillFormDialog enforces single-person item assignment (bayar sendiri-sendiri, no SEMUA RATA)',
+        (tester) async {
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final repo = FakeAuthRepository(initialUser: sampleUser);
+      final store = createSeededStore();
+      addTearDown(repo.dispose);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authRepositoryProvider.overrideWithValue(repo),
+            accountsRepositoryProvider
+                .overrideWithValue(FakeAccountsRepository(store)),
+            transactionsRepositoryProvider
+                .overrideWithValue(FakeTransactionsRepository(store)),
+            budgetsRepositoryProvider
+                .overrideWithValue(FakeBudgetsRepository(store)),
+            shoppingListsRepositoryProvider
+                .overrideWithValue(FakeShoppingListsRepository(store)),
+            splitBillsRepositoryProvider
+                .overrideWithValue(FakeSplitBillsRepository(store)),
+            subscriptionsRepositoryProvider
+                .overrideWithValue(FakeSubscriptionsRepository(store)),
+          ],
+          child: const InisiatorApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Split Bill'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('+ Buat Split Bill Baru').first);
+      await tester.pumpAndSettle();
+
+      expect(find.text('BUAT SPLIT BILL BARU'), findsOneWidget);
+      expect(find.text('SEMUA RATA'), findsNothing);
+      expect(find.text('PEMESAN:'), findsOneWidget);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Contoh: Makan Malam Bareng'),
+        'Makan Siang Kantin',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Nama menu / item...').first,
+        'Mie Ayam Bakso',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Rp Harga').first,
+        '25000',
+      );
+      await tester.pumpAndSettle();
+
+      // Assign item 1 to Teman 1 (not Raka Pratama)
+      final friendChip = find.descendant(
+        of: find.byType(InkWell),
+        matching: find.text('Teman 1'),
+      );
+      await tester.ensureVisible(friendChip);
+      await tester.tap(friendChip);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('SIMPAN SPLIT BILL'));
+      await tester.pumpAndSettle();
+
+      expect(store.splitBills.length, 1);
+      final saved = store.splitBills.first;
+      expect(saved.bill.title, 'Makan Siang Kantin');
+      expect(saved.bill.totalAmount, 25000);
+      final owner = saved.members.firstWhere((m) => m.name == 'Raka Pratama');
+      final friend = saved.members.firstWhere((m) => m.name == 'Teman 1');
+      expect(owner.amountOwed, 0);
+      expect(friend.amountOwed, 25000);
+      expect(saved.assignments.length, 1);
+      expect(saved.assignments.first.splitBillMemberId, friend.id);
+      expect(saved.assignments.first.splitRatio, 1.0);
     });
 
     testWidgets('SplitBillPage renders mobile two-step master-detail without overflow',
@@ -561,10 +656,16 @@ void main() {
           ],
           items: [
             CalculationItemInput(
-              key: 'kopi',
-              name: 'Kopi Susu',
-              unitPrice: 40000,
-              memberWeights: {'raka': 1, 'andi': 1},
+              key: 'kopi_raka',
+              name: 'Kopi Susu Raka',
+              unitPrice: 20000,
+              assignedMemberKey: 'raka',
+            ),
+            CalculationItemInput(
+              key: 'kopi_andi',
+              name: 'Kopi Susu Andi',
+              unitPrice: 20000,
+              assignedMemberKey: 'andi',
             ),
           ],
         ),
@@ -606,7 +707,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('← KEMBALI KE DAFTAR'), findsOneWidget);
-      expect(find.text('Andi Wijaya'), findsOneWidget);
+      expect(find.text('Andi Wijaya'), findsAtLeastNWidgets(2));
       await tester.tap(find.text('← KEMBALI KE DAFTAR'));
       await tester.pumpAndSettle();
       expect(find.text('← KEMBALI KE DAFTAR'), findsNothing);
@@ -823,10 +924,16 @@ void main() {
             ],
             items: [
               CalculationItemInput(
-                key: 'sate',
-                name: 'Sate Ayam',
-                unitPrice: 60000,
-                memberWeights: {'raka': 1, 'budi': 1},
+                key: 'sate_raka',
+                name: 'Sate Ayam Raka',
+                unitPrice: 30000,
+                assignedMemberKey: 'raka',
+              ),
+              CalculationItemInput(
+                key: 'sate_budi',
+                name: 'Sate Ayam Budi',
+                unitPrice: 30000,
+                assignedMemberKey: 'budi',
               ),
             ],
           ),

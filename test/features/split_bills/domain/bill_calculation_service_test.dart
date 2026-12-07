@@ -2,8 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:inisiator/features/split_bills/domain/bill_calculation_service.dart';
 
 void main() {
-  group('BillCalculationService (100% Reconciliation)', () {
-    test('allocates odd division remainder to bill owner accurately', () {
+  group('BillCalculationService (Bayar Sendiri-Sendiri & 100% Reconciliation)', () {
+    test('allocates odd tax division remainder to bill owner accurately', () {
       final result = BillCalculationService.calculate(
         members: const [
           CalculationMemberInput(key: 'owner', name: 'Raka', isOwner: true),
@@ -12,17 +12,35 @@ void main() {
         ],
         items: const [
           CalculationItemInput(
-            key: 'ayam',
-            name: 'Ayam Bakar 1 Ekor',
-            unitPrice: 100000,
+            key: 'ayam_owner',
+            name: 'Ayam Bakar Raka',
+            unitPrice: 30000,
+            assignedMemberKey: 'owner',
+          ),
+          CalculationItemInput(
+            key: 'ayam_budi',
+            name: 'Ayam Bakar Budi',
+            unitPrice: 30000,
+            assignedMemberKey: 'budi',
+          ),
+          CalculationItemInput(
+            key: 'ayam_siti',
+            name: 'Ayam Bakar Siti',
+            unitPrice: 30000,
+            assignedMemberKey: 'siti',
           ),
         ],
+        taxAmount: 10000,
       );
 
+      expect(result.itemsSubtotal, 90000);
       expect(result.totalAmount, 100000);
       expect(result.memberShares['budi']!.amountOwed, 33333);
       expect(result.memberShares['siti']!.amountOwed, 33333);
       expect(result.memberShares['owner']!.amountOwed, 33334);
+      expect(result.normalizedItemRatios['ayam_owner'], {'owner': 1.0});
+      expect(result.normalizedItemRatios['ayam_budi'], {'budi': 1.0});
+      expect(result.normalizedItemRatios['ayam_siti'], {'siti': 1.0});
 
       final sum = result.memberShares.values.fold<double>(
         0,
@@ -31,7 +49,7 @@ void main() {
       expect(sum, result.totalAmount);
     });
 
-    test('distributes tax and discount proportionally across itemized shares',
+    test('distributes tax and discount proportionally across individual items',
         () {
       // Budi = 40.000, Siti = 60.000 => subtotal 100.000
       // Tax = +10.000 (10%), Discount = -20.000 => Total = 90.000
@@ -47,14 +65,14 @@ void main() {
             key: 'nasi',
             name: 'Nasi Goreng',
             unitPrice: 40000,
-            memberWeights: {'budi': 1},
+            assignedMemberKey: 'budi',
           ),
           CalculationItemInput(
             key: 'steak',
             name: 'Steak',
             unitPrice: 30000,
             quantity: 2,
-            memberWeights: {'siti': 1},
+            assignedMemberKey: 'siti',
           ),
         ],
         taxAmount: 10000,
@@ -73,8 +91,7 @@ void main() {
       expect(sum, result.totalAmount);
     });
 
-    test('supports multi-person uneven sharing and zero tax/discount', () {
-      // Total 90.000 shared 2:1 between Raka and Andi + odd 7.000 tax
+    test('sums multiple items per member and sets zero owed for non-ordering member', () {
       final result = BillCalculationService.calculate(
         members: const [
           CalculationMemberInput(key: 'raka', name: 'Raka', isOwner: true),
@@ -84,24 +101,67 @@ void main() {
         items: const [
           CalculationItemInput(
             key: 'pizza',
-            name: 'Pizza',
-            unitPrice: 90000,
-            memberWeights: {'raka': 2, 'andi': 1},
+            name: 'Pizza Personal',
+            unitPrice: 60000,
+            assignedMemberKey: 'raka',
+          ),
+          CalculationItemInput(
+            key: 'kopi',
+            name: 'Kopi Susu',
+            unitPrice: 20000,
+            assignedMemberKey: 'raka',
           ),
           CalculationItemInput(
             key: 'tea',
             name: 'Teh',
             unitPrice: 15000,
-            memberWeights: {'budi': 1},
+            assignedMemberKey: 'budi',
           ),
         ],
       );
 
-      expect(result.itemsSubtotal, 105000);
-      expect(result.totalAmount, 105000);
-      expect(result.memberShares['raka']!.amountOwed, 60000);
-      expect(result.memberShares['andi']!.amountOwed, 30000);
+      expect(result.itemsSubtotal, 95000);
+      expect(result.totalAmount, 95000);
+      expect(result.memberShares['raka']!.amountOwed, 80000);
+      expect(result.memberShares['andi']!.amountOwed, 0);
       expect(result.memberShares['budi']!.amountOwed, 15000);
+    });
+
+    test('rejects multi-member patungan or unassigned items', () {
+      expect(
+        () => BillCalculationService.calculate(
+          members: const [
+            CalculationMemberInput(key: 'raka', name: 'Raka', isOwner: true),
+            CalculationMemberInput(key: 'andi', name: 'Andi'),
+          ],
+          items: const [
+            CalculationItemInput(
+              key: 'pizza',
+              name: 'Pizza Sharing',
+              unitPrice: 90000,
+              memberWeights: {'raka': 1, 'andi': 1},
+            ),
+          ],
+        ),
+        throwsArgumentError,
+      );
+
+      expect(
+        () => BillCalculationService.calculate(
+          members: const [
+            CalculationMemberInput(key: 'raka', name: 'Raka', isOwner: true),
+            CalculationMemberInput(key: 'andi', name: 'Andi'),
+          ],
+          items: const [
+            CalculationItemInput(
+              key: 'pizza',
+              name: 'Pizza Tanpa Pemesan',
+              unitPrice: 90000,
+            ),
+          ],
+        ),
+        throwsArgumentError,
+      );
     });
 
     test('handles large discount cleanly without negative member balances', () {
@@ -116,13 +176,19 @@ void main() {
             key: 'item1',
             name: 'Snack',
             unitPrice: 10000,
-            memberWeights: {'budi': 1},
+            assignedMemberKey: 'budi',
           ),
           CalculationItemInput(
             key: 'item2',
             name: 'Kopi',
-            unitPrice: 20000,
-            memberWeights: {'owner': 1, 'siti': 1},
+            unitPrice: 10000,
+            assignedMemberKey: 'owner',
+          ),
+          CalculationItemInput(
+            key: 'item3',
+            name: 'Matcha',
+            unitPrice: 10000,
+            assignedMemberKey: 'siti',
           ),
         ],
         taxAmount: 3333,

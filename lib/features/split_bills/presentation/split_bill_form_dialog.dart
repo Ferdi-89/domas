@@ -51,17 +51,16 @@ class _EditableItem {
     String name = '',
     String price = '',
     String quantity = '1',
-    Set<String>? assignedKeys,
+    this.assignedMemberKey,
   })  : nameController = TextEditingController(text: name),
         priceController = TextEditingController(text: price),
-        quantityController = TextEditingController(text: quantity),
-        assignedMemberKeys = assignedKeys ?? <String>{};
+        quantityController = TextEditingController(text: quantity);
 
   final String key;
   final TextEditingController nameController;
   final TextEditingController priceController;
   final TextEditingController quantityController;
-  final Set<String> assignedMemberKeys;
+  String? assignedMemberKey;
 
   void dispose() {
     nameController.dispose();
@@ -108,7 +107,7 @@ class _SplitBillFormDialogState extends ConsumerState<_SplitBillFormDialog> {
     _items.add(
       _EditableItem(
         key: 'i_${_seq++}',
-        assignedKeys: <String>{ownerKey, friendKey},
+        assignedMemberKey: ownerKey,
       ),
     );
 
@@ -157,11 +156,6 @@ class _SplitBillFormDialogState extends ConsumerState<_SplitBillFormDialog> {
           name: 'Peserta ${_members.length}',
         ),
       );
-      for (final item in _items) {
-        if (item.assignedMemberKeys.length == _members.length - 1) {
-          item.assignedMemberKeys.add(key);
-        }
-      }
     });
   }
 
@@ -170,9 +164,8 @@ class _SplitBillFormDialogState extends ConsumerState<_SplitBillFormDialog> {
     setState(() {
       _members.remove(member);
       for (final item in _items) {
-        item.assignedMemberKeys.remove(member.key);
-        if (item.assignedMemberKeys.isEmpty) {
-          item.assignedMemberKeys.addAll(_members.map((m) => m.key));
+        if (item.assignedMemberKey == member.key) {
+          item.assignedMemberKey = _members.first.key;
         }
       }
     });
@@ -184,7 +177,7 @@ class _SplitBillFormDialogState extends ConsumerState<_SplitBillFormDialog> {
       _items.add(
         _EditableItem(
           key: 'i_${_seq++}',
-          assignedKeys: _members.map((m) => m.key).toSet(),
+          assignedMemberKey: _members.first.key,
         ),
       );
     });
@@ -221,12 +214,11 @@ class _SplitBillFormDialogState extends ConsumerState<_SplitBillFormDialog> {
               double.tryParse(e.value.priceController.text.trim()) ?? 0;
           final qty =
               int.tryParse(e.value.quantityController.text.trim()) ?? 1;
-          final selected = e.value.assignedMemberKeys.isEmpty
-              ? memberInputs.map((m) => m.key)
-              : e.value.assignedMemberKeys;
-          final weights = <String, double>{
-            for (final key in selected) key: 1.0,
-          };
+          final assignedKey = memberInputs.any(
+            (m) => m.key == e.value.assignedMemberKey,
+          )
+              ? e.value.assignedMemberKey!
+              : memberInputs.first.key;
           return CalculationItemInput(
             key: e.value.key,
             name: e.value.nameController.text.trim().isEmpty
@@ -234,7 +226,7 @@ class _SplitBillFormDialogState extends ConsumerState<_SplitBillFormDialog> {
                 : e.value.nameController.text.trim(),
             unitPrice: unitPrice < 0 ? 0 : unitPrice,
             quantity: qty <= 0 ? 1 : qty,
-            memberWeights: weights,
+            assignedMemberKey: assignedKey,
           );
         })
         .toList(growable: false);
@@ -283,6 +275,15 @@ class _SplitBillFormDialogState extends ConsumerState<_SplitBillFormDialog> {
         );
         return;
       }
+      final hasAssignee =
+          _members.any((m) => m.key == item.assignedMemberKey);
+      if (!hasAssignee) {
+        setState(
+          () => _localError =
+              'Pilih 1 peserta pemesan untuk item "${item.nameController.text.trim()}".',
+        );
+        return;
+      }
     }
 
     final tax = double.tryParse(_taxController.text.trim()) ?? 0;
@@ -303,17 +304,12 @@ class _SplitBillFormDialogState extends ConsumerState<_SplitBillFormDialog> {
         .map((item) {
           final unitPrice = double.parse(item.priceController.text.trim());
           final qty = int.tryParse(item.quantityController.text.trim()) ?? 1;
-          final assigned = item.assignedMemberKeys.isEmpty
-              ? _members.map((m) => m.key)
-              : item.assignedMemberKeys;
           return CalculationItemInput(
             key: item.key,
             name: item.nameController.text.trim(),
             unitPrice: unitPrice,
             quantity: qty <= 0 ? 1 : qty,
-            memberWeights: <String, double>{
-              for (final k in assigned) k: 1.0,
-            },
+            assignedMemberKey: item.assignedMemberKey!,
           );
         })
         .toList(growable: false);
@@ -379,7 +375,7 @@ class _SplitBillFormDialogState extends ConsumerState<_SplitBillFormDialog> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'MODUL 04 // ITEMIZED SPLIT BILL WIZARD',
+                          'MODUL 04 // SPLIT BILL BAYAR SENDIRI-SENDIRI',
                           style: AppTypography.labelSm(
                             color: AppColors.inkMuted,
                           ),
@@ -432,7 +428,7 @@ class _SplitBillFormDialogState extends ConsumerState<_SplitBillFormDialog> {
                       ],
                       BrutalistInput(
                         controller: _titleController,
-                        label: 'Judul Acara / Struk Patungan',
+                        label: 'Judul Acara / Struk Tagihan',
                         hintText: 'Contoh: Makan Malam Bareng',
                         validator: (v) => (v == null || v.trim().isEmpty)
                             ? 'Judul acara wajib diisi.'
@@ -522,7 +518,7 @@ class _SplitBillFormDialogState extends ConsumerState<_SplitBillFormDialog> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            '01 // PESERTA PATUNGAN (${_members.length})',
+                            '01 // DAFTAR PESERTA (${_members.length})',
                             style: AppTypography.labelLg(),
                           ),
                           BrutalistButton(
@@ -612,7 +608,7 @@ class _SplitBillFormDialogState extends ConsumerState<_SplitBillFormDialog> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            '02 // RINCIAN ITEM & ALOKASI (${_items.length})',
+                            '02 // PESANAN MASING-MASING (${_items.length})',
                             style: AppTypography.labelLg(),
                           ),
                           BrutalistButton(
@@ -627,8 +623,6 @@ class _SplitBillFormDialogState extends ConsumerState<_SplitBillFormDialog> {
                       ..._items.asMap().entries.map((entry) {
                         final idx = entry.key;
                         final item = entry.value;
-                        final allSelected =
-                            item.assignedMemberKeys.length == _members.length;
                         return Container(
                           margin: const EdgeInsets.only(bottom: AppSpacing.sm),
                           padding: const EdgeInsets.all(AppSpacing.md),
@@ -720,48 +714,15 @@ class _SplitBillFormDialogState extends ConsumerState<_SplitBillFormDialog> {
                                 runSpacing: AppSpacing.xs,
                                 crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
-                                  InkWell(
-                                    onTap: () {
-                                      setState(() {
-                                        if (allSelected) {
-                                          item.assignedMemberKeys
-                                            ..clear()
-                                            ..add(_members.first.key);
-                                        } else {
-                                          item.assignedMemberKeys.addAll(
-                                            _members.map((m) => m.key),
-                                          );
-                                        }
-                                      });
-                                    },
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 4,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: allSelected
-                                            ? AppColors.primary
-                                            : AppColors.surface,
-                                        border: Border.all(
-                                          color: allSelected
-                                              ? AppColors.primary
-                                              : AppColors.border,
-                                        ),
-                                      ),
-                                      child: Text(
-                                        'SEMUA RATA',
-                                        style: AppTypography.labelSm(
-                                          color: allSelected
-                                              ? AppColors.onPrimary
-                                              : AppColors.onSurfaceVariant,
-                                        ),
-                                      ),
+                                  Text(
+                                    'PEMESAN:',
+                                    style: AppTypography.labelSm(
+                                      color: AppColors.onSurfaceVariant,
                                     ),
                                   ),
                                   ..._members.map((member) {
-                                    final isSelected = item.assignedMemberKeys
-                                        .contains(member.key);
+                                    final isSelected =
+                                        item.assignedMemberKey == member.key;
                                     final label = member.nameController.text
                                             .trim()
                                             .isEmpty
@@ -770,15 +731,7 @@ class _SplitBillFormDialogState extends ConsumerState<_SplitBillFormDialog> {
                                     return InkWell(
                                       onTap: () {
                                         setState(() {
-                                          if (isSelected &&
-                                              item.assignedMemberKeys.length >
-                                                  1) {
-                                            item.assignedMemberKeys
-                                                .remove(member.key);
-                                          } else {
-                                            item.assignedMemberKeys
-                                                .add(member.key);
-                                          }
+                                          item.assignedMemberKey = member.key;
                                         });
                                       },
                                       child: Container(
@@ -788,7 +741,7 @@ class _SplitBillFormDialogState extends ConsumerState<_SplitBillFormDialog> {
                                         ),
                                         decoration: BoxDecoration(
                                           color: isSelected
-                                              ? AppColors.surfaceContainer
+                                              ? AppColors.primary
                                               : AppColors.surfaceLowest,
                                           border: Border.all(
                                             color: isSelected
@@ -800,7 +753,7 @@ class _SplitBillFormDialogState extends ConsumerState<_SplitBillFormDialog> {
                                           label,
                                           style: AppTypography.labelSm(
                                             color: isSelected
-                                                ? AppColors.primary
+                                                ? AppColors.onPrimary
                                                 : AppColors.inkMuted,
                                           ),
                                         ),
@@ -830,7 +783,7 @@ class _SplitBillFormDialogState extends ConsumerState<_SplitBillFormDialog> {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(
-                                  'PRATINJAU REKONSILIASI 100%',
+                                  'PRATINJAU TAGIHAN PER ORANG',
                                   style: AppTypography.labelLg(),
                                 ),
                                 Text(
@@ -863,7 +816,7 @@ class _SplitBillFormDialogState extends ConsumerState<_SplitBillFormDialog> {
                                     Expanded(
                                       child: Text(
                                         m.isOwner
-                                            ? '$label (Porsi Anda • Auto Lunas)'
+                                            ? '$label (Pesanan Anda • Auto Lunas)'
                                             : label,
                                         style: AppTypography.bodySm(
                                           color: AppColors.primary,

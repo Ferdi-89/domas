@@ -362,7 +362,7 @@ class _GuestBillPageState extends ConsumerState<GuestBillPage> {
           // Highlight Box (Total Tagihan Anda)
           if (bill.members.length > 1) ...[
             Text(
-              'PILIH NAMA ANDA UNTUK CEK PORSI',
+              'PILIH NAMA ANDA UNTUK CEK TAGIHAN',
               style: AppTypography.labelSm(color: AppColors.onSurfaceVariant),
             ),
             const SizedBox(height: AppSpacing.xs),
@@ -590,7 +590,7 @@ class _GuestBillPageState extends ConsumerState<GuestBillPage> {
           if (bill.members.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.lg),
             Text(
-              'STATUS PESERTA PATUNGAN (${bill.members.length})',
+              'STATUS PEMBAYARAN PESERTA (${bill.members.length})',
               style: AppTypography.labelSm(color: AppColors.onSurfaceVariant),
             ),
             const SizedBox(height: AppSpacing.xs),
