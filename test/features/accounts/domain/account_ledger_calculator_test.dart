@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:inisiator/features/accounts/domain/cash_account.dart';
+import 'package:domas/features/accounts/domain/cash_account.dart';
 
 void main() {
   group('AccountLedgerCalculator', () {

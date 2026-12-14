@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:inisiator/features/split_bills/domain/guest_bill.dart';
-import 'package:inisiator/features/split_bills/domain/split_bill.dart';
+import 'package:domas/features/split_bills/domain/guest_bill.dart';
+import 'package:domas/features/split_bills/domain/split_bill.dart';
 
 void main() {
   group('GuestSplitBill & Privacy Guard', () {

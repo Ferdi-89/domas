@@ -1,4 +1,4 @@
-﻿import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
@@ -97,7 +97,7 @@ class ModulePlaceholderPage extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'â–  ',
+                            '■ ',
                             style: AppTypography.bodySm(color: AppColors.primary),
                           ),
                           Expanded(

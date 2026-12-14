@@ -35,25 +35,23 @@ Tujuan utama folder ini:
 ## ⚡ 3. EXECUTIVE SUMMARY (KONDISI PROYEK SAAT INI)
 
 > [!IMPORTANT]
-> **STATUS FASE PROYEK: FASE 2 SELESAI (DESAIN LENGKAP) $\rightarrow$ MEMASUKI FASE 3 (IMPLEMENTASI KODE).**
-> * **Tahap Desain & Analisis (SELESAI 100%)**: Seluruh dokumen SRS v1.0, Project Charter, 35 Use Case, 36 Activity Diagram, 24 Sequence Diagram, 1 Master BPMN, Class Diagram, ERD 12 tabel, dan DDL PostgreSQL `schema.sql` telah selesai dan terverifikasi.
-> * **Tahap Implementasi Kode (BELUM DIBANGUN / 0%)**: Belum ada folder aplikasi back-end (Node.js/Express/NestJS), belum ada kode klien mobile/web (Flutter), belum ada migrasi database live, belum ada template web Guest Link, dan belum ada skrip otomatisasi testing.
+> **STATUS FASE PROYEK: IMPLEMENTASI FLUTTER + SUPABASE SELESAI (BAGIAN 0 – 9).**
+> * **Tahap Desain & Analisis (SELESAI 100%)**: Seluruh dokumen SRS v1.0, 35 Use Cases (`UC-01` – `UC-35`), desain Stitch (`DESIGN_SYSTEM.md` & screens `01`–`06`, `11`), dan skema database Supabase.
+> * **Tahap Implementasi Kode (SELESAI 100%)**: Aplikasi klien Flutter `3.50.0` (Clean Architecture + Riverpod + GoRouter) terhubung penuh ke Supabase (Auth, Accounts & Transfers, Transactions, Budgets & Alert 80%/100%, Shopping List Auto-Deduct, Split Bill Itemized + WA `wa.me`, Guest Webview `/guest/bill/:token`, Subscriptions H-3, serta Laporan Keuangan + Ekspor CSV).
 
-### Peta Jalan Singkat untuk AI Penerus:
+### Peta Jalan Eksekusi (Lihat `PLAN.md`):
 ```mermaid
 flowchart LR
-    A["Desain & Analisis<br/>(SELESAI 100%)"] --> B["Setup Database & Backend Core<br/>(PRIORITAS 1: SPRINT 1)"]
-    B --> C["Implementasi 7 Modul API REST<br/>(PRIORITAS 2: SPRINT 2-3)"]
-    C --> D["Implementasi Frontend Flutter<br/>(PRIORITAS 3: SPRINT 3-5)"]
-    D --> E["Guest Link Webview & Integrasi<br/>(PRIORITAS 4: SPRINT 5)"]
-    E --> F["Pengujian QA, SUS & Deployment<br/>(PRIORITAS 5: SPRINT 6)"]
+    A["Desain & Skema Supabase<br/>(SELESAI 100%)"] --> B["Bagian 1-3: Core, Auth, Akun & Transaksi<br/>(SELESAI 100%)"]
+    B --> C["Bagian 4-5: Beranda, Budget & Shopping List<br/>(SELESAI 100%)"]
+    C --> D["Bagian 6-7: Split Bill, WA & Guest Webview<br/>(SELESAI 100%)"]
+    D --> E["Bagian 8-9: Langganan H-3, Laporan & QA Build<br/>(SELESAI 100%)"]
 
     style A fill:#d4edda,stroke:#28a745,stroke-width:2px;
-    style B fill:#fff3cd,stroke:#ffc107,stroke-width:2px;
-    style C fill:#fff3cd,stroke:#ffc107,stroke-width:2px;
-    style D fill:#e2e3e5,stroke:#6c757d,stroke-width:1px;
-    style E fill:#e2e3e5,stroke:#6c757d,stroke-width:1px;
-    style F fill:#e2e3e5,stroke:#6c757d,stroke-width:1px;
+    style B fill:#d4edda,stroke:#28a745,stroke-width:2px;
+    style C fill:#d4edda,stroke:#28a745,stroke-width:2px;
+    style D fill:#d4edda,stroke:#28a745,stroke-width:2px;
+    style E fill:#d4edda,stroke:#28a745,stroke-width:2px;
 ```
 
 ---

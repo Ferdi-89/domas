@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:inisiator/features/accounts/domain/cash_account.dart';
-import 'package:inisiator/features/reports/domain/financial_report_calculator.dart';
-import 'package:inisiator/features/transactions/domain/ledger_transaction.dart';
+import 'package:domas/features/accounts/domain/cash_account.dart';
+import 'package:domas/features/reports/domain/financial_report_calculator.dart';
+import 'package:domas/features/transactions/domain/ledger_transaction.dart';
 
 void main() {
   group('FinancialReportCalculator & CSV Export', () {

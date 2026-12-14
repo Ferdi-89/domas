@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
@@ -121,12 +121,12 @@ class BrutalistButton extends StatelessWidget {
     return Material(
       color: bgColor,
       shape: RoundedRectangleBorder(
-        borderRadius: AppBorders.zeroRadius,
+        borderRadius: AppBorders.controlRadius,
         side: BorderSide(color: borderColor, width: AppBorders.hairlineWidth),
       ),
       child: InkWell(
         onTap: isDisabled ? null : onPressed,
-        borderRadius: AppBorders.zeroRadius,
+        borderRadius: AppBorders.controlRadius,
         child: Container(
           constraints: BoxConstraints(minHeight: height),
           width: expand ? double.infinity : null,

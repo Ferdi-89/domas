@@ -1,4 +1,4 @@
-/// Konfigurasi lingkungan aplikasi INISIATOR yang dibaca pada compile-time
+/// Konfigurasi lingkungan aplikasi DOMAS yang dibaca pada compile-time
 /// melalui mekanisme Flutter/Dart `--dart-define` atau `--dart-define-from-file=.env`.
 ///
 /// Contoh penggunaan:
@@ -7,6 +7,9 @@
 /// ```
 class AppConfig {
   const AppConfig._();
+
+  /// Nama aplikasi resmi untuk header/title UI.
+  static const String appName = 'DOMAS';
 
   /// URL proyek Supabase (mis. `https://<project-ref>.supabase.co`).
   static const String supabaseUrl = String.fromEnvironment(

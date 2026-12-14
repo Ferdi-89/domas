@@ -1,13 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:inisiator/core/providers/period_provider.dart';
-import 'package:inisiator/features/accounts/application/accounts_providers.dart';
-import 'package:inisiator/features/auth/application/auth_providers.dart';
-import 'package:inisiator/features/auth/domain/user_profile.dart';
-import 'package:inisiator/features/subscriptions/application/subscriptions_providers.dart';
-import 'package:inisiator/features/subscriptions/domain/subscription.dart';
-import 'package:inisiator/features/transactions/application/transactions_providers.dart';
-import 'package:inisiator/features/transactions/domain/ledger_transaction.dart';
+import 'package:domas/core/providers/period_provider.dart';
+import 'package:domas/features/accounts/application/accounts_providers.dart';
+import 'package:domas/features/auth/application/auth_providers.dart';
+import 'package:domas/features/auth/domain/user_profile.dart';
+import 'package:domas/features/subscriptions/application/subscriptions_providers.dart';
+import 'package:domas/features/subscriptions/domain/subscription.dart';
+import 'package:domas/features/transactions/application/transactions_providers.dart';
+import 'package:domas/features/transactions/domain/ledger_transaction.dart';
 
 import '../../accounts/application/accounts_and_transactions_test.dart';
 import '../../auth/application/auth_controller_test.dart';

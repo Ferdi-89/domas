@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:inisiator/features/budgets/domain/budget.dart';
-import 'package:inisiator/features/budgets/domain/budget_alert_evaluator.dart';
-import 'package:inisiator/features/transactions/domain/ledger_transaction.dart';
+import 'package:domas/features/budgets/domain/budget.dart';
+import 'package:domas/features/budgets/domain/budget_alert_evaluator.dart';
+import 'package:domas/features/transactions/domain/ledger_transaction.dart';
 
 void main() {
   group('BudgetAlertEvaluator thresholds', () {

@@ -1,11 +1,11 @@
-﻿import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 import 'app_spacing.dart';
 import 'app_typography.dart';
 
-/// Tema Material global INISIATOR dengan aturan ketat Stitch Design System:
-/// strict 0px border-radius, nol elevasi/shadow, dan border hairline 1px.
+/// Tema Material global DOMAS dengan gaya Minimalis Modern:
+/// rounded 16px untuk kartu, 12px untuk kontrol, surface bersih, dan border halus.
 class AppTheme {
   const AppTheme._();
 
@@ -29,7 +29,7 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: AppColors.surfaceLowest,
+      scaffoldBackgroundColor: AppColors.background,
       canvasColor: AppColors.surface,
       dividerColor: AppColors.border,
       splashFactory: NoSplash.splashFactory,
@@ -57,14 +57,14 @@ class AppTheme {
           bottom: BorderSide(color: AppColors.border, width: 1),
         ),
       ),
-      cardTheme: const CardThemeData(
+      cardTheme: CardThemeData(
         elevation: 0,
         margin: EdgeInsets.zero,
         color: AppColors.surfaceLowest,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: AppBorders.zeroRadius,
-          side: BorderSide(color: AppColors.border, width: 1),
+          borderRadius: AppBorders.cardRadius,
+          side: const BorderSide(color: AppColors.border, width: 1),
         ),
       ),
       dividerTheme: const DividerThemeData(
@@ -80,7 +80,7 @@ class AppTheme {
           foregroundColor: AppColors.onPrimary,
           minimumSize: const Size(0, AppSpacing.buttonMinHeight),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          shape: AppBorders.zeroShape,
+          shape: AppBorders.controlShape,
           textStyle: AppTypography.labelLg(color: AppColors.onPrimary),
         ),
       ),
@@ -93,7 +93,7 @@ class AppTheme {
           minimumSize: const Size(0, AppSpacing.buttonMinHeight),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
           side: const BorderSide(color: AppColors.border, width: 1),
-          shape: AppBorders.zeroShape,
+          shape: AppBorders.controlShape,
           textStyle: AppTypography.labelLg(color: AppColors.primary),
         ),
       ),

@@ -1,6 +1,6 @@
-﻿import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
-/// Token jarak dan ukuran layout dari Stitch INISIATOR Design System.
+/// Token jarak dan ukuran layout dari DOMAS Design System.
 class AppSpacing {
   const AppSpacing._();
 
@@ -24,14 +24,28 @@ class AppSpacing {
   static const double progressBarHeight = 8.0;
 }
 
-/// Token border & shape: strict 0px radius dan 1px solid hairline tanpa elevasi.
+/// Token border & shape: Minimalis Modern (rounded 16px kartu, 12px kontrol).
 class AppBorders {
   const AppBorders._();
 
-  static const double radius = 0.0;
-  static const BorderRadius zeroRadius = BorderRadius.zero;
-  static const RoundedRectangleBorder zeroShape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.zero,
+  static const double radius = 16.0;
+  static const double controlRadiusValue = 12.0;
+
+  static final BorderRadius cardRadius = BorderRadius.circular(radius);
+  static final BorderRadius controlRadius = BorderRadius.circular(
+    controlRadiusValue,
   );
+  static const BorderRadius zeroRadius = BorderRadius.all(Radius.circular(16.0));
+
+  static final RoundedRectangleBorder cardShape = RoundedRectangleBorder(
+    borderRadius: cardRadius,
+  );
+  static final RoundedRectangleBorder controlShape = RoundedRectangleBorder(
+    borderRadius: controlRadius,
+  );
+  static const RoundedRectangleBorder zeroShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(Radius.circular(12.0)),
+  );
+
   static const double hairlineWidth = 1.0;
 }

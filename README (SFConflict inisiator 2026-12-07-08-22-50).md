@@ -1,0 +1,57 @@
+# DOMAS (INISIATOR) · Sistem Pengelolaan Keuangan Mahasiswa
+
+Aplikasi manajemen keuangan berbasis mobile dan web untuk mahasiswa: Akun Kas, Transaksi, Budgeting, Shopping List, Split Bill, dan Tagihan Langganan.
+
+## Anggota
+1. Ferdiyansyah (2411081009)
+2. Alya Dhiya Najla (2411081003)
+3. Aprila Maulida (2411083002)
+
+## Tech Stack
+- **Framework Utama**: Flutter + Dart (Target Android & Web Adaptive)
+- **State Management & Routing**: `flutter_riverpod` + `go_router`
+- **Database & Auth**: Supabase (`supabase_flutter`, PostgreSQL + Row Level Security + RPC Functions)
+- **UI & Visualisasi**: Stitch Swiss-Brutalist Design System (`google_fonts`, `flutter_svg`, `fl_chart`)
+
+## Menjalankan Proyek Flutter Secara Lokal
+
+1. **Instalasi Dependensi**:
+   ```bash
+   flutter pub get
+   ```
+
+2. **Konfigurasi Lingkungan (`.env`)**:
+   Salin `.env.example` ke `.env` dan isi kredensial Supabase Anda:
+   ```env
+   SUPABASE_URL=https://<project-ref>.supabase.co
+   SUPABASE_ANON_KEY=<your-anon-key>
+   GUEST_BASE_URL=http://localhost:8080
+   ```
+
+3. **Inisialisasi Database**:
+   Jalankan seluruh query dari `supabase.sql` pada SQL Editor di dashboard Supabase Anda.
+
+4. **Jalankan Aplikasi Flutter**:
+   ```bash
+   flutter run --dart-define-from-file=.env
+   ```
+   Atau di Windows PowerShell menggunakan helper [tool/run_flutter.ps1](tool/run_flutter.ps1):
+   ```powershell
+   ./tool/run_flutter.ps1 -Command run -Device chrome
+   ```
+
+5. **Analisis & Pengujian**:
+   ```bash
+   flutter analyze
+   flutter test --dart-define-from-file=.env
+   ```
+
+## Modul Utama (35 Use Cases)
+- **Autentikasi**: Registrasi, Login Sesi, Logout.
+- **Saldo & Akun Kas**: Rekening bank, e-wallet, kas tunai, dan transfer antar akun.
+- **Transaksi**: Catat pemasukan & pengeluaran, riwayat, filter kategori.
+- **Budgeting & Alert**: Plafon anggaran bulanan per kategori, indikator 80% & 100% limit.
+- **Shopping List**: Rencana belanja, auto-deduct budget & auto-catat transaksi saat barang dicentang dibeli.
+- **Split Bill & Piutang**: Kalkulasi itemized patungan, pembagian pajak/diskon, pelacakan piutang, tautan penagihan WhatsApp (`wa.me`), dan Guest Link publik (`/guest/bill/[token]`).
+- **Langganan Berkala**: Pengingat jatuh tempo H-3, pelacakan tagihan rutin bulanan/mingguan/tahunan.
+- **Laporan Keuangan**: Ringkasan saldo kas, grafik bulanan, breakdown kategori.

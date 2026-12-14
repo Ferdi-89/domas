@@ -1,4 +1,4 @@
-﻿import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
@@ -54,7 +54,8 @@ class BrutalistBadge extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: bg,
-        border: Border.all(color: border, width: 1),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: border.withValues(alpha: 0.3), width: 1),
       ),
       child: Text(
         label,

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:inisiator/features/accounts/domain/cash_account.dart';
-import 'package:inisiator/features/transactions/domain/ledger_transaction.dart';
+import 'package:domas/features/accounts/domain/cash_account.dart';
+import 'package:domas/features/transactions/domain/ledger_transaction.dart';
 
 void main() {
   group('TransactionCalculator', () {

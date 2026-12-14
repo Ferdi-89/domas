@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:inisiator/core/errors/app_failure.dart';
-import 'package:inisiator/features/auth/application/auth_providers.dart';
-import 'package:inisiator/features/auth/domain/auth_repository.dart';
-import 'package:inisiator/features/auth/domain/user_profile.dart';
+import 'package:domas/core/errors/app_failure.dart';
+import 'package:domas/features/auth/application/auth_providers.dart';
+import 'package:domas/features/auth/domain/auth_repository.dart';
+import 'package:domas/features/auth/domain/user_profile.dart';
 
 class FakeAuthRepository implements AuthRepository {
   FakeAuthRepository({UserProfile? initialUser, this.requireConfirmation = false})

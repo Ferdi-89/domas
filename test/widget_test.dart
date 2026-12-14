@@ -1,27 +1,27 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:inisiator/app/app.dart';
-import 'package:inisiator/app/router/app_router.dart';
-import 'package:inisiator/core/theme/app_colors.dart';
-import 'package:inisiator/core/utils/formatters.dart';
-import 'package:inisiator/core/widgets/brutalist_checkbox.dart';
-import 'package:inisiator/core/widgets/brutalist_progress_bar.dart';
-import 'package:inisiator/features/accounts/application/accounts_providers.dart';
-import 'package:inisiator/features/auth/application/auth_providers.dart';
-import 'package:inisiator/features/auth/domain/user_profile.dart';
-import 'package:inisiator/features/budgets/application/budgets_providers.dart';
-import 'package:inisiator/features/budgets/domain/budget.dart';
-import 'package:inisiator/features/shopping_lists/application/shopping_lists_providers.dart';
-import 'package:inisiator/features/shopping_lists/domain/shopping_list.dart';
-import 'package:inisiator/features/split_bills/application/guest_bill_providers.dart';
-import 'package:inisiator/features/split_bills/application/split_bills_providers.dart';
-import 'package:inisiator/features/split_bills/domain/bill_calculation_service.dart';
-import 'package:inisiator/features/split_bills/domain/split_bills_repository.dart';
-import 'package:inisiator/features/subscriptions/application/subscriptions_providers.dart';
-import 'package:inisiator/features/subscriptions/domain/subscription.dart';
-import 'package:inisiator/features/transactions/application/transactions_providers.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:domas/app/app.dart';
+import 'package:domas/app/router/app_router.dart';
+import 'package:domas/core/theme/app_colors.dart';
+import 'package:domas/core/utils/formatters.dart';
+import 'package:domas/core/widgets/brutalist_checkbox.dart';
+import 'package:domas/core/widgets/brutalist_progress_bar.dart';
+import 'package:domas/features/accounts/application/accounts_providers.dart';
+import 'package:domas/features/auth/application/auth_providers.dart';
+import 'package:domas/features/auth/domain/user_profile.dart';
+import 'package:domas/features/budgets/application/budgets_providers.dart';
+import 'package:domas/features/budgets/domain/budget.dart';
+import 'package:domas/features/shopping_lists/application/shopping_lists_providers.dart';
+import 'package:domas/features/shopping_lists/domain/shopping_list.dart';
+import 'package:domas/features/split_bills/application/guest_bill_providers.dart';
+import 'package:domas/features/split_bills/application/split_bills_providers.dart';
+import 'package:domas/features/split_bills/domain/bill_calculation_service.dart';
+import 'package:domas/features/split_bills/domain/split_bills_repository.dart';
+import 'package:domas/features/subscriptions/application/subscriptions_providers.dart';
+import 'package:domas/features/subscriptions/domain/subscription.dart';
+import 'package:domas/features/transactions/application/transactions_providers.dart';
+import 'package:flutter/material.dart';
 
 import 'features/accounts/application/accounts_and_transactions_test.dart';
 import 'features/auth/application/auth_controller_test.dart';
@@ -584,6 +584,8 @@ void main() {
               .overrideWithValue(FakeShoppingListsRepository(store)),
           splitBillsRepositoryProvider
               .overrideWithValue(FakeSplitBillsRepository(store)),
+          subscriptionsRepositoryProvider
+              .overrideWithValue(FakeSubscriptionsRepository(store)),
         ],
       );
       addTearDown(container.dispose);
@@ -755,6 +757,133 @@ void main() {
       await tester.tap(find.text('LAPORAN & ANALITIK'));
       await tester.pumpAndSettle();
       expect(find.text('ARUS KAS MINGGUAN'), findsOneWidget);
+    });
+
+    testWidgets(
+        'renders all authenticated modules without overflow across Mobile (375px), Tablet (768px), and Desktop (1280px)',
+        (tester) async {
+      final now = DateTime.now();
+      final dueSoon = DateTime(now.year, now.month, now.day).add(
+        const Duration(days: 2),
+      );
+
+      for (final viewport in const [
+        Size(375, 812),
+        Size(768, 1024),
+        Size(1280, 900),
+      ]) {
+        tester.view.physicalSize = viewport;
+        tester.view.devicePixelRatio = 1.0;
+
+        final repo = FakeAuthRepository(initialUser: sampleUser);
+        final store = createSeededStore()
+          ..shoppingLists.add(
+            const ShoppingList(
+              id: 1,
+              userId: 'u1',
+              categoryId: 1,
+              accountId: 2,
+              title: 'Belanja Mingguan',
+            ),
+          )
+          ..shoppingItems.add(
+            const ShoppingItem(
+              id: 1,
+              shoppingListId: 1,
+              name: 'Kopi Kampus',
+              estimatedPrice: 18000,
+            ),
+          )
+          ..subscriptions.add(
+            Subscription(
+              id: 1,
+              userId: 'u1',
+              categoryId: 1,
+              accountId: 2,
+              serviceName: 'WiFi Kosan',
+              amount: 150000,
+              dueDay: dueSoon.day,
+              nextDueDate: dueSoon,
+            ),
+          );
+        await FakeSplitBillsRepository(store).createSplitBill(
+          const CreateSplitBillInput(
+            title: 'Makan Malam Bareng',
+            members: [
+              CalculationMemberInput(
+                key: 'raka',
+                name: 'Raka Pratama',
+                isOwner: true,
+              ),
+              CalculationMemberInput(
+                key: 'budi',
+                name: 'Budi Santoso',
+                phoneNumber: '081244910021',
+              ),
+            ],
+            items: [
+              CalculationItemInput(
+                key: 'sate',
+                name: 'Sate Ayam',
+                unitPrice: 60000,
+                memberWeights: {'raka': 1, 'budi': 1},
+              ),
+            ],
+          ),
+        );
+
+        final container = ProviderContainer(
+          overrides: [
+            authRepositoryProvider.overrideWithValue(repo),
+            accountsRepositoryProvider
+                .overrideWithValue(FakeAccountsRepository(store)),
+            transactionsRepositoryProvider
+                .overrideWithValue(FakeTransactionsRepository(store)),
+            budgetsRepositoryProvider
+                .overrideWithValue(FakeBudgetsRepository(store)),
+            shoppingListsRepositoryProvider
+                .overrideWithValue(FakeShoppingListsRepository(store)),
+            splitBillsRepositoryProvider
+                .overrideWithValue(FakeSplitBillsRepository(store)),
+            subscriptionsRepositoryProvider
+                .overrideWithValue(FakeSubscriptionsRepository(store)),
+          ],
+        );
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const InisiatorApp(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        for (final path in const [
+          '/beranda',
+          '/saldo',
+          '/transaksi',
+          '/anggaran',
+          '/split-bill',
+          '/langganan',
+          '/laporan',
+          '/profil',
+        ]) {
+          container.read(appRouterProvider).go(path);
+          await tester.pumpAndSettle();
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: 'Unexpected exception on $path at $viewport',
+          );
+        }
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        container.dispose();
+        repo.dispose();
+      }
+
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
     });
   });
 

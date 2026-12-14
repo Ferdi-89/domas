@@ -35,15 +35,21 @@ Aplikasi manajemen keuangan berbasis mobile dan web untuk mahasiswa: Akun Kas, T
    ```bash
    flutter run --dart-define-from-file=.env
    ```
-   Atau di Windows PowerShell menggunakan helper [tool/run_flutter.ps1](tool/run_flutter.ps1):
+   Untuk Web di Windows (menghindari timeout debugger DWDS pada beberapa versi Chrome), gunakan `web-server`:
    ```powershell
-   ./tool/run_flutter.ps1 -Command run -Device chrome
+   flutter run -d web-server --web-port=8080 --dart-define-from-file=.env
+   ```
+   Atau gunakan helper [tool/run_flutter.ps1](tool/run_flutter.ps1) (membutuhkan Flutter `3.50.0+` / Dart `3.14.0+`):
+   ```powershell
+   ./tool/run_flutter.ps1 -Command run -Device web-server
    ```
 
-5. **Analisis & Pengujian**:
+5. **Analisis, Pengujian & Build Produksi**:
    ```bash
    flutter analyze
    flutter test --dart-define-from-file=.env
+   flutter build web --dart-define-from-file=.env
+   flutter build apk --debug --dart-define-from-file=.env
    ```
 
 ## Modul Utama (35 Use Cases)

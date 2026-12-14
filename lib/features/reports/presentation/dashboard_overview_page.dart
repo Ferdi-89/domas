@@ -1,28 +1,21 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../../../core/providers/period_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/formatters.dart';
-import '../../../core/widgets/brutalist_badge.dart';
-import '../../../core/widgets/brutalist_button.dart';
-import '../../../core/widgets/brutalist_card.dart';
-import '../../../core/widgets/brutalist_progress_bar.dart';
-import '../../../core/widgets/mascot_widget.dart';
 import '../../accounts/application/accounts_providers.dart';
 import '../../budgets/application/budgets_providers.dart';
-import '../../budgets/domain/budget.dart';
+import '../../split_bills/application/split_bills_providers.dart';
 import '../../subscriptions/application/subscriptions_providers.dart';
-import '../../subscriptions/domain/subscription.dart';
 import '../../transactions/application/transactions_providers.dart';
 import '../../transactions/domain/ledger_transaction.dart';
 import '../../transactions/presentation/widgets/transaction_drawer.dart';
 
-/// Halaman Beranda Overview (`01_beranda_overview`) yang merangkum saldo kas,
-/// arus kas bulanan, peringatan sistem real-time, transaksi terbaru, dan ringkasan budget.
+/// Halaman Beranda Overview dengan layout Bento Grid responsif bergaya Google Minimalis Modern.
 class DashboardOverviewPage extends ConsumerStatefulWidget {
   const DashboardOverviewPage({super.key});
 
@@ -33,1059 +26,686 @@ class DashboardOverviewPage extends ConsumerStatefulWidget {
 
 class _DashboardOverviewPageState extends ConsumerState<DashboardOverviewPage> {
   bool _hideBalance = false;
-  int? _quickCategoryFilterId;
+
+  static const List<Color> _chartPalette = [
+    AppColors.googleBlue,
+    AppColors.googleRed,
+    AppColors.googleYellow,
+    AppColors.googleGreen,
+    Color(0xFF9334E6),
+    Color(0xFF00ACC1),
+  ];
 
   @override
   Widget build(BuildContext context) {
     final accountsState = ref.watch(accountsControllerProvider);
     final txState = ref.watch(transactionsControllerProvider);
     final budgetSummary = ref.watch(budgetsPeriodSummaryProvider);
-    final subsState = ref.watch(subscriptionsControllerProvider);
+    final splitState = ref.watch(splitBillsControllerProvider);
     final dueSubscriptions = ref.watch(dueSubscriptionsAlertsProvider);
     final period = ref.watch(ledgerPeriodProvider);
 
-    final accountsById = {
-      for (final acc in accountsState.accounts) acc.id: acc,
-    };
-    final categoriesById = txState.categoriesById;
+    final totalBalance = accountsState.summary.totalLiquidity;
+    final activeAccounts = accountsState.accounts;
     final txSummary = txState.periodSummary;
-    final alertEvaluations = budgetSummary.alertEvaluations;
-    final lowBalanceAccounts = accountsState.summary.lowBalanceAccounts;
+    final categoriesById = txState.categoriesById;
 
-    final filteredTx = _quickCategoryFilterId == null
-        ? txState.transactions
-        : txState.transactions
-            .where((t) => t.categoryId == _quickCategoryFilterId)
-            .toList(growable: false);
-    final latestTx = filteredTx.take(6).toList(growable: false);
-    final latestSummary = TransactionCalculator.summarize(latestTx);
+    // Hitung pengeluaran per kategori untuk grafik fl_chart
+    final expenseByCategory = <String, double>{};
+    for (final tx in txState.transactions) {
+      if (tx.type == TransactionType.expense) {
+        final catName = categoriesById[tx.categoryId]?.name ?? 'Lainnya';
+        expenseByCategory[catName] =
+            (expenseByCategory[catName] ?? 0) + tx.amount;
+      }
+    }
+    final sortedCategories = expenseByCategory.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
 
     final width = MediaQuery.sizeOf(context).width;
     final isDesktop = width >= AppSpacing.desktopBreakpoint;
+    final isTablet = width >= AppSpacing.tabletBreakpoint;
 
     return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (alertEvaluations.isNotEmpty ||
-              lowBalanceAccounts.isNotEmpty ||
-              dueSubscriptions.isNotEmpty)
-            _buildSystemAlertStrip(
-              context,
-              alertEvaluations: alertEvaluations,
-              lowBalanceCount: lowBalanceAccounts.length,
-              dueSubscriptions: dueSubscriptions,
-              categoriesById: categoriesById,
-            ),
-          _buildHeroMetricStrip(
-            context,
-            width: width,
-            accountsCount: accountsState.summary.activeCount,
-            totalLiquidity: accountsState.summary.totalLiquidity,
-            lowBalanceCount: lowBalanceAccounts.length,
-            txSummary: txSummary,
-            budgetSummary: budgetSummary,
-            period: period,
-          ),
-          if (isDesktop)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  flex: 8,
-                  child: Container(
-                    decoration: const BoxDecoration(
-                      border: Border(
-                        right: BorderSide(color: AppColors.border, width: 1),
-                      ),
-                    ),
-                    child: _buildRecentTransactionsSection(
-                      context,
-                      txState: txState,
-                      latestTx: latestTx,
-                      latestSummary: latestSummary,
-                      categoriesById: categoriesById,
-                      accountsById: accountsById,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  flex: 4,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _buildBudgetSummaryModule(
-                        context,
-                        budgetSummary: budgetSummary,
-                        categoriesById: categoriesById,
-                      ),
-                      const Divider(height: 1),
-                      _buildRecurringBillsSummaryModule(
-                        context,
-                        subsState: subsState,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            )
-          else ...[
-            _buildRecentTransactionsSection(
-              context,
-              txState: txState,
-              latestTx: latestTx,
-              latestSummary: latestSummary,
-              categoriesById: categoriesById,
-              accountsById: accountsById,
-            ),
-            const Divider(height: 1),
-            _buildBudgetSummaryModule(
-              context,
-              budgetSummary: budgetSummary,
-              categoriesById: categoriesById,
-            ),
-            const Divider(height: 1),
-            _buildRecurringBillsSummaryModule(
-              context,
-              subsState: subsState,
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSystemAlertStrip(
-    BuildContext context, {
-    required List<BudgetEvaluation> alertEvaluations,
-    required int lowBalanceCount,
-    required List<EvaluatedSubscription> dueSubscriptions,
-    required Map<int, TransactionCategory> categoriesById,
-  }) {
-    final hasOverbudget =
-        alertEvaluations.any((e) => e.status == BudgetStatus.overbudget);
-    final hasOverdueSub = dueSubscriptions
-        .any((s) => s.alertLevel == SubscriptionAlertLevel.overdue);
-    final accentColor = (hasOverbudget || hasOverdueSub)
-        ? AppColors.dangerRed
-        : AppColors.warningAmber;
-
-    final parts = <String>[];
-    if (alertEvaluations.isNotEmpty) {
-      final top = alertEvaluations.first;
-      final catName = categoriesById[top.budget.categoryId]?.name ?? 'Kategori';
-      if (top.status == BudgetStatus.overbudget) {
-        parts.add(
-          'Budget $catName melewati batas (${top.percentageRounded}% • ${CurrencyFormatter.formatIdr(top.spentAmount)} / ${CurrencyFormatter.formatIdr(top.budget.limitAmount)})',
-        );
-      } else {
-        parts.add(
-          'Budget $catName mencapai ${top.percentageRounded}% (${CurrencyFormatter.formatIdr(top.spentAmount)} / ${CurrencyFormatter.formatIdr(top.budget.limitAmount)})',
-        );
-      }
-      if (alertEvaluations.length > 1) {
-        parts.add('${alertEvaluations.length - 1} kategori budget lain perlu perhatian');
-      }
-    }
-    if (dueSubscriptions.isNotEmpty) {
-      final topSub = dueSubscriptions.first;
-      final dayLabel = topSub.daysUntilDue < 0
-          ? 'terlambat ${topSub.daysUntilDue.abs()} hari'
-          : (topSub.daysUntilDue == 0
-              ? 'jatuh tempo hari ini'
-              : 'jatuh tempo H-${topSub.daysUntilDue}');
-      parts.add(
-        'Tagihan "${topSub.subscription.serviceName}" $dayLabel (${CurrencyFormatter.formatIdr(topSub.subscription.amount)})',
-      );
-    }
-    if (lowBalanceCount > 0) {
-      parts.add('$lowBalanceCount akun kas di bawah ambang minimum');
-    }
-
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceLowest,
-        border: Border(
-          bottom: BorderSide(color: AppColors.border, width: 1),
-        ),
-      ),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(width: 4, color: accentColor),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.lg,
-                  vertical: AppSpacing.sm,
-                ),
-                child: Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.xs,
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.warning_amber_sharp,
-                          size: 16,
-                          color: accentColor,
-                        ),
-                        const SizedBox(width: AppSpacing.xs),
-                        Text(
-                          'PERINGATAN SISTEM:',
-                          style: AppTypography.labelSm(color: accentColor)
-                              .copyWith(fontWeight: FontWeight.w700),
-                        ),
-                      ],
-                    ),
-                    Text(
-                      parts.join(' • '),
-                      style: AppTypography.bodySm(color: AppColors.onSurface),
-                    ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const MascotWidget(
-                          mascot: InisiatorMascot.peeking,
-                          width: 36,
-                          height: 22,
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        InkWell(
-                          onTap: () => context.go('/anggaran'),
-                          child: Text(
-                            'LIHAT DETAIL ->',
-                            style: AppTypography.labelSm(color: AppColors.primary)
-                                .copyWith(fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHeroMetricStrip(
-    BuildContext context, {
-    required double width,
-    required int accountsCount,
-    required double totalLiquidity,
-    required int lowBalanceCount,
-    required TransactionSummary txSummary,
-    required BudgetsPeriodSummary budgetSummary,
-    required LedgerPeriod period,
-  }) {
-    final columns = width >= AppSpacing.desktopBreakpoint
-        ? 4
-        : (width >= AppSpacing.tabletBreakpoint ? 2 : 1);
-
-    final budgetPctText = budgetSummary.totalLimit > 0
-        ? '${(budgetSummary.overallRatio * 100).round()}% dari batas pagu bulanan'
-        : 'Belum ada budget pada ${DateFormatter.formatMonthYearUpper(period.year, period.month)}';
-
-    final tiles = [
-      _HeroMetricCard(
-        title: 'SALDO KAS (AKTIF)',
-        trailing: InkWell(
-          onTap: () => setState(() => _hideBalance = !_hideBalance),
-          child: Icon(
-            _hideBalance
-                ? Icons.visibility_off_outlined
-                : Icons.visibility_outlined,
-            size: 18,
-            color: AppColors.onSurfaceVariant,
-          ),
-        ),
-        value: _hideBalance
-            ? 'Rp ••••••••'
-            : CurrencyFormatter.formatIdr(totalLiquidity),
-        valueColor: AppColors.primary,
-        footerLeft: '$accountsCount Rekening Terkoneksi',
-        footerRight: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 6,
-              height: 6,
-              color: lowBalanceCount > 0
-                  ? AppColors.warningAmber
-                  : AppColors.safeGreen,
-            ),
-            const SizedBox(width: 4),
-            Text(
-              lowBalanceCount > 0 ? 'WASPADA' : 'NORMAL',
-              style: AppTypography.labelSm(color: AppColors.primary)
-                  .copyWith(fontWeight: FontWeight.w700),
-            ),
-          ],
-        ),
-      ),
-      _HeroMetricCard(
-        title: 'PEMASUKAN BULAN INI',
-        trailing: Text(
-          DateFormatter.formatMonthYearUpper(period.year, period.month),
-          style: AppTypography.labelSm(color: AppColors.safeGreen)
-              .copyWith(fontWeight: FontWeight.w700),
-        ),
-        value: CurrencyFormatter.formatIdr(
-          txSummary.totalIncome,
-          showSign: true,
-        ),
-        valueColor: AppColors.safeGreen,
-        footerLeft: 'Akumulasi mutasi masuk',
-      ),
-      _HeroMetricCard(
-        title: 'PENGELUARAN BULAN INI',
-        trailing: Text(
-          '${txSummary.count} ENTRI',
-          style: AppTypography.labelSm(color: AppColors.dangerRed)
-              .copyWith(fontWeight: FontWeight.w700),
-        ),
-        value: CurrencyFormatter.formatIdr(-txSummary.totalExpense),
-        valueColor: AppColors.dangerRed,
-        footerLeft: budgetPctText,
-      ),
-      _HeroMetricCard(
-        title: 'PIUTANG PATUNGAN',
-        backgroundColor: AppColors.surface,
-        trailing: const BrutalistBadge(
-          label: 'BAGIAN 6',
-          tone: BrutalistBadgeTone.neutral,
-          compact: true,
-        ),
-        value: CurrencyFormatter.formatIdr(0),
-        valueColor: AppColors.primary,
-        footerLeft: 'Modul Split Bill',
-        footerRight: InkWell(
-          onTap: () => context.go('/split-bill'),
-          child: Text(
-            'Tagih ->',
-            style: AppTypography.labelLg(),
-          ),
-        ),
-        cornerMascot: const MascotWidget(
-          mascot: InisiatorMascot.tidur,
-          width: 48,
-          height: 28,
-        ),
-      ),
-    ];
-
-    if (columns == 1) {
-      return Column(
-        children: tiles
-            .map(
-              (t) => Container(
-                width: double.infinity,
-                decoration: const BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(color: AppColors.border, width: 1),
-                  ),
-                ),
-                child: t,
-              ),
-            )
-            .toList(growable: false),
-      );
-    }
-
-    if (columns == 2) {
-      return Column(
-        children: [
-          Container(
-            decoration: const BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: AppColors.border, width: 1),
-              ),
-            ),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(child: tiles[0]),
-                  const VerticalDivider(width: 1),
-                  Expanded(child: tiles[1]),
-                ],
-              ),
-            ),
-          ),
-          Container(
-            decoration: const BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: AppColors.border, width: 1),
-              ),
-            ),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(child: tiles[2]),
-                  const VerticalDivider(width: 1),
-                  Expanded(child: tiles[3]),
-                ],
-              ),
-            ),
-          ),
-        ],
-      );
-    }
-
-    return Container(
-      decoration: const BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: AppColors.border, width: 1),
-        ),
-      ),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(child: tiles[0]),
-            const VerticalDivider(width: 1),
-            Expanded(child: tiles[1]),
-            const VerticalDivider(width: 1),
-            Expanded(child: tiles[2]),
-            const VerticalDivider(width: 1),
-            Expanded(child: tiles[3]),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildRecentTransactionsSection(
-    BuildContext context, {
-    required TransactionsState txState,
-    required List<LedgerTransaction> latestTx,
-    required TransactionSummary latestSummary,
-    required Map<int, TransactionCategory> categoriesById,
-    required Map<int, dynamic> accountsById,
-  }) {
-    final quickCategories = txState.categories.take(4).toList(growable: false);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg,
-            vertical: AppSpacing.md,
-          ),
-          decoration: const BoxDecoration(
-            color: AppColors.surfaceLowest,
-            border: Border(
-              bottom: BorderSide(color: AppColors.border, width: 1),
-            ),
-          ),
-          child: Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.xs,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
+      padding: EdgeInsets.all(isDesktop ? 24 : 16),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1200),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.xs,
-                crossAxisAlignment: WrapCrossAlignment.center,
+              // Header ringkas
+              Row(
                 children: [
-                  Text('TRANSAKSI TERBARU', style: AppTypography.headlineSm()),
-                  BrutalistBadge(
-                    label: '${txState.transactions.length} TOTAL ENTRI',
-                    compact: true,
-                  ),
-                ],
-              ),
-              InkWell(
-                onTap: () => context.go('/transaksi'),
-                child: Text(
-                  'LIHAT SEMUA TRANSAKSI ->',
-                  style: AppTypography.labelSm(color: AppColors.primary)
-                      .copyWith(fontWeight: FontWeight.w700),
-                ),
-              ),
-            ],
-          ),
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg,
-            vertical: AppSpacing.xs,
-          ),
-          decoration: const BoxDecoration(
-            color: AppColors.surface,
-            border: Border(
-              bottom: BorderSide(color: AppColors.border, width: 1),
-            ),
-          ),
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                Text(
-                  'FILTER KELOMPOK: ',
-                  style: AppTypography.labelSm(color: AppColors.onSurfaceVariant),
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                _QuickChip(
-                  label: 'SEMUA',
-                  selected: _quickCategoryFilterId == null,
-                  onTap: () => setState(() => _quickCategoryFilterId = null),
-                ),
-                ...quickCategories.map(
-                  (cat) => Padding(
-                    padding: const EdgeInsets.only(left: AppSpacing.xs),
-                    child: _QuickChip(
-                      label: cat.name.toUpperCase(),
-                      selected: _quickCategoryFilterId == cat.id,
-                      onTap: () => setState(
-                        () => _quickCategoryFilterId = cat.id,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        if (latestTx.isEmpty)
-          Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: BrutalistCard(
-              backgroundColor: AppColors.surface,
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              child: Column(
-                children: [
-                  const MascotWidget(
-                    mascot: InisiatorMascot.tidur,
-                    width: 72,
-                    height: 44,
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    'Belum ada transaksi pada periode ini',
-                    style: AppTypography.headlineSm(),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  BrutalistButton(
-                    label: '+ CATAT TRANSAKSI',
-                    compact: true,
-                    onPressed: () => showTransactionDrawer(context),
-                  ),
-                ],
-              ),
-            ),
-          )
-        else ...[
-          ...latestTx.map((tx) {
-            final category = categoriesById[tx.categoryId];
-            final account =
-                tx.accountId != null ? accountsById[tx.accountId!] : null;
-            final isIncome = tx.type == TransactionType.income;
-            final signedAmount = isIncome ? tx.amount : -tx.amount;
-
-            return Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.lg,
-                vertical: 12,
-              ),
-              decoration: const BoxDecoration(
-                color: AppColors.surfaceLowest,
-                border: Border(
-                  bottom: BorderSide(color: AppColors.border, width: 1),
-                ),
-              ),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 96,
-                    child: Text(
-                      DateFormatter.formatShort(tx.transactionDate),
-                      style: AppTypography.labelSm(
-                        color: AppColors.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          (tx.description ?? '').trim().isNotEmpty
-                              ? tx.description!
-                              : (category?.name ?? 'Transaksi'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.bodyMd(color: AppColors.primary),
-                        ),
-                        Text(
-                          '${category?.name ?? '-'} • ${account?.name ?? 'Manual'}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.labelSm(
-                            color: AppColors.inkMuted,
+                        const Text(
+                          'Ringkasan Keuangan',
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.onSurface,
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Text(
-                    CurrencyFormatter.formatIdr(signedAmount, showSign: true),
-                    style: AppTypography.labelLg(
-                      color:
-                          isIncome ? AppColors.safeGreen : AppColors.dangerRed,
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }),
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            color: AppColors.surface,
-            child: Wrap(
-              spacing: AppSpacing.md,
-              runSpacing: AppSpacing.xs,
-              children: [
-                Text(
-                  'MENAMPILKAN ${latestTx.length} DARI ${txState.transactions.length} BARIS',
-                  style: AppTypography.labelSm(color: AppColors.onSurfaceVariant),
-                ),
-                Text(
-                  'DEBIT: ${CurrencyFormatter.formatIdr(-latestSummary.totalExpense)}',
-                  style: AppTypography.labelSm(color: AppColors.dangerRed)
-                      .copyWith(fontWeight: FontWeight.w700),
-                ),
-                Text(
-                  'KREDIT: ${CurrencyFormatter.formatIdr(latestSummary.totalIncome, showSign: true)}',
-                  style: AppTypography.labelSm(color: AppColors.safeGreen)
-                      .copyWith(fontWeight: FontWeight.w700),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildBudgetSummaryModule(
-    BuildContext context, {
-    required BudgetsPeriodSummary budgetSummary,
-    required Map<int, TransactionCategory> categoriesById,
-  }) {
-    final topBudgets = budgetSummary.evaluations.take(3).toList(growable: false);
-
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      color: AppColors.surfaceLowest,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-            decoration: const BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: AppColors.border, width: 1),
-              ),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.pie_chart_outline,
-                        size: 18,
-                        color: AppColors.primary,
-                      ),
-                      const SizedBox(width: AppSpacing.xs),
-                      Flexible(
-                        child: Text(
-                          'RINGKASAN BUDGET',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.headlineSm(),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                InkWell(
-                  onTap: () => context.go('/anggaran'),
-                  child: Text(
-                    'Kelola ->',
-                    style: AppTypography.labelSm(color: AppColors.primary)
-                        .copyWith(fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          if (topBudgets.isEmpty)
-            Text(
-              'Belum ada alokasi budget di periode ini. Klik Kelola -> untuk membuat batas anggaran.',
-              style: AppTypography.bodySm(),
-            )
-          else ...[
-            ...topBudgets.map((eval) {
-              final catName = categoriesById[eval.budget.categoryId]?.name ??
-                  'Kategori #${eval.budget.categoryId}';
-              final BrutalistBadgeTone tone;
-              switch (eval.status) {
-                case BudgetStatus.safe:
-                  tone = BrutalistBadgeTone.safe;
-                case BudgetStatus.warning:
-                  tone = BrutalistBadgeTone.warning;
-                case BudgetStatus.overbudget:
-                  tone = BrutalistBadgeTone.danger;
-              }
-
-              return Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            catName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.bodyMd(
-                              color: AppColors.primary,
-                            ).copyWith(fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.xs),
-                        BrutalistBadge(
-                          label: '${eval.status.label} (${eval.percentageRounded}%)',
-                          tone: tone,
-                          compact: true,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            '${CurrencyFormatter.formatIdr(eval.spentAmount)} / ${CurrencyFormatter.formatIdr(eval.budget.limitAmount)}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.labelSm(
-                              color: AppColors.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.xs),
-                        Text(
-                          eval.remainingAmount >= 0
-                              ? 'Sisa ${CurrencyFormatter.formatIdr(eval.remainingAmount)}'
-                              : CurrencyFormatter.formatIdr(
-                                  eval.remainingAmount,
-                                ),
-                          style: AppTypography.labelSm(
-                            color: eval.remainingAmount >= 0
-                                ? AppColors.onSurface
-                                : AppColors.dangerRed,
-                          ).copyWith(fontWeight: FontWeight.w700),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    BrutalistProgressBar(ratio: eval.ratio),
-                  ],
-                ),
-              );
-            }),
-            const Divider(),
-            const SizedBox(height: AppSpacing.sm),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Flexible(
-                  child: Text(
-                    'Pagu Keseluruhan',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.labelSm(
-                      color: AppColors.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                Flexible(
-                  child: Text(
-                    '${CurrencyFormatter.formatIdr(budgetSummary.totalSpent)} / ${CurrencyFormatter.formatIdr(budgetSummary.totalLimit)}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.right,
-                    style: AppTypography.labelSm(color: AppColors.primary)
-                        .copyWith(fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildRecurringBillsSummaryModule(
-    BuildContext context, {
-    required SubscriptionsState subsState,
-  }) {
-    final activeSubs = subsState.subscriptions
-        .where((s) => s.isActive)
-        .take(3)
-        .toList(growable: false);
-
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      color: AppColors.surfaceLowest,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-            decoration: const BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: AppColors.border, width: 1),
-              ),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.event_repeat_outlined,
-                        size: 18,
-                        color: AppColors.primary,
-                      ),
-                      const SizedBox(width: AppSpacing.xs),
-                      Flexible(
-                        child: Text(
-                          'TAGIHAN BERKALA',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.headlineSm(),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.xs),
-                InkWell(
-                  onTap: () => context.go('/langganan'),
-                  child: Text(
-                    'Kelola ->',
-                    style: AppTypography.labelSm(color: AppColors.primary)
-                        .copyWith(fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          if (activeSubs.isEmpty)
-            BrutalistCard(
-              backgroundColor: AppColors.surface,
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Row(
-                children: [
-                  const MascotWidget(
-                    mascot: InisiatorMascot.tidur,
-                    width: 52,
-                    height: 32,
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Text(
-                      'Belum ada langganan rutin aktif. Tambahkan WiFi kos atau tagihan bulanan untuk pengingat H-3.',
-                      style: AppTypography.bodySm(),
-                    ),
-                  ),
-                ],
-              ),
-            )
-          else
-            ...activeSubs.map((sub) {
-              final eval = SubscriptionStatusEvaluator.evaluate(sub);
-              final isDue = eval.needsAttention;
-              final badgeLabel = eval.alertLevel ==
-                      SubscriptionAlertLevel.overdue
-                  ? 'TERLAMBAT'
-                  : (isDue
-                      ? 'H-${eval.daysUntilDue}'
-                      : '${eval.daysUntilDue}H');
-              final badgeTone = eval.alertLevel == SubscriptionAlertLevel.overdue
-                  ? BrutalistBadgeTone.danger
-                  : (isDue
-                      ? BrutalistBadgeTone.warning
-                      : BrutalistBadgeTone.neutral);
-
-              return Container(
-                margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-                padding: const EdgeInsets.all(AppSpacing.sm),
-                decoration: BoxDecoration(
-                  color: isDue ? AppColors.surfaceLow : AppColors.surfaceLowest,
-                  border: Border.all(
-                    color: isDue ? AppColors.warningAmber : AppColors.border,
-                    width: 1,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            sub.serviceName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.labelLg(),
-                          ),
-                          Text(
-                            DateFormatter.formatShort(sub.nextDueDate),
-                            style: AppTypography.labelSm(
-                              color: AppColors.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.xs),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          CurrencyFormatter.formatIdr(sub.amount),
-                          style: AppTypography.labelLg(),
                         ),
                         const SizedBox(height: 2),
-                        BrutalistBadge(
-                          label: badgeLabel,
-                          tone: badgeTone,
-                          compact: true,
+                        Text(
+                          'Periode ${DateFormatter.formatMonthYearUpper(period.year, period.month)}',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: AppColors.onSurfaceVariant,
+                          ),
                         ),
                       ],
                     ),
+                  ),
+                  FilledButton.icon(
+                    onPressed: () => showTransactionDrawer(context),
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('Catat'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.googleBlueDark,
+                      foregroundColor: AppColors.onPrimary,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: AppBorders.controlRadius,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+
+              // Bento Row 1: Hero Total Saldo + Pemasukan + Pengeluaran
+              if (isTablet)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      flex: 5,
+                      child: _HeroBalanceTile(
+                        totalBalance: totalBalance,
+                        accountCount: activeAccounts.length,
+                        hideBalance: _hideBalance,
+                        onToggleHide: () =>
+                            setState(() => _hideBalance = !_hideBalance),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      flex: 3,
+                      child: _MetricTile(
+                        title: 'Pemasukan Bulan Ini',
+                        amount: txSummary.totalIncome,
+                        hideBalance: _hideBalance,
+                        icon: Icons.arrow_downward_rounded,
+                        accentColor: AppColors.googleGreenDark,
+                        tintColor: AppColors.googleGreenTint,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      flex: 3,
+                      child: _MetricTile(
+                        title: 'Pengeluaran Bulan Ini',
+                        amount: txSummary.totalExpense,
+                        hideBalance: _hideBalance,
+                        icon: Icons.arrow_upward_rounded,
+                        accentColor: AppColors.googleRedDark,
+                        tintColor: AppColors.googleRedTint,
+                      ),
+                    ),
+                  ],
+                )
+              else ...[
+                _HeroBalanceTile(
+                  totalBalance: totalBalance,
+                  accountCount: activeAccounts.length,
+                  hideBalance: _hideBalance,
+                  onToggleHide: () =>
+                      setState(() => _hideBalance = !_hideBalance),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _MetricTile(
+                        title: 'Pemasukan',
+                        amount: txSummary.totalIncome,
+                        hideBalance: _hideBalance,
+                        icon: Icons.arrow_downward_rounded,
+                        accentColor: AppColors.googleGreenDark,
+                        tintColor: AppColors.googleGreenTint,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _MetricTile(
+                        title: 'Pengeluaran',
+                        amount: txSummary.totalExpense,
+                        hideBalance: _hideBalance,
+                        icon: Icons.arrow_upward_rounded,
+                        accentColor: AppColors.googleRedDark,
+                        tintColor: AppColors.googleRedTint,
+                      ),
+                    ),
                   ],
                 ),
-              );
-            }),
-        ],
+              ],
+              const SizedBox(height: 16),
+
+              // Bento Row 2: Grafik Pengeluaran per Kategori + Daftar Akun Kas
+              if (isDesktop)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      flex: 6,
+                      child: _ExpenseChartTile(
+                        categories: sortedCategories,
+                        totalExpense: txSummary.totalExpense,
+                        palette: _chartPalette,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      flex: 5,
+                      child: _AccountsListTile(
+                        accounts: activeAccounts,
+                        hideBalance: _hideBalance,
+                        onSeeAll: () => context.go('/saldo'),
+                      ),
+                    ),
+                  ],
+                )
+              else ...[
+                _ExpenseChartTile(
+                  categories: sortedCategories,
+                  totalExpense: txSummary.totalExpense,
+                  palette: _chartPalette,
+                ),
+                const SizedBox(height: 12),
+                _AccountsListTile(
+                  accounts: activeAccounts,
+                  hideBalance: _hideBalance,
+                  onSeeAll: () => context.go('/saldo'),
+                ),
+              ],
+              const SizedBox(height: 16),
+
+              // Bento Row 3: Sorotan (Anggaran, Split Bill, Langganan)
+              _HighlightsTile(
+                alertCount: budgetSummary.alertEvaluations.length,
+                totalBudgets: budgetSummary.evaluations.length,
+                pendingSplitBills: splitState.bills
+                    .where((b) => !b.isSettled)
+                    .length,
+                dueSubscriptionsCount: dueSubscriptions.length,
+                onTapBudgets: () => context.go('/anggaran'),
+                onTapSplitBills: () => context.go('/split-bill'),
+                onTapSubscriptions: () => context.go('/langganan'),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 }
 
-class _HeroMetricCard extends StatelessWidget {
-  const _HeroMetricCard({
-    required this.title,
-    required this.value,
-    required this.valueColor,
-    required this.footerLeft,
-    this.trailing,
-    this.footerRight,
-    this.backgroundColor = AppColors.surfaceLowest,
-    this.cornerMascot,
+class _HeroBalanceTile extends StatelessWidget {
+  const _HeroBalanceTile({
+    required this.totalBalance,
+    required this.accountCount,
+    required this.hideBalance,
+    required this.onToggleHide,
   });
 
-  final String title;
-  final String value;
-  final Color valueColor;
-  final String footerLeft;
-  final Widget? trailing;
-  final Widget? footerRight;
-  final Color backgroundColor;
-  final Widget? cornerMascot;
+  final double totalBalance;
+  final int accountCount;
+  final bool hideBalance;
+  final VoidCallback onToggleHide;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      color: backgroundColor,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.googleBlueTint,
+        borderRadius: AppBorders.cardRadius,
+        border: Border.all(
+          color: AppColors.googleBlue.withValues(alpha: 0.25),
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Flexible(
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.labelSm(color: AppColors.onSurfaceVariant)
-                      .copyWith(fontWeight: FontWeight.w700),
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceLowest,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.account_balance_wallet_rounded,
+                  color: AppColors.googleBlueDark,
+                  size: 20,
                 ),
               ),
-              if (trailing != null) ...[
-                const SizedBox(width: AppSpacing.xs),
-                trailing!,
-              ],
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Row(
-            children: [
-              Expanded(
+              const SizedBox(width: 10),
+              const Expanded(
                 child: Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.headlineLg(color: valueColor)
-                      .copyWith(fontWeight: FontWeight.w700),
+                  'Total Saldo Sekarang',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.googleBlueDark,
+                  ),
                 ),
               ),
-              if (cornerMascot != null) ...[
-                const SizedBox(width: AppSpacing.xs),
-                cornerMascot!,
-              ],
+              IconButton(
+                onPressed: onToggleHide,
+                tooltip: hideBalance ? 'Tampilkan saldo' : 'Sembunyikan saldo',
+                icon: Icon(
+                  hideBalance
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                  size: 20,
+                  color: AppColors.googleBlueDark,
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Flexible(
+          const SizedBox(height: 16),
+          Text(
+            hideBalance ? 'Rp ••••••••' : CurrencyFormatter.formatIdr(totalBalance),
+            style: const TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.w700,
+              color: AppColors.onSurface,
+              letterSpacing: -0.5,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '$accountCount akun kas aktif',
+            style: const TextStyle(
+              fontSize: 13,
+              color: AppColors.onSurfaceVariant,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MetricTile extends StatelessWidget {
+  const _MetricTile({
+    required this.title,
+    required this.amount,
+    required this.hideBalance,
+    required this.icon,
+    required this.accentColor,
+    required this.tintColor,
+  });
+
+  final String title;
+  final double amount;
+  final bool hideBalance;
+  final IconData icon;
+  final Color accentColor;
+  final Color tintColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: tintColor,
+        borderRadius: AppBorders.cardRadius,
+        border: Border.all(color: accentColor.withValues(alpha: 0.2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceLowest,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, color: accentColor, size: 18),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: accentColor,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            hideBalance ? 'Rp ••••••' : CurrencyFormatter.formatIdr(amount),
+            style: const TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: AppColors.onSurface,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ExpenseChartTile extends StatelessWidget {
+  const _ExpenseChartTile({
+    required this.categories,
+    required this.totalExpense,
+    required this.palette,
+  });
+
+  final List<MapEntry<String, double>> categories;
+  final double totalExpense;
+  final List<Color> palette;
+
+  @override
+  Widget build(BuildContext context) {
+    final topCategories = categories.take(5).toList();
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceLowest,
+        borderRadius: AppBorders.cardRadius,
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Pengeluaran per Kategori',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: AppColors.onSurface,
+            ),
+          ),
+          const SizedBox(height: 16),
+          if (topCategories.isEmpty || totalExpense <= 0)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 32),
+              child: Center(
                 child: Text(
-                  footerLeft,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.labelSm(
+                  'Belum ada pengeluaran pada periode ini.',
+                  style: TextStyle(
+                    fontSize: 13,
                     color: AppColors.onSurfaceVariant,
                   ),
                 ),
               ),
-              if (footerRight != null) ...[
-                const SizedBox(width: AppSpacing.xs),
-                footerRight!,
+            )
+          else
+            Row(
+              children: [
+                SizedBox(
+                  width: 140,
+                  height: 140,
+                  child: PieChart(
+                    PieChartData(
+                      sectionsSpace: 2,
+                      centerSpaceRadius: 34,
+                      sections: [
+                        for (var i = 0; i < topCategories.length; i++)
+                          PieChartSectionData(
+                            value: topCategories[i].value.toDouble(),
+                            color: palette[i % palette.length],
+                            radius: 26,
+                            showTitle: false,
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 20),
+                Expanded(
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < topCategories.length; i++)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 10,
+                                height: 10,
+                                decoration: BoxDecoration(
+                                  color: palette[i % palette.length],
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  topCategories[i].key,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    color: AppColors.onSurface,
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                '${((topCategories[i].value / totalExpense) * 100).round()}%',
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AccountsListTile extends StatelessWidget {
+  const _AccountsListTile({
+    required this.accounts,
+    required this.hideBalance,
+    required this.onSeeAll,
+  });
+
+  final List<dynamic> accounts;
+  final bool hideBalance;
+  final VoidCallback onSeeAll;
+
+  @override
+  Widget build(BuildContext context) {
+    final preview = accounts.take(4).toList();
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceLowest,
+        borderRadius: AppBorders.cardRadius,
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Daftar Akun Kas',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.onSurface,
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: onSeeAll,
+                child: const Text('Kelola'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (preview.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 24),
+              child: Center(
+                child: Text(
+                  'Belum ada akun kas.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            )
+          else
+            for (final acc in preview)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceLow,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(
+                        Icons.account_balance_outlined,
+                        size: 18,
+                        color: AppColors.googleBlueDark,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        acc.name as String,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.onSurface,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      hideBalance
+                          ? 'Rp •••••'
+                          : CurrencyFormatter.formatIdr(acc.balance),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.onSurface,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HighlightsTile extends StatelessWidget {
+  const _HighlightsTile({
+    required this.alertCount,
+    required this.totalBudgets,
+    required this.pendingSplitBills,
+    required this.dueSubscriptionsCount,
+    required this.onTapBudgets,
+    required this.onTapSplitBills,
+    required this.onTapSubscriptions,
+  });
+
+  final int alertCount;
+  final int totalBudgets;
+  final int pendingSplitBills;
+  final int dueSubscriptionsCount;
+  final VoidCallback onTapBudgets;
+  final VoidCallback onTapSplitBills;
+  final VoidCallback onTapSubscriptions;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceLowest,
+        borderRadius: AppBorders.cardRadius,
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Sorotan',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: AppColors.onSurface,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              _HighlightChip(
+                icon: Icons.pie_chart_outline_rounded,
+                label: alertCount > 0
+                    ? '$alertCount anggaran perlu perhatian'
+                    : '$totalBudgets anggaran aman',
+                color: alertCount > 0
+                    ? AppColors.googleYellowDark
+                    : AppColors.googleGreenDark,
+                tint: alertCount > 0
+                    ? AppColors.googleYellowTint
+                    : AppColors.googleGreenTint,
+                onTap: onTapBudgets,
+              ),
+              _HighlightChip(
+                icon: Icons.call_split_rounded,
+                label: '$pendingSplitBills split bill belum lunas',
+                color: AppColors.googleBlueDark,
+                tint: AppColors.googleBlueTint,
+                onTap: onTapSplitBills,
+              ),
+              _HighlightChip(
+                icon: Icons.event_repeat_rounded,
+                label: '$dueSubscriptionsCount langganan jatuh tempo',
+                color: dueSubscriptionsCount > 0
+                    ? AppColors.googleRedDark
+                    : AppColors.onSurfaceVariant,
+                tint: dueSubscriptionsCount > 0
+                    ? AppColors.googleRedTint
+                    : AppColors.surfaceLow,
+                onTap: onTapSubscriptions,
+              ),
             ],
           ),
         ],
@@ -1094,31 +714,46 @@ class _HeroMetricCard extends StatelessWidget {
   }
 }
 
-class _QuickChip extends StatelessWidget {
-  const _QuickChip({
+class _HighlightChip extends StatelessWidget {
+  const _HighlightChip({
+    required this.icon,
     required this.label,
-    required this.selected,
+    required this.color,
+    required this.tint,
     required this.onTap,
   });
 
+  final IconData icon;
   final String label;
-  final bool selected;
+  final Color color;
+  final Color tint;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        color: selected ? AppColors.primary : AppColors.surfaceContainer,
-        child: Text(
-          label,
-          maxLines: 1,
-          softWrap: false,
-          style: AppTypography.labelSm(
-            color: selected ? AppColors.onPrimary : AppColors.onSurface,
-          ).copyWith(fontWeight: FontWeight.w700),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: tint,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 18, color: color),
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: color,
+              ),
+            ),
+          ],
         ),
       ),
     );

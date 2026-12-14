@@ -1,4 +1,4 @@
-﻿import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
@@ -30,15 +30,18 @@ class BrutalistProgressBar extends StatelessWidget {
       width: double.infinity,
       decoration: BoxDecoration(
         color: AppColors.surfaceLow,
-        border: Border.all(
-          color: AppColors.border,
-          width: AppBorders.hairlineWidth,
-        ),
+        borderRadius: BorderRadius.circular(999),
       ),
+      clipBehavior: Clip.antiAlias,
       child: FractionallySizedBox(
         alignment: Alignment.centerLeft,
         widthFactor: clamped,
-        child: Container(color: _fillColor),
+        child: Container(
+          decoration: BoxDecoration(
+            color: _fillColor,
+            borderRadius: BorderRadius.circular(999),
+          ),
+        ),
       ),
     );
   }

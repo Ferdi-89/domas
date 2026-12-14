@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:inisiator/features/subscriptions/domain/subscription.dart';
+import 'package:domas/features/subscriptions/domain/subscription.dart';
 
 void main() {
   group('SubscriptionStatusEvaluator H-3 & Cycle Date Advance', () {

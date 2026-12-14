@@ -1,4 +1,4 @@
-﻿import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
@@ -25,6 +25,7 @@ class BrutalistCard extends StatelessWidget {
     final container = Container(
       decoration: BoxDecoration(
         color: backgroundColor,
+        borderRadius: AppBorders.cardRadius,
         border: Border.all(
           color: borderColor,
           width: AppBorders.hairlineWidth,
@@ -38,7 +39,7 @@ class BrutalistCard extends StatelessWidget {
 
     return InkWell(
       onTap: onTap,
-      borderRadius: AppBorders.zeroRadius,
+      borderRadius: AppBorders.cardRadius,
       child: container,
     );
   }

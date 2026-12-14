@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:inisiator/features/split_bills/domain/bill_calculation_service.dart';
+import 'package:domas/features/split_bills/domain/bill_calculation_service.dart';
 
 void main() {
   group('BillCalculationService (100% Reconciliation)', () {
