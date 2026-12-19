@@ -1,13 +1,9 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/brutalist_button.dart';
-import '../../../../core/widgets/brutalist_input.dart';
-import '../../../../core/widgets/mascot_widget.dart';
 import '../application/auth_providers.dart';
 import '../domain/auth_validators.dart';
 import 'widgets/auth_receipt_frame.dart';
@@ -44,25 +40,105 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     }
   }
 
+  Future<void> _showForgotPasswordDialog() async {
+    final resetEmailController = TextEditingController(
+      text: _emailController.text.trim(),
+    );
+    final dialogFormKey = GlobalKey<FormState>();
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: AppColors.surfaceLowest,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: const BorderSide(color: AppColors.border),
+          ),
+          title: Text(
+            'Atur Ulang Kata Sandi',
+            style: GoogleFonts.rubik(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: AppColors.onSurface,
+            ),
+          ),
+          content: Form(
+            key: dialogFormKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Masukkan email akunmu untuk menerima tautan atur ulang kata sandi.',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 13,
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                AuthTextField(
+                  controller: resetEmailController,
+                  label: 'Email',
+                  hintText: 'nama@kampus.ac.id',
+                  keyboardType: TextInputType.emailAddress,
+                  validator: AuthValidators.validateEmail,
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (dialogFormKey.currentState?.validate() ?? false) {
+                  Navigator.of(dialogContext).pop(true);
+                }
+              },
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: const Text('Kirim Tautan'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed == true && mounted) {
+      await ref
+          .read(authControllerProvider.notifier)
+          .resetPasswordForEmail(resetEmailController.text);
+    }
+    resetEmailController.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authControllerProvider);
 
     return AuthReceiptFrame(
-      headerTag: 'AUTH // MASUK LEDGER',
-      title: 'Masuk ke Akun',
+      title: 'Masuk ke DOMAS',
       subtitle:
-          'Kelola buku kas, batas anggaran, daftar belanja, dan split bill mahasiswa.',
-      mascot: InisiatorMascot.pegangKoin,
+          'Kelola saldo, anggaran, dan split bill kuliah dalam satu tempat.',
       errorMessage: authState.errorMessage,
       infoMessage: authState.infoMessage,
-      footer: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      footer: Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 4,
         children: [
-          Flexible(
-            child: Text(
-              'Belum punya akun?',
-              style: AppTypography.bodySm(color: AppColors.onSurfaceVariant),
+          Text(
+            'Belum punya akun?',
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 14,
+              color: AppColors.onSurfaceVariant,
             ),
           ),
           TextButton(
@@ -74,12 +150,15 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   },
             style: TextButton.styleFrom(
               foregroundColor: AppColors.primary,
-              shape: AppBorders.zeroShape,
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
             child: Text(
-              'DAFTAR SEKARANG ->',
-              style: AppTypography.labelLg().copyWith(
-                decoration: TextDecoration.underline,
+              'Daftar sekarang',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -90,23 +169,43 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            BrutalistInput(
+            AuthTextField(
               controller: _emailController,
               label: 'Email',
-              hintText: 'raka@kampus.id',
+              hintText: 'nama@kampus.ac.id',
               keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.next,
               validator: AuthValidators.validateEmail,
               enabled: !authState.isSubmitting,
             ),
-            const SizedBox(height: AppSpacing.md),
-            BrutalistInput(
+            const SizedBox(height: 16),
+            AuthTextField(
               controller: _passwordController,
               label: 'Kata Sandi',
               hintText: 'Masukkan kata sandi',
               obscureText: _obscurePassword,
+              textInputAction: TextInputAction.done,
               validator: (value) => AuthValidators.validatePassword(value),
               enabled: !authState.isSubmitting,
-              suffixWidget: IconButton(
+              onFieldSubmitted: (_) => _submit(),
+              labelTrailing: TextButton(
+                onPressed:
+                    authState.isSubmitting ? null : _showForgotPasswordDialog,
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.primary,
+                  padding: EdgeInsets.zero,
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: Text(
+                  'Lupa kata sandi?',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              suffixIcon: IconButton(
                 onPressed: () {
                   setState(() => _obscurePassword = !_obscurePassword);
                 },
@@ -122,10 +221,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 ),
               ),
             ),
-            const SizedBox(height: AppSpacing.lg),
-            BrutalistButton(
-              label: 'MASUK KE LEDGER',
-              expand: true,
+            const SizedBox(height: 20),
+            AuthPrimaryButton(
+              label: 'Masuk',
               isLoading: authState.isSubmitting,
               onPressed: _submit,
             ),

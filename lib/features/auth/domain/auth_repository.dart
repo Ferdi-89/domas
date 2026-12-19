@@ -27,6 +27,9 @@ abstract interface class AuthRepository {
   /// Memperbarui nama tampilan pengguna pada `public.users` dan metadata Auth.
   Future<UserProfile> updateProfileName({required String name});
 
+  /// Mengirimkan tautan atur ulang kata sandi ke email pengguna.
+  Future<void> resetPasswordForEmail({required String email});
+
   /// `UC-03`: Keluar dari sesi aktif.
   Future<void> signOut();
 }

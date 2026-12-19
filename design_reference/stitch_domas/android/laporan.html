@@ -1,0 +1,358 @@
+﻿<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Laporan â€” DOMAS (Android)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="569d760d0d360a6f===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'google-blue': '#4285F4',
+        'google-green': '#34A853',
+        'google-red': '#EA4335',
+        'google-yellow': '#FBBC04',
+        'tint-blue': '#E8F0FE',
+        'on-tint-blue': '#174EA6',
+        'tint-green': '#E6F4EA',
+        'on-tint-green': '#137333',
+        'tint-red': '#FCE8E6',
+        'on-tint-red': '#C5221F',
+        'tint-yellow': '#FEF7E0',
+        'on-tint-yellow': '#AB5E00',
+        'surface': '#F8F9FA',
+        'surface-card': '#FFFFFF',
+        'surface-subtle': '#F1F3F4',
+        'on-surface': '#202124',
+        'on-surface-variant': '#5F6368',
+        'outline': '#DADCE0',
+        'outline-variant': '#E8EAED',
+        'primary': '#1A73E8',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E8F0FE',
+        'on-primary-container': '#174EA6',
+        'secondary': '#137333',
+        'on-secondary': '#FFFFFF',
+        'error': '#D93025',
+        'on-error': '#FFFFFF',
+        'success': '#137333',
+        'on-success': '#FFFFFF',
+        'warning': '#B06000',
+        'on-warning': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'gutter-2xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Rubik"', 'sans-serif'],
+        'headline': ['"Rubik"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Geist Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg-mobile': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Rubik:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen max-w-md mx-auto bg-surface flex flex-col relative">
+    <!-- Android Top App Bar -->
+    <header class="sticky top-0 z-30 bg-surface-card border-b border-outline-variant">
+      <div class="px-gutter-lg h-14 flex items-center justify-between gap-gutter-sm">
+        <a href="../dashboard-android/DashboardAndroid.html" class="flex items-center gap-gutter-sm rounded-md">
+          <span class="w-8 h-8 rounded-md bg-primary text-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined" style="font-size: 18px; font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">account_balance_wallet</span>
+          </span>
+          <span class="font-headline text-title-md text-on-surface tracking-tight" data-design-text-token="title-md">Laporan</span>
+        </a>
+
+        <div class="flex items-center gap-gutter-xs">
+          <button type="button" aria-label="Unduh laporan" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-subtle border border-outline-variant text-on-surface hover:bg-tint-blue">
+            <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">download</span>
+          </button>
+          <a href="../pengaturan-profil-android/PengaturanProfilAndroid.html" aria-label="Pengaturan Profil Raka Mahendra" class="w-8 h-8 rounded-full bg-tint-blue text-on-tint-blue flex items-center justify-center font-label text-label-sm border border-outline-variant shrink-0">RM</a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 w-full px-gutter-lg py-gutter-lg pb-28 flex flex-col gap-gutter-lg">
+      <!-- Period Controls & Horizontal Month Scroll -->
+      <section aria-label="Kontrol Periode Laporan" class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-xs">
+            <button type="button" data-period="bulanan" aria-pressed="true" class="report-period-btn px-gutter-md py-1.5 rounded-full bg-tint-blue text-on-tint-blue font-label text-label-sm">Bulanan</button>
+            <button type="button" data-period="3-bulan" aria-pressed="false" class="report-period-btn px-gutter-md py-1.5 rounded-full bg-surface-card border border-outline-variant text-on-surface-variant font-label text-label-sm tabular-nums">3 Bulan</button>
+          </div>
+          <div class="inline-flex items-center gap-1 px-gutter-sm py-1 rounded-md bg-surface-card border border-outline-variant">
+            <span class="material-symbols-outlined text-on-surface-variant" style="font-size: 14px;" aria-hidden="true">date_range</span>
+            <span class="font-label text-label-sm text-on-surface tabular-nums">1â€“13 Des</span>
+          </div>
+        </div>
+
+        <div role="listbox" aria-label="Pilih bulan laporan" class="flex items-center gap-gutter-xs overflow-x-auto pb-1">
+          <button type="button" role="option" aria-selected="false" class="month-pill shrink-0 px-gutter-md py-1 rounded-full bg-surface-card border border-outline-variant text-on-surface-variant font-label text-label-sm tabular-nums">Agu 2026</button>
+          <button type="button" role="option" aria-selected="false" class="month-pill shrink-0 px-gutter-md py-1 rounded-full bg-surface-card border border-outline-variant text-on-surface-variant font-label text-label-sm tabular-nums">Sep 2026</button>
+          <button type="button" role="option" aria-selected="false" class="month-pill shrink-0 px-gutter-md py-1 rounded-full bg-surface-card border border-outline-variant text-on-surface-variant font-label text-label-sm tabular-nums">Okt 2026</button>
+          <button type="button" role="option" aria-selected="false" class="month-pill shrink-0 px-gutter-md py-1 rounded-full bg-surface-card border border-outline-variant text-on-surface-variant font-label text-label-sm tabular-nums">Nov 2026</button>
+          <button type="button" role="option" aria-selected="true" class="month-pill shrink-0 px-gutter-md py-1 rounded-full bg-tint-blue text-on-tint-blue font-label text-label-sm tabular-nums">Des 2026</button>
+        </div>
+      </section>
+
+      <!-- Summary Cards -->
+      <section aria-label="Ringkasan Arus Kas" class="flex flex-col gap-gutter-sm">
+        <div class="grid grid-cols-2 gap-gutter-md">
+          <article class="bg-tint-green border border-google-green rounded-lg p-gutter-md flex flex-col gap-1">
+            <span class="font-label text-label-sm text-on-tint-green">Total Pemasukan</span>
+            <p class="font-headline text-title-lg text-on-surface tabular-nums">Rp 3.500.000</p>
+            <span class="font-label text-label-sm text-on-tint-green tabular-nums">+12% vs Nov</span>
+          </article>
+          <article class="bg-tint-red border border-google-red rounded-lg p-gutter-md flex flex-col gap-1">
+            <span class="font-label text-label-sm text-on-tint-red">Total Pengeluaran</span>
+            <p class="font-headline text-title-lg text-on-surface tabular-nums">Rp 2.150.000</p>
+            <span class="font-label text-label-sm text-on-tint-red tabular-nums">-8% vs Nov</span>
+          </article>
+        </div>
+        <article class="bg-tint-blue border border-google-blue rounded-lg p-gutter-md flex items-center justify-between gap-gutter-sm">
+          <div>
+            <span class="font-label text-label-sm text-on-tint-blue">Arus Kas Bersih</span>
+            <p class="font-headline text-title-lg text-on-surface tabular-nums">+Rp 1.350.000</p>
+          </div>
+          <span class="px-gutter-sm py-0.5 rounded-full bg-surface-card text-on-tint-blue font-label text-label-sm tabular-nums">Hemat 39%</span>
+        </article>
+      </section>
+
+      <!-- Gradient Line Chart with Pill Switcher -->
+      <article class="bg-surface-card border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+        <header class="flex flex-col gap-gutter-sm">
+          <div>
+            <h2 id="trend-title" class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Tren Pemasukan &amp; Pengeluaran</h2>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">6 bulan terakhir (Jul â€“ Des 2026)</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Pilih data grafik">
+            <button type="button" data-chart-mode="cashflow" aria-pressed="true" class="trend-mode-btn px-gutter-md py-1 rounded-full bg-tint-blue text-on-tint-blue font-label text-label-sm">Pemasukan &amp; Pengeluaran</button>
+            <button type="button" data-chart-mode="category" aria-pressed="false" class="trend-mode-btn px-gutter-md py-1 rounded-full bg-surface-card border border-outline-variant text-on-surface-variant font-label text-label-sm">Kategori</button>
+            <button type="button" data-chart-mode="budget" aria-pressed="false" class="trend-mode-btn px-gutter-md py-1 rounded-full bg-surface-card border border-outline-variant text-on-surface-variant font-label text-label-sm">Anggaran</button>
+          </div>
+        </header>
+
+        <div id="chart-panel-cashflow" class="trend-chart-panel w-full">
+          <svg viewBox="0 0 360 175" class="w-full h-auto" role="img" aria-label="Grafik garis pemasukan dan pengeluaran 6 bulan">
+            <defs>
+              <linearGradient id="and-grad-inc" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#34A853" stop-opacity="0.24"></stop>
+                <stop offset="100%" stop-color="#34A853" stop-opacity="0.01"></stop>
+              </linearGradient>
+              <linearGradient id="and-grad-exp" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#EA4335" stop-opacity="0.18"></stop>
+                <stop offset="100%" stop-color="#EA4335" stop-opacity="0.01"></stop>
+              </linearGradient>
+            </defs>
+            <line x1="48" y1="22" x2="344" y2="22" stroke="#E8EAED" stroke-dasharray="4 4" stroke-width="1"></line>
+            <text x="42" y="26" text-anchor="end" fill="#5F6368" font-family="Geist Mono, monospace" font-size="9">4 jt</text>
+            <line x1="48" y1="82" x2="344" y2="82" stroke="#E8EAED" stroke-dasharray="4 4" stroke-width="1"></line>
+            <text x="42" y="86" text-anchor="end" fill="#5F6368" font-family="Geist Mono, monospace" font-size="9">2 jt</text>
+            <line x1="48" y1="142" x2="344" y2="142" stroke="#E8EAED" stroke-width="1"></line>
+            <text x="42" y="146" text-anchor="end" fill="#5F6368" font-family="Geist Mono, monospace" font-size="9">0</text>
+
+            <path d="M 68 58 L 122 52 L 176 46 L 230 55 L 284 49 L 332 37 L 332 142 L 68 142 Z" fill="url(#and-grad-inc)"></path>
+            <path d="M 68 58 L 122 52 L 176 46 L 230 55 L 284 49 L 332 37" fill="none" stroke="#34A853" stroke-width="2.5" stroke-linecap="round"></path>
+
+            <path d="M 68 79 L 122 73 L 176 85 L 230 70 L 284 72 L 332 78 L 332 142 L 68 142 Z" fill="url(#and-grad-exp)"></path>
+            <path d="M 68 79 L 122 73 L 176 85 L 230 70 L 284 72 L 332 78" fill="none" stroke="#EA4335" stroke-width="2.5" stroke-linecap="round"></path>
+
+            <circle cx="332" cy="37" r="4.5" fill="#34A853" stroke="#FFFFFF" stroke-width="2"></circle>
+            <circle cx="332" cy="78" r="4.5" fill="#EA4335" stroke="#FFFFFF" stroke-width="2"></circle>
+
+            <text x="68" y="162" text-anchor="middle" fill="#5F6368" font-family="Plus Jakarta Sans, sans-serif" font-size="10">Jul</text>
+            <text x="122" y="162" text-anchor="middle" fill="#5F6368" font-family="Plus Jakarta Sans, sans-serif" font-size="10">Agu</text>
+            <text x="176" y="162" text-anchor="middle" fill="#5F6368" font-family="Plus Jakarta Sans, sans-serif" font-size="10">Sep</text>
+            <text x="230" y="162" text-anchor="middle" fill="#5F6368" font-family="Plus Jakarta Sans, sans-serif" font-size="10">Okt</text>
+            <text x="284" y="162" text-anchor="middle" fill="#5F6368" font-family="Plus Jakarta Sans, sans-serif" font-size="10">Nov</text>
+            <text x="332" y="162" text-anchor="middle" fill="#202124" font-family="Plus Jakarta Sans, sans-serif" font-weight="700" font-size="10">Des</text>
+          </svg>
+        </div>
+
+        <div id="chart-panel-category" hidden class="trend-chart-panel flex flex-col gap-gutter-sm">
+          <div class="flex justify-between text-body-sm"><span>Kos</span><span class="font-title tabular-nums">Rp 950.000 (44%)</span></div>
+          <div class="w-full h-2 rounded-full bg-surface-subtle"><div class="h-full rounded-full bg-google-blue" style="width: 44%;"></div></div>
+          <div class="flex justify-between text-body-sm"><span>Makan</span><span class="font-title tabular-nums">Rp 720.000 (34%)</span></div>
+          <div class="w-full h-2 rounded-full bg-surface-subtle"><div class="h-full rounded-full bg-google-green" style="width: 34%;"></div></div>
+          <div class="flex justify-between text-body-sm"><span>Transport</span><span class="font-title tabular-nums">Rp 280.000 (13%)</span></div>
+          <div class="w-full h-2 rounded-full bg-surface-subtle"><div class="h-full rounded-full bg-google-yellow" style="width: 13%;"></div></div>
+        </div>
+
+        <div id="chart-panel-budget" hidden class="trend-chart-panel flex flex-col gap-gutter-sm">
+          <div class="flex justify-between text-body-sm"><span>Makan (72%)</span><span class="font-title tabular-nums">Rp 720 rb / 1 jt</span></div>
+          <div class="w-full h-2 rounded-full bg-surface-subtle"><div class="h-full rounded-full bg-google-green" style="width: 72%;"></div></div>
+          <div class="flex justify-between text-body-sm"><span>Kos (100%)</span><span class="font-title tabular-nums">Rp 950 rb / 950 rb</span></div>
+          <div class="w-full h-2 rounded-full bg-surface-subtle"><div class="h-full rounded-full bg-google-red" style="width: 100%;"></div></div>
+        </div>
+      </article>
+
+      <!-- Rincian Pengeluaran -->
+      <article class="bg-surface-card border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+        <header class="flex items-center justify-between gap-gutter-sm">
+          <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Rincian Pengeluaran</h2>
+          <span class="px-gutter-sm py-0.5 rounded-full bg-surface-subtle border border-outline-variant font-label text-label-sm text-on-surface tabular-nums" data-design-text-token="label-sm">Rp 2.150.000</span>
+        </header>
+        <ul class="flex flex-col gap-gutter-sm">
+          <li class="flex items-center justify-between gap-gutter-sm px-gutter-md py-2 rounded-full bg-surface border border-outline-variant">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <span class="w-8 h-8 rounded-full bg-tint-blue text-on-tint-blue flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined" style="font-size: 16px;" aria-hidden="true">home</span>
+              </span>
+              <span class="font-body text-body-sm text-on-surface truncate" data-design-text-token="body-sm">Kos &amp; Tagihan</span>
+              <span class="px-2 py-0.5 rounded-full bg-tint-blue text-on-tint-blue font-label text-label-sm tabular-nums shrink-0" data-design-text-token="label-sm">44%</span>
+            </div>
+            <span class="font-title text-title-sm text-on-surface tabular-nums shrink-0" data-design-text-token="title-sm">Rp 950.000</span>
+          </li>
+          <li class="flex items-center justify-between gap-gutter-sm px-gutter-md py-2 rounded-full bg-surface border border-outline-variant">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <span class="w-8 h-8 rounded-full bg-tint-green text-on-tint-green flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined" style="font-size: 16px;" aria-hidden="true">restaurant</span>
+              </span>
+              <span class="font-body text-body-sm text-on-surface truncate" data-design-text-token="body-sm">Makan &amp; Minum</span>
+              <span class="px-2 py-0.5 rounded-full bg-tint-green text-on-tint-green font-label text-label-sm tabular-nums shrink-0" data-design-text-token="label-sm">34%</span>
+            </div>
+            <span class="font-title text-title-sm text-on-surface tabular-nums shrink-0" data-design-text-token="title-sm">Rp 720.000</span>
+          </li>
+          <li class="flex items-center justify-between gap-gutter-sm px-gutter-md py-2 rounded-full bg-surface border border-outline-variant">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <span class="w-8 h-8 rounded-full bg-tint-yellow text-on-tint-yellow flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined" style="font-size: 16px;" aria-hidden="true">directions_bus</span>
+              </span>
+              <span class="font-body text-body-sm text-on-surface truncate" data-design-text-token="body-sm">Transportasi</span>
+              <span class="px-2 py-0.5 rounded-full bg-tint-yellow text-on-tint-yellow font-label text-label-sm tabular-nums shrink-0" data-design-text-token="label-sm">13%</span>
+            </div>
+            <span class="font-title text-title-sm text-on-surface tabular-nums shrink-0" data-design-text-token="title-sm">Rp 280.000</span>
+          </li>
+          <li class="flex items-center justify-between gap-gutter-sm px-gutter-md py-2 rounded-full bg-surface border border-outline-variant">
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <span class="w-8 h-8 rounded-full bg-tint-red text-on-tint-red flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined" style="font-size: 16px;" aria-hidden="true">movie</span>
+              </span>
+              <span class="font-body text-body-sm text-on-surface truncate" data-design-text-token="body-sm">Hiburan</span>
+              <span class="px-2 py-0.5 rounded-full bg-tint-red text-on-tint-red font-label text-label-sm tabular-nums shrink-0" data-design-text-token="label-sm">9%</span>
+            </div>
+            <span class="font-title text-title-sm text-on-surface tabular-nums shrink-0" data-design-text-token="title-sm">Rp 200.000</span>
+          </li>
+        </ul>
+      </article>
+    </main>
+
+    <!-- Android Material 3 Bottom Navigation Bar -->
+    <nav aria-label="Navigasi seluler" class="fixed bottom-0 inset-x-0 max-w-md mx-auto z-30 bg-surface-card border-t border-outline-variant px-1 py-1.5">
+      <div class="grid grid-cols-6 gap-0.5">
+        <a href="../dashboard-android/DashboardAndroid.html" class="flex flex-col items-center justify-center gap-0.5 py-0.5 text-on-surface-variant">
+          <span class="px-2.5 py-0.5 rounded-full flex items-center justify-center"><span class="material-symbols-outlined text-primary" style="font-size: 20px;" aria-hidden="true">dashboard</span></span>
+          <span class="font-label text-[10px] leading-tight">Dashboard</span>
+        </a>
+        <a href="../saldo-android/SaldoAndroid.html" class="flex flex-col items-center justify-center gap-0.5 py-0.5 text-on-surface-variant">
+          <span class="px-2.5 py-0.5 rounded-full flex items-center justify-center"><span class="material-symbols-outlined text-on-tint-green" style="font-size: 20px;" aria-hidden="true">account_balance_wallet</span></span>
+          <span class="font-label text-[10px] leading-tight">Saldo</span>
+        </a>
+        <a href="../transaksi-android/TransaksiAndroid.html" class="flex flex-col items-center justify-center gap-0.5 py-0.5 text-on-surface-variant">
+          <span class="px-2.5 py-0.5 rounded-full flex items-center justify-center"><span class="material-symbols-outlined text-on-tint-red" style="font-size: 20px;" aria-hidden="true">receipt_long</span></span>
+          <span class="font-label text-[10px] leading-tight">Transaksi</span>
+        </a>
+        <a href="../anggaran-android/AnggaranAndroid.html" class="flex flex-col items-center justify-center gap-0.5 py-0.5 text-on-surface-variant">
+          <span class="px-2.5 py-0.5 rounded-full flex items-center justify-center"><span class="material-symbols-outlined text-on-tint-yellow" style="font-size: 20px;" aria-hidden="true">pie_chart</span></span>
+          <span class="font-label text-[10px] leading-tight">Anggaran</span>
+        </a>
+        <a href="../split-bill-android/SplitBillAndroid.html" class="flex flex-col items-center justify-center gap-0.5 py-0.5 text-on-surface-variant">
+          <span class="px-2.5 py-0.5 rounded-full flex items-center justify-center"><span class="material-symbols-outlined text-primary" style="font-size: 20px;" aria-hidden="true">group</span></span>
+          <span class="font-label text-[10px] leading-tight">Split Bill</span>
+        </a>
+        <a href="../laporan-android/LaporanAndroid.html" aria-current="page" class="flex flex-col items-center justify-center gap-0.5 py-0.5 text-on-surface">
+          <span class="px-2.5 py-0.5 rounded-full bg-tint-blue text-on-tint-blue flex items-center justify-center"><span class="material-symbols-outlined" style="font-size: 20px; font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">analytics</span></span>
+          <span class="font-label text-[10px] leading-tight text-on-tint-blue">Laporan</span>
+        </a>
+      </div>
+    </nav>
+  </div>
+
+  <script>
+    (function () {
+      var modeBtns = document.querySelectorAll('.trend-mode-btn');
+      var panels = document.querySelectorAll('.trend-chart-panel');
+      var titleEl = document.getElementById('trend-title');
+      var titles = { cashflow: 'Tren Pemasukan & Pengeluaran', category: 'Pengeluaran per Kategori', budget: 'Realisasi vs Anggaran' };
+      modeBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var mode = btn.getAttribute('data-chart-mode');
+          modeBtns.forEach(function (b) {
+            var a = b === btn;
+            b.setAttribute('aria-pressed', a ? 'true' : 'false');
+            b.className = 'trend-mode-btn px-gutter-md py-1 rounded-full font-label text-label-sm ' + (a ? 'bg-tint-blue text-on-tint-blue' : 'bg-surface-card border border-outline-variant text-on-surface-variant');
+          });
+          panels.forEach(function (p) { p.hidden = p.id !== 'chart-panel-' + mode; });
+          if (titleEl && titles[mode]) titleEl.textContent = titles[mode];
+        });
+      });
+    })();
+  </script>
+
+</body></html>

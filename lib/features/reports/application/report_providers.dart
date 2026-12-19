@@ -6,6 +6,20 @@ import '../../transactions/application/transactions_providers.dart';
 import '../../transactions/domain/ledger_transaction.dart';
 import '../domain/financial_report_calculator.dart';
 
+class MonthlyTrendPoint {
+  const MonthlyTrendPoint({
+    required this.year,
+    required this.month,
+    required this.income,
+    required this.expense,
+  });
+
+  final int year;
+  final int month;
+  final double income;
+  final double expense;
+}
+
 class ReportDateRange {
   const ReportDateRange({
     required this.startDate,
@@ -38,6 +52,12 @@ class ReportDateRangeNotifier extends Notifier<ReportDateRange> {
       state = ReportDateRange(startDate: normEnd, endDate: normStart);
     } else {
       state = ReportDateRange(startDate: normStart, endDate: normEnd);
+    }
+  }
+
+  void setMonth(int year, int month) {
+    if (month >= 1 && month <= 12) {
+      state = ReportDateRange.forMonth(year, month);
     }
   }
 
@@ -104,6 +124,54 @@ final reportTransactionsProvider =
     }
   }
   return merged;
+});
+
+/// Memuat tren pemasukan & pengeluaran 6 bulan terakhir hingga bulan akhir [reportDateRangeProvider].
+final sixMonthTrendProvider =
+    FutureProvider<List<MonthlyTrendPoint>>((ref) async {
+  final user = ref.watch(authControllerProvider.select((s) => s.user));
+  if (user == null) return const <MonthlyTrendPoint>[];
+
+  final range = ref.watch(reportDateRangeProvider);
+  ref.watch(transactionsControllerProvider.select((s) => s.transactions));
+  final repo = ref.read(transactionsRepositoryProvider);
+
+  final months = <({int year, int month})>[];
+  for (var i = 5; i >= 0; i--) {
+    final dt = DateTime(range.endDate.year, range.endDate.month - i, 1);
+    months.add((year: dt.year, month: dt.month));
+  }
+
+  final buckets = await Future.wait(
+    months.map((m) => repo.fetchTransactions(year: m.year, month: m.month)),
+  );
+
+  final result = <MonthlyTrendPoint>[];
+  for (var i = 0; i < months.length; i++) {
+    final m = months[i];
+    final txs = buckets[i];
+    var inc = 0.0;
+    var exp = 0.0;
+    for (final tx in txs) {
+      if (tx.transactionDate.year == m.year &&
+          tx.transactionDate.month == m.month) {
+        if (tx.type == TransactionType.income) {
+          inc += tx.amount;
+        } else {
+          exp += tx.amount;
+        }
+      }
+    }
+    result.add(
+      MonthlyTrendPoint(
+        year: m.year,
+        month: m.month,
+        income: inc,
+        expense: exp,
+      ),
+    );
+  }
+  return result;
 });
 
 /// Menghitung data analitik laporan keuangan (`UC-35`) real-time.

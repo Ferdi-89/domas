@@ -1,14 +1,14 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/formatters.dart';
-import '../../../core/widgets/brutalist_button.dart';
-import '../../../core/widgets/brutalist_input.dart';
 import '../../accounts/application/accounts_providers.dart';
 import '../../accounts/domain/cash_account.dart';
+import '../../budgets/application/budgets_providers.dart';
+import '../../budgets/domain/budget.dart';
 import '../../transactions/application/transactions_providers.dart';
 import '../../transactions/domain/ledger_transaction.dart';
 import '../application/shopping_lists_providers.dart';
@@ -19,11 +19,13 @@ class ShoppingListFormData {
     required this.title,
     required this.categoryId,
     this.accountId,
+    this.budgetId,
   });
 
   final String title;
   final int categoryId;
   final int? accountId;
+  final int? budgetId;
 }
 
 Future<bool> showShoppingListFormDialog(
@@ -31,14 +33,14 @@ Future<bool> showShoppingListFormDialog(
   WidgetRef ref, {
   ShoppingList? existing,
 }) async {
-  final expenseCategories = ref
-      .read(transactionsControllerProvider)
-      .categoriesForType(TransactionType.expense);
+  final txState = ref.read(transactionsControllerProvider);
+  final expenseCategories = txState.categoriesForType(TransactionType.expense);
   final activeAccounts = ref
       .read(accountsControllerProvider)
       .accounts
       .where((a) => a.isActive)
       .toList(growable: false);
+  final budgets = ref.read(budgetsControllerProvider).budgets;
 
   if (expenseCategories.isEmpty) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -54,6 +56,8 @@ Future<bool> showShoppingListFormDialog(
     builder: (_) => ShoppingListFormDialog(
       expenseCategories: expenseCategories,
       activeAccounts: activeAccounts,
+      budgets: budgets,
+      categoriesById: txState.categoriesById,
       existing: existing,
     ),
   );
@@ -64,20 +68,25 @@ Future<bool> showShoppingListFormDialog(
         title: result.title,
         categoryId: result.categoryId,
         accountId: result.accountId,
+        budgetId: result.budgetId,
       );
 }
 
-/// Dialog buat/ubah Daftar Belanja (`UC-15`).
+/// Dialog buat/ubah Daftar Belanja (`UC-15`) bergaya Minimalis Modern DOMAS.
 class ShoppingListFormDialog extends StatefulWidget {
   const ShoppingListFormDialog({
     super.key,
     required this.expenseCategories,
     required this.activeAccounts,
+    this.budgets = const <Budget>[],
+    this.categoriesById = const <int, TransactionCategory>{},
     this.existing,
   });
 
   final List<TransactionCategory> expenseCategories;
   final List<CashAccount> activeAccounts;
+  final List<Budget> budgets;
+  final Map<int, TransactionCategory> categoriesById;
   final ShoppingList? existing;
 
   @override
@@ -89,6 +98,7 @@ class _ShoppingListFormDialogState extends State<ShoppingListFormDialog> {
   late final TextEditingController _titleController;
   int? _selectedCategoryId;
   int? _selectedAccountId;
+  int? _selectedBudgetId;
 
   @override
   void initState() {
@@ -101,6 +111,11 @@ class _ShoppingListFormDialogState extends State<ShoppingListFormDialog> {
     if (_selectedAccountId != null &&
         !widget.activeAccounts.any((a) => a.id == _selectedAccountId)) {
       _selectedAccountId = null;
+    }
+    _selectedBudgetId = existing?.budgetId;
+    if (_selectedBudgetId != null &&
+        !widget.budgets.any((b) => b.id == _selectedBudgetId)) {
+      _selectedBudgetId = null;
     }
   }
 
@@ -118,6 +133,7 @@ class _ShoppingListFormDialogState extends State<ShoppingListFormDialog> {
         title: _titleController.text.trim(),
         categoryId: _selectedCategoryId!,
         accountId: _selectedAccountId,
+        budgetId: _selectedBudgetId,
       ),
     );
   }
@@ -127,10 +143,15 @@ class _ShoppingListFormDialogState extends State<ShoppingListFormDialog> {
     final isEdit = widget.existing != null;
 
     return Dialog(
+      backgroundColor: AppColors.surfaceLowest,
+      shape: RoundedRectangleBorder(
+        borderRadius: AppBorders.cardRadius,
+        side: const BorderSide(color: AppColors.border),
+      ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 460),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
+          padding: const EdgeInsets.all(24),
           child: Form(
             key: _formKey,
             child: Column(
@@ -138,28 +159,50 @@ class _ShoppingListFormDialogState extends State<ShoppingListFormDialog> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: AppColors.tintBlue,
+                        borderRadius: AppBorders.controlRadius,
+                      ),
+                      child: const Icon(
+                        Icons.shopping_bag_outlined,
+                        size: 18,
+                        color: AppColors.onTintBlue,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Text(
                         isEdit
-                            ? 'UBAH DAFTAR BELANJA'
-                            : 'TAMBAH DAFTAR BELANJA',
+                            ? 'Ubah Daftar Belanja'
+                            : 'Tambah Daftar Belanja',
                         style: AppTypography.headlineSm(),
                       ),
                     ),
                     IconButton(
                       onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.close, size: 18),
+                      icon: const Icon(
+                        Icons.close,
+                        size: 20,
+                        color: AppColors.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),
-                const Divider(),
-                const SizedBox(height: AppSpacing.md),
-                BrutalistInput(
+                const SizedBox(height: 16),
+                const Divider(height: 1, color: AppColors.border),
+                const SizedBox(height: 16),
+                Text('Nama Daftar Belanja', style: AppTypography.labelMd()),
+                const SizedBox(height: 6),
+                TextFormField(
                   controller: _titleController,
-                  label: 'Nama Daftar Belanja',
-                  hintText: 'Contoh: Belanja Mingguan Kos',
+                  style: AppTypography.bodyMd(),
+                  decoration: const InputDecoration(
+                    hintText: 'Contoh: Belanja Mingguan Kos',
+                  ),
                   validator: (value) {
                     if ((value ?? '').trim().isEmpty) {
                       return 'Judul daftar belanja wajib diisi.';
@@ -167,13 +210,12 @@ class _ShoppingListFormDialogState extends State<ShoppingListFormDialog> {
                     return null;
                   },
                 ),
-                const SizedBox(height: AppSpacing.md),
+                const SizedBox(height: 16),
                 Text(
-                  'TERHUBUNG KE KATEGORI BUDGET',
-                  style:
-                      AppTypography.labelSm(color: AppColors.onSurfaceVariant),
+                  'Terhubung ke Kategori Anggaran',
+                  style: AppTypography.labelMd(),
                 ),
-                const SizedBox(height: AppSpacing.xs),
+                const SizedBox(height: 6),
                 DropdownButtonFormField<int>(
                   initialValue: _selectedCategoryId,
                   isExpanded: true,
@@ -193,13 +235,12 @@ class _ShoppingListFormDialogState extends State<ShoppingListFormDialog> {
                   onChanged: (value) =>
                       setState(() => _selectedCategoryId = value),
                 ),
-                const SizedBox(height: AppSpacing.md),
+                const SizedBox(height: 16),
                 Text(
-                  'SUMBER DANA DEFAULT (OPSIONAL)',
-                  style:
-                      AppTypography.labelSm(color: AppColors.onSurfaceVariant),
+                  'Sumber Dana Default (Opsional)',
+                  style: AppTypography.labelMd(),
                 ),
-                const SizedBox(height: AppSpacing.xs),
+                const SizedBox(height: 6),
                 DropdownButtonFormField<int?>(
                   initialValue: _selectedAccountId,
                   isExpanded: true,
@@ -223,21 +264,49 @@ class _ShoppingListFormDialogState extends State<ShoppingListFormDialog> {
                   onChanged: (value) =>
                       setState(() => _selectedAccountId = value),
                 ),
-                const SizedBox(height: AppSpacing.lg),
+                if (widget.budgets.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  Text(
+                    'Hubungkan ke Anggaran (Opsional)',
+                    style: AppTypography.labelMd(),
+                  ),
+                  const SizedBox(height: 6),
+                  DropdownButtonFormField<int?>(
+                    initialValue: _selectedBudgetId,
+                    isExpanded: true,
+                    decoration: const InputDecoration(),
+                    items: [
+                      const DropdownMenuItem<int?>(
+                        value: null,
+                        child: Text('Tidak dihubungkan ke anggaran'),
+                      ),
+                      ...widget.budgets.map(
+                        (b) => DropdownMenuItem<int?>(
+                          value: b.id,
+                          child: Text(
+                            b.displayName(widget.categoriesById),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                    ],
+                    onChanged: (value) =>
+                        setState(() => _selectedBudgetId = value),
+                  ),
+                ],
+                const SizedBox(height: 24),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    BrutalistButton(
-                      label: 'BATAL',
-                      variant: BrutalistButtonVariant.secondary,
-                      compact: true,
+                    OutlinedButton(
                       onPressed: () => Navigator.of(context).pop(),
+                      child: const Text('Batal'),
                     ),
-                    const SizedBox(width: AppSpacing.sm),
-                    BrutalistButton(
-                      label: isEdit ? 'SIMPAN' : 'BUAT DAFTAR',
-                      compact: true,
+                    const SizedBox(width: 10),
+                    FilledButton(
                       onPressed: _submit,
+                      child: Text(isEdit ? 'Simpan' : 'Buat Daftar'),
                     ),
                   ],
                 ),

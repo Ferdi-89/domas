@@ -1,13 +1,9 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_spacing.dart';
-import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/brutalist_button.dart';
-import '../../../../core/widgets/brutalist_input.dart';
-import '../../../../core/widgets/mascot_widget.dart';
 import '../application/auth_providers.dart';
 import '../domain/auth_validators.dart';
 import 'widgets/auth_receipt_frame.dart';
@@ -59,20 +55,20 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     final authState = ref.watch(authControllerProvider);
 
     return AuthReceiptFrame(
-      headerTag: 'AUTH // REGISTRASI MAHASISWA',
-      title: 'Buat Akun Baru',
-      subtitle:
-          'Mulai pencatatan keuangan terstruktur dengan sinkronisasi Supabase.',
-      mascot: InisiatorMascot.peeking,
+      title: 'Buat Akun DOMAS',
+      subtitle: 'Mulai catat keuangan kuliahmu dengan rapi dan bebas ribet.',
       errorMessage: authState.errorMessage,
       infoMessage: authState.infoMessage,
-      footer: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      footer: Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 4,
         children: [
-          Flexible(
-            child: Text(
-              'Sudah punya akun?',
-              style: AppTypography.bodySm(color: AppColors.onSurfaceVariant),
+          Text(
+            'Sudah punya akun?',
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 14,
+              color: AppColors.onSurfaceVariant,
             ),
           ),
           TextButton(
@@ -84,12 +80,15 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                   },
             style: TextButton.styleFrom(
               foregroundColor: AppColors.primary,
-              shape: AppBorders.zeroShape,
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
             child: Text(
-              'KEMBALI KE MASUK ->',
-              style: AppTypography.labelLg().copyWith(
-                decoration: TextDecoration.underline,
+              'Masuk',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -100,32 +99,35 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            BrutalistInput(
+            AuthTextField(
               controller: _nameController,
               label: 'Nama Lengkap',
-              hintText: 'Raka Pratama',
+              hintText: 'Contoh: Raka Mahendra',
+              textInputAction: TextInputAction.next,
               validator: AuthValidators.validateName,
               enabled: !authState.isSubmitting,
             ),
-            const SizedBox(height: AppSpacing.md),
-            BrutalistInput(
+            const SizedBox(height: 14),
+            AuthTextField(
               controller: _emailController,
               label: 'Email',
-              hintText: 'raka@kampus.id',
+              hintText: 'nama@kampus.ac.id',
               keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.next,
               validator: AuthValidators.validateEmail,
               enabled: !authState.isSubmitting,
             ),
-            const SizedBox(height: AppSpacing.md),
-            BrutalistInput(
+            const SizedBox(height: 14),
+            AuthTextField(
               controller: _passwordController,
               label: 'Kata Sandi',
-              hintText: 'Minimal 6 karakter',
+              hintText: 'Masukkan kata sandi',
               obscureText: _obscurePassword,
+              textInputAction: TextInputAction.next,
               validator: (value) =>
                   AuthValidators.validatePassword(value, isSignUp: true),
               enabled: !authState.isSubmitting,
-              suffixWidget: IconButton(
+              suffixIcon: IconButton(
                 onPressed: () {
                   setState(() => _obscurePassword = !_obscurePassword);
                 },
@@ -141,18 +143,20 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                 ),
               ),
             ),
-            const SizedBox(height: AppSpacing.md),
-            BrutalistInput(
+            const SizedBox(height: 14),
+            AuthTextField(
               controller: _confirmController,
               label: 'Konfirmasi Kata Sandi',
               hintText: 'Ulangi kata sandi',
               obscureText: _obscureConfirm,
+              textInputAction: TextInputAction.done,
               validator: (value) => AuthValidators.validateConfirmPassword(
                 value,
                 _passwordController.text,
               ),
               enabled: !authState.isSubmitting,
-              suffixWidget: IconButton(
+              onFieldSubmitted: (_) => _submit(),
+              suffixIcon: IconButton(
                 onPressed: () {
                   setState(() => _obscureConfirm = !_obscureConfirm);
                 },
@@ -168,10 +172,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                 ),
               ),
             ),
-            const SizedBox(height: AppSpacing.lg),
-            BrutalistButton(
-              label: 'BUAT AKUN INISIATOR',
-              expand: true,
+            const SizedBox(height: 20),
+            AuthPrimaryButton(
+              label: 'Daftar Akun',
               isLoading: authState.isSubmitting,
               onPressed: _submit,
             ),

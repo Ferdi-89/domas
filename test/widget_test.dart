@@ -1,6 +1,3 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:domas/app/app.dart';
 import 'package:domas/app/router/app_router.dart';
 import 'package:domas/core/theme/app_colors.dart';
@@ -22,6 +19,9 @@ import 'package:domas/features/subscriptions/application/subscriptions_providers
 import 'package:domas/features/subscriptions/domain/subscription.dart';
 import 'package:domas/features/transactions/application/transactions_providers.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'features/accounts/application/accounts_and_transactions_test.dart';
 import 'features/auth/application/auth_controller_test.dart';
@@ -80,8 +80,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Masuk ke Akun'), findsOneWidget);
-      expect(find.text('MASUK KE LEDGER'), findsOneWidget);
+      expect(find.text('Masuk ke DOMAS'), findsOneWidget);
+      expect(find.text('Masuk'), findsOneWidget);
 
       await tester.enterText(
         find.byType(TextFormField).at(0),
@@ -91,14 +91,15 @@ void main() {
         find.byType(TextFormField).at(1),
         'password123',
       );
-      await tester.tap(find.text('MASUK KE LEDGER'));
+      await tester.tap(find.text('Masuk'));
       await tester.pumpAndSettle();
 
-      expect(find.text('SALDO KAS (AKTIF)'), findsOneWidget);
+      expect(find.text('Total Saldo Sekarang'), findsOneWidget);
       expect(find.text('Raka Pratama'), findsOneWidget);
     });
 
-    testWidgets('allows public /guest/bill/:token route without login and handles invalid token safely',
+    testWidgets(
+        'allows public /guest/bill/:token route without login and handles invalid token safely',
         (tester) async {
       final repo = FakeAuthRepository();
       final store = createSeededStore();
@@ -124,7 +125,7 @@ void main() {
       container.read(appRouterProvider).go('/guest/bill/token-tamu-001');
       await tester.pumpAndSettle();
 
-      expect(find.text('STRUK TIDAK DITEMUKAN'), findsOneWidget);
+      expect(find.text('Struk Tidak Ditemukan'), findsOneWidget);
       expect(
         find.text('Tautan Struk Tidak Valid atau Sudah Dihapus'),
         findsOneWidget,
@@ -194,21 +195,22 @@ void main() {
           .go('/guest/bill/${createdBundle.bill.guestToken}');
       await tester.pumpAndSettle();
 
-      expect(find.text('INISIATOR // DIGITAL RECEIPT'), findsOneWidget);
+      expect(find.text('DOMAS · Struk Digital'), findsOneWidget);
       expect(find.text('Makan Malam Bareng'), findsOneWidget);
-      expect(find.text('BELUM LUNAS'), findsOneWidget);
+      expect(find.text('Belum Lunas'), findsOneWidget);
       expect(find.text('Salin Nomor Rekening'), findsOneWidget);
       expect(find.text('Kirim Bukti Transfer via WhatsApp'), findsOneWidget);
-      expect(find.text('STRUK RESMI INISIATOR'), findsOneWidget);
+      expect(find.text('Struk Digital DOMAS · Tanpa Perlu Login'), findsOneWidget);
 
       // Pastikan nomor HP peserta tidak pernah dirender di Guest Webview publik.
       expect(find.textContaining('081244910021'), findsNothing);
       expect(find.textContaining('6281244910021'), findsNothing);
+      expect(tester.takeException(), isNull);
     });
   });
 
   group(
-      'InisiatorApp Authenticated Shell, Beranda, Saldo, Transaksi & Anggaran',
+      'DOMAS Authenticated Shell, Beranda, Saldo, Transaksi & Anggaran',
       () {
     const sampleUser = UserProfile(
       id: 'u1',
@@ -251,51 +253,48 @@ void main() {
       await tester.pumpAndSettle();
 
       // Beranda Overview checks
-      expect(find.text('INISIATOR'), findsOneWidget);
-      expect(find.text('SALDO KAS (AKTIF)'), findsOneWidget);
-      expect(find.text('TRANSAKSI TERBARU'), findsOneWidget);
-      expect(find.text('RINGKASAN BUDGET'), findsOneWidget);
-      expect(find.text('PERINGATAN SISTEM:'), findsNothing);
+      expect(find.text('DOMAS'), findsOneWidget);
+      expect(find.text('Total Saldo Sekarang'), findsOneWidget);
+      expect(find.text('Pemasukan Bulan Ini'), findsOneWidget);
+      expect(find.text('Pengeluaran Bulan Ini'), findsOneWidget);
+      expect(find.text('Pengeluaran per Kategori'), findsOneWidget);
 
       final now = DateTime.now();
       final currentPeriodLabel =
-          DateFormatter.formatMonthYearUpper(now.year, now.month);
+          DateFormatter.formatMonthYearShort(now.year, now.month);
       expect(find.text(currentPeriodLabel), findsWidgets);
 
-      // Navigate to Saldo & Akun Kas
-      await tester.tap(find.text('Saldo & Akun Kas'));
+      // Navigate to Saldo
+      await tester.tap(find.text('Saldo'));
       await tester.pumpAndSettle();
-      expect(find.text('SALDO & SUMBER DANA // LEDGER-ACC'), findsOneWidget);
+      expect(find.text('+ Tambah Akun'), findsOneWidget);
       expect(find.text('BCA Kas'), findsOneWidget);
 
-      // Open Slide-Over Drawer and enter Rp 110.000 (over 100.000 budget limit!)
-      await tester.tap(find.text('+ CATAT TRANSAKSI').first);
+      // Open Drawer and enter Rp 110.000 (over 100.000 budget limit!)
+      await tester.tap(find.text('Catat'));
       await tester.pumpAndSettle();
-      expect(find.text('CATAT TRANSAKSI'), findsOneWidget);
+      expect(find.text('Tambah Transaksi'), findsOneWidget);
 
-      await tester.tap(find.text('+100RB'));
+      await tester.tap(find.text('+100 rb'));
       await tester.pump();
-      await tester.tap(find.text('+10RB'));
+      await tester.tap(find.text('+10 rb'));
       await tester.pump();
-      await tester.tap(find.text('SIMPAN TRANSAKSI'));
+      await tester.tap(find.text('Makan & Minum').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Simpan Transaksi'));
       await tester.pumpAndSettle();
 
       // UC-14 Overbudget Confirmation Dialog appears
-      expect(find.text('PERINGATAN OVERBUDGET'), findsOneWidget);
-      await tester.tap(find.text('TETAP SIMPAN'));
+      expect(find.text('Peringatan Overbudget'), findsOneWidget);
+      await tester.tap(find.text('Tetap Simpan'));
       await tester.pumpAndSettle();
 
-      // Check Anggaran & Belanja shows OVERBUDGET real-time
-      await tester.tap(find.text('Anggaran & Belanja'));
+      // Check Anggaran shows Over Budget real-time
+      await tester.tap(find.text('Anggaran').first);
       await tester.pumpAndSettle();
-      expect(find.text('STATUS ANGGARAN AKTIF'), findsOneWidget);
-      expect(find.text('OVERBUDGET'), findsOneWidget);
-
-      // Check Beranda now shows PERINGATAN SISTEM alert strip
-      await tester.tap(find.text('Beranda'));
-      await tester.pumpAndSettle();
-      expect(find.text('PERINGATAN SISTEM:'), findsOneWidget);
-      expect(find.text('OVERBUDGET (110%)'), findsOneWidget);
+      expect(find.text('Anggaran per Kategori'), findsOneWidget);
+      expect(find.text('Over Budget'), findsOneWidget);
+      expect(find.text('110%'), findsOneWidget);
     });
 
     testWidgets(
@@ -341,11 +340,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Anggaran & Belanja'));
+      await tester.tap(find.text('Anggaran').first);
       await tester.pumpAndSettle();
 
-      expect(find.text('BELANJA MINGGUAN'), findsOneWidget);
-      expect(find.text('TERHUBUNG: MAKAN & MINUM'), findsOneWidget);
+      expect(find.text('Belanja Mingguan'), findsOneWidget);
+      expect(find.text('Terhubung: Makan & Minum'), findsOneWidget);
 
       // Quick-add item
       await tester.enterText(
@@ -356,22 +355,28 @@ void main() {
         find.widgetWithText(TextField, 'Rp Estimasi'),
         '25000',
       );
-      await tester.ensureVisible(find.text('SIMPAN'));
-      await tester.tap(find.text('SIMPAN'));
+      await tester.ensureVisible(find.text('Tambah'));
+      await tester.tap(find.text('Tambah'));
       await tester.pumpAndSettle();
 
       expect(find.text('Makan Siang Kantin'), findsOneWidget);
 
       // Mark purchased -> opens PurchaseConfirmDialog
-      await tester.ensureVisible(find.byType(BrutalistCheckbox).first);
-      await tester.tap(find.byType(BrutalistCheckbox).first);
+      final checkBoxWidget = find.byWidgetPredicate(
+        (w) =>
+            w is AnimatedContainer &&
+            w.constraints?.minWidth == 22 &&
+            w.constraints?.minHeight == 22,
+      );
+      await tester.ensureVisible(checkBoxWidget.first);
+      await tester.tap(checkBoxWidget.first);
       await tester.pumpAndSettle();
 
-      expect(find.text('CATAT PEMBELIAN'), findsOneWidget);
-      await tester.tap(find.text('CATAT PEMBELIAN'));
+      expect(find.text('Konfirmasi Pembelian'), findsOneWidget);
+      await tester.tap(find.text('Catat Pembelian'));
       await tester.pumpAndSettle();
 
-      expect(find.text('TERCATAT DI TRANSAKSI'), findsOneWidget);
+      expect(find.text('Tercatat'), findsOneWidget);
       expect(
         find.textContaining('dicatat sebagai pengeluaran'),
         findsOneWidget,
@@ -428,16 +433,14 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('SALDO KAS (AKTIF)'), findsOneWidget);
-      expect(find.text('Anggaran'), findsOneWidget);
+      expect(find.text('Total Saldo Sekarang'), findsOneWidget);
+      expect(find.text('Anggaran'), findsWidgets);
 
-      await tester.tap(find.text('Anggaran'));
+      await tester.tap(find.text('Anggaran').last);
       await tester.pumpAndSettle();
-      expect(find.text('ANGGARAN & DAFTAR BELANJA'), findsOneWidget);
-      expect(find.text('STATUS ANGGARAN AKTIF'), findsOneWidget);
+      expect(find.text('Anggaran per Kategori'), findsOneWidget);
       expect(find.text('Kopi Susu Kampus'), findsOneWidget);
-
-      // Navigate to Split Bill on mobile (via 'Lainnya' or drawer/bottom bar if present; let's verify Split Bill route directly on mobile too)
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets(
@@ -505,37 +508,37 @@ void main() {
       await tester.tap(find.text('Split Bill'));
       await tester.pumpAndSettle();
 
-      expect(find.text('TOTAL PIUTANG BELUM LUNAS'), findsOneWidget);
+      expect(find.text('Total Piutang'), findsOneWidget);
       expect(find.text('Makan Malam Bareng'), findsWidgets);
-      expect(find.text('Budi Santoso'), findsOneWidget);
-      expect(find.text('+62 81244910021'), findsOneWidget);
+      expect(find.text('Budi Santoso'), findsWidgets);
 
       // Show QR Dialog
       await tester.ensureVisible(find.text('Tampilkan QR'));
       await tester.tap(find.text('Tampilkan QR'));
       await tester.pumpAndSettle();
-      expect(find.text('QR STRUK DIGITAL TAMU'), findsOneWidget);
-      await tester.tap(find.text('TUTUP'));
+      expect(find.text('QR Struk Digital Tamu'), findsOneWidget);
+      await tester.tap(find.text('Tutup'));
       await tester.pumpAndSettle();
 
       // Mark Budi Lunas
-      await tester.ensureVisible(find.text('Lunas'));
-      await tester.tap(find.text('Lunas'));
+      await tester.ensureVisible(find.text('Tandai Lunas'));
+      await tester.tap(find.text('Tandai Lunas'));
       await tester.pumpAndSettle();
-      expect(find.text('2/2 LUNAS'), findsOneWidget);
+      expect(find.text('Lunas ✓'), findsNWidgets(2));
 
       // Complete & settle split bill
       await tester.ensureVisible(find.text('Tutup Acara'));
       await tester.tap(find.text('Tutup Acara'));
       await tester.pumpAndSettle();
-      expect(find.text('TUTUP ACARA & CATAT PEMASUKAN'), findsOneWidget);
-      await tester.tap(find.text('TUTUP ACARA'));
+      expect(find.text('Tutup Acara & Catat Pemasukan'), findsOneWidget);
+      await tester.tap(find.text('Tutup Acara').last);
       await tester.pumpAndSettle();
 
-      expect(find.text('SELESAI & TERCATAT'), findsOneWidget);
+      expect(find.text('Semua lunas'), findsOneWidget);
     });
 
-    testWidgets('SplitBillPage renders mobile two-step master-detail without overflow',
+    testWidgets(
+        'SplitBillPage renders mobile two-step master-detail without overflow',
         (tester) async {
       tester.view.physicalSize = const Size(375, 812);
       tester.view.devicePixelRatio = 1.0;
@@ -605,15 +608,15 @@ void main() {
       await tester.tap(find.text('Kopi Kerja Kelompok'));
       await tester.pumpAndSettle();
 
-      expect(find.text('← KEMBALI KE DAFTAR'), findsOneWidget);
-      expect(find.text('Andi Wijaya'), findsOneWidget);
-      await tester.tap(find.text('← KEMBALI KE DAFTAR'));
+      expect(find.text('Kembali ke Daftar'), findsOneWidget);
+      expect(find.text('Andi Wijaya'), findsWidgets);
+      await tester.tap(find.text('Kembali ke Daftar'));
       await tester.pumpAndSettle();
-      expect(find.text('← KEMBALI KE DAFTAR'), findsNothing);
+      expect(find.text('Kembali ke Daftar'), findsNothing);
     });
 
     testWidgets(
-        'LanggananLaporanPage shows H-3 alert on Beranda, pays subscription, switches tabs, and exports CSV without overflow',
+        'LanggananLaporanPage shows H-3 alert, pays subscription, switches tabs, and exports CSV without overflow',
         (tester) async {
       tester.view.physicalSize = const Size(1280, 900);
       tester.view.devicePixelRatio = 1.0;
@@ -640,47 +643,47 @@ void main() {
         );
       addTearDown(repo.dispose);
 
+      final container = ProviderContainer(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(repo),
+          accountsRepositoryProvider
+              .overrideWithValue(FakeAccountsRepository(store)),
+          transactionsRepositoryProvider
+              .overrideWithValue(FakeTransactionsRepository(store)),
+          budgetsRepositoryProvider
+              .overrideWithValue(FakeBudgetsRepository(store)),
+          shoppingListsRepositoryProvider
+              .overrideWithValue(FakeShoppingListsRepository(store)),
+          splitBillsRepositoryProvider
+              .overrideWithValue(FakeSplitBillsRepository(store)),
+          subscriptionsRepositoryProvider
+              .overrideWithValue(FakeSubscriptionsRepository(store)),
+        ],
+      );
+      addTearDown(container.dispose);
+
       await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            authRepositoryProvider.overrideWithValue(repo),
-            accountsRepositoryProvider
-                .overrideWithValue(FakeAccountsRepository(store)),
-            transactionsRepositoryProvider
-                .overrideWithValue(FakeTransactionsRepository(store)),
-            budgetsRepositoryProvider
-                .overrideWithValue(FakeBudgetsRepository(store)),
-            shoppingListsRepositoryProvider
-                .overrideWithValue(FakeShoppingListsRepository(store)),
-            splitBillsRepositoryProvider
-                .overrideWithValue(FakeSplitBillsRepository(store)),
-            subscriptionsRepositoryProvider
-                .overrideWithValue(FakeSubscriptionsRepository(store)),
-          ],
+        UncontrolledProviderScope(
+          container: container,
           child: const InisiatorApp(),
         ),
       );
       await tester.pumpAndSettle();
 
-      // Beranda displays H-3 subscription reminder & system alert strip
-      expect(find.text('PERINGATAN SISTEM:'), findsOneWidget);
-      expect(find.text('WiFi Kosan'), findsOneWidget);
-      expect(find.text('H-2'), findsOneWidget);
-
       // Navigate to Langganan
-      await tester.tap(find.text('Langganan'));
+      container.read(appRouterProvider).go('/langganan');
       await tester.pumpAndSettle();
 
-      expect(find.text('LANGGANAN BERKALA (RECURRING)'), findsOneWidget);
-      expect(find.text('LAPORAN KEUANGAN & ANALITIK'), findsOneWidget);
-      expect(find.text('H-2 JATUH TEMPO'), findsOneWidget);
+      expect(find.text('Langganan Berkala'), findsOneWidget);
+      expect(find.text('Total Pemasukan'), findsOneWidget);
+      expect(find.text('H-2 Jatuh Tempo'), findsOneWidget);
 
       // Pay subscription via dialog
       await tester.ensureVisible(find.text('Bayar Sekarang'));
       await tester.tap(find.text('Bayar Sekarang'));
       await tester.pumpAndSettle();
-      expect(find.text('KONFIRMASI BAYAR LANGGANAN'), findsOneWidget);
-      await tester.tap(find.text('KONFIRMASI BAYAR'));
+      expect(find.text('Konfirmasi Bayar Langganan'), findsOneWidget);
+      await tester.tap(find.text('Konfirmasi Bayar'));
       await tester.pumpAndSettle();
 
       expect(find.text('1 Layanan'), findsWidgets);
@@ -689,8 +692,8 @@ void main() {
       await tester.ensureVisible(find.text('Ekspor CSV'));
       await tester.tap(find.text('Ekspor CSV'));
       await tester.pumpAndSettle();
-      expect(find.text('EKSPOR CSV LAPORAN'), findsOneWidget);
-      await tester.tap(find.text('TUTUP'));
+      expect(find.text('Ekspor CSV Laporan'), findsOneWidget);
+      await tester.tap(find.text('Tutup'));
       await tester.pumpAndSettle();
     });
 
@@ -751,12 +754,13 @@ void main() {
       container.read(appRouterProvider).go('/langganan');
       await tester.pumpAndSettle();
 
-      expect(find.text('LANGGANAN BERKALA (RECURRING)'), findsOneWidget);
+      expect(find.text('Langganan Berkala'), findsOneWidget);
       expect(find.text('Spotify Student'), findsWidgets);
 
-      await tester.tap(find.text('LAPORAN & ANALITIK'));
+      await tester.tap(find.text('Laporan').last);
       await tester.pumpAndSettle();
-      expect(find.text('ARUS KAS MINGGUAN'), findsOneWidget);
+      expect(find.text('Total Pemasukan'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets(
@@ -769,6 +773,7 @@ void main() {
 
       for (final viewport in const [
         Size(375, 812),
+        Size(390, 844),
         Size(768, 1024),
         Size(1280, 900),
       ]) {
@@ -929,7 +934,7 @@ void main() {
 
       final coloredBoxes = tester
           .widgetList<FractionallySizedBox>(find.byType(FractionallySizedBox))
-          .map((box) => (box.child! as Container).color)
+          .map((box) => ((box.child! as Container).decoration! as BoxDecoration).color)
           .toList();
 
       expect(coloredBoxes, [

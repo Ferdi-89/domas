@@ -62,13 +62,14 @@ void main() {
       await container.read(budgetsControllerProvider.notifier).refresh();
       await container.read(shoppingListsControllerProvider.notifier).refresh();
 
-      // Create shopping list linked to category 1 & account 2 (GoPay Rp 250.000)
+      // Create shopping list linked to category 1, account 2 (GoPay Rp 250.000), & budget 1
       final createdListOk = await container
           .read(shoppingListsControllerProvider.notifier)
           .saveList(
             title: 'Belanja Mingguan',
             categoryId: 1,
             accountId: 2,
+            budgetId: 1,
           );
       expect(createdListOk, isTrue);
 
@@ -150,6 +151,46 @@ void main() {
         container.read(transactionsControllerProvider).transactions.length,
         1,
       );
+      expect(
+        container
+            .read(accountsControllerProvider)
+            .accounts
+            .firstWhere((a) => a.id == 2)
+            .balance,
+        202000,
+      );
+
+      // Add a 2nd item on the same budget-linked list, and explicitly override to "Tanpa anggaran" & "Tanpa akun"
+      expect(
+        await container.read(shoppingListsControllerProvider.notifier).addItem(
+              shoppingListId: listId,
+              name: 'Pulpen Gel',
+              estimatedPrice: 10000,
+            ),
+        isTrue,
+      );
+      final item2 = container
+          .read(shoppingListsControllerProvider)
+          .activeItems
+          .firstWhere((i) => i.name == 'Pulpen Gel');
+
+      final overrideRes = await container
+          .read(shoppingListsControllerProvider.notifier)
+          .markPurchased(
+            item: item2,
+            actualPrice: 12000,
+            accountId: null,
+            budgetId: null,
+            overrideAccount: true,
+            overrideBudget: true,
+            categoryName: 'Makan & Minum',
+          );
+      expect(overrideRes, isNotNull);
+      expect(overrideRes!.transaction?.budgetId, isNull);
+      expect(overrideRes.transaction?.accountId, isNull);
+
+      // Budget spent remains 48.000 & GoPay balance remains 202.000
+      expect(container.read(budgetsPeriodSummaryProvider).totalSpent, 48000);
       expect(
         container
             .read(accountsControllerProvider)

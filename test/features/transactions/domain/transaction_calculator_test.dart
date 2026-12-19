@@ -86,6 +86,20 @@ void main() {
         ).map((t) => t.id),
         [2],
       );
+
+      final txsWithBudget = [
+        txs[0].copyWith(budgetId: 7),
+        txs[1],
+      ];
+      expect(
+        TransactionCalculator.filter(
+          transactions: txsWithBudget,
+          budgetId: 7,
+          categoriesById: categories,
+          accountsById: accounts,
+        ).map((t) => t.id),
+        [1],
+      );
     });
 
     test('validates amount > 0, category type match, and account balance', () {

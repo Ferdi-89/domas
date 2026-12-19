@@ -1,6 +1,6 @@
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -9,10 +9,6 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/formatters.dart';
-import '../../../core/widgets/brutalist_badge.dart';
-import '../../../core/widgets/brutalist_button.dart';
-import '../../../core/widgets/brutalist_card.dart';
-import '../../../core/widgets/mascot_widget.dart';
 import '../../accounts/application/accounts_providers.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../transactions/application/transactions_providers.dart';
@@ -22,7 +18,7 @@ import '../domain/bill_calculation_service.dart';
 import '../domain/split_bill.dart';
 import 'split_bill_form_dialog.dart';
 
-/// Halaman Split Bill, Kalkulasi Itemized, Piutang & WhatsApp (`04_split_bill_piutang`, `UC-21` - `UC-27`).
+/// Halaman Split Bill DOMAS mengikuti Google Stitch (`split_bill.html`).
 class SplitBillPage extends ConsumerStatefulWidget {
   const SplitBillPage({super.key});
 
@@ -36,11 +32,13 @@ class _SplitBillPageState extends ConsumerState<SplitBillPage> {
 
   Future<void> _copyGuestLink(SplitBill bill) async {
     final url = AppConfig.guestBillUrl(bill.guestToken);
-    await Clipboard.setData(ClipboardData(text: url));
+    try {
+      await Clipboard.setData(ClipboardData(text: url));
+    } catch (_) {}
     if (!mounted) return;
     setState(() => _copiedBillId = bill.id);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Tautan disalin: $url')),
+      SnackBar(content: Text('Tautan tamu untuk "${bill.title}" disalin.')),
     );
     Future<void>.delayed(const Duration(seconds: 2), () {
       if (mounted && _copiedBillId == bill.id) {
@@ -54,79 +52,83 @@ class _SplitBillPageState extends ConsumerState<SplitBillPage> {
     await showDialog<void>(
       context: context,
       builder: (ctx) => Dialog(
+        backgroundColor: AppColors.surfaceLowest,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppBorders.cardRadius,
+          side: const BorderSide(color: AppColors.border),
+        ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 380),
           child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
+            padding: const EdgeInsets.all(24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'QR STRUK DIGITAL TAMU',
+                  'QR Struk Digital Tamu',
                   style: AppTypography.headlineSm(),
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: AppSpacing.xs),
+                const SizedBox(height: 4),
                 Text(
                   bill.title,
-                  style: AppTypography.bodySm(color: AppColors.onSurfaceVariant),
+                  style: AppTypography.bodySm(),
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: AppSpacing.md),
+                const SizedBox(height: 16),
                 Center(
                   child: Container(
-                    padding: const EdgeInsets.all(AppSpacing.md),
+                    padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: AppColors.surfaceLowest,
-                      border: Border.all(color: AppColors.primary, width: 1),
+                      borderRadius: AppBorders.cardRadius,
+                      border: Border.all(color: AppColors.border),
                     ),
                     child: QrImageView(
                       data: url,
-                      size: 200,
+                      size: 196,
                       backgroundColor: AppColors.surfaceLowest,
                       eyeStyle: const QrEyeStyle(
                         eyeShape: QrEyeShape.square,
-                        color: AppColors.primary,
+                        color: AppColors.onSurface,
                       ),
                       dataModuleStyle: const QrDataModuleStyle(
                         dataModuleShape: QrDataModuleShape.square,
-                        color: AppColors.primary,
+                        color: AppColors.onSurface,
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(height: AppSpacing.md),
+                const SizedBox(height: 16),
                 Container(
-                  padding: const EdgeInsets.all(AppSpacing.sm),
+                  padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
                     color: AppColors.surface,
-                    border: Border.all(color: AppColors.border, width: 1),
+                    borderRadius: AppBorders.controlRadius,
+                    border: Border.all(color: AppColors.border),
                   ),
                   child: SelectableText(
                     url,
-                    style: AppTypography.labelSm(color: AppColors.onSurface),
+                    style: AppTypography.monoMd().copyWith(fontSize: 11),
                     textAlign: TextAlign.center,
                   ),
                 ),
-                const SizedBox(height: AppSpacing.md),
+                const SizedBox(height: 20),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    BrutalistButton(
-                      label: 'SALIN LINK',
-                      variant: BrutalistButtonVariant.secondary,
-                      compact: true,
+                    OutlinedButton(
                       onPressed: () {
                         _copyGuestLink(bill);
                         Navigator.of(ctx).pop();
                       },
+                      child: const Text('Salin Link'),
                     ),
-                    const SizedBox(width: AppSpacing.sm),
-                    BrutalistButton(
-                      label: 'TUTUP',
-                      compact: true,
+                    const SizedBox(width: 10),
+                    FilledButton(
                       onPressed: () => Navigator.of(ctx).pop(),
+                      child: const Text('Tutup'),
                     ),
                   ],
                 ),
@@ -160,12 +162,14 @@ class _SplitBillPageState extends ConsumerState<SplitBillPage> {
     );
 
     if (uri == null) {
-      await Clipboard.setData(ClipboardData(text: message));
+      try {
+        await Clipboard.setData(ClipboardData(text: message));
+      } catch (_) {}
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Nomor WA ${member.name} belum valid. Draf pesan tagihan disalin ke clipboard.',
+            'Draf pesan WhatsApp untuk ${member.name} disalin ke clipboard.',
           ),
         ),
       );
@@ -177,15 +181,89 @@ class _SplitBillPageState extends ConsumerState<SplitBillPage> {
       mode: LaunchMode.externalApplication,
     );
     if (!launched && mounted) {
-      await Clipboard.setData(ClipboardData(text: message));
+      try {
+        await Clipboard.setData(ClipboardData(text: message));
+      } catch (_) {}
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Tidak dapat membuka WhatsApp otomatis. Tautan/pesan disalin: $uri',
+            'Tidak dapat membuka WhatsApp otomatis. Pesan untuk ${member.name} disalin.',
           ),
         ),
       );
+    }
+  }
+
+  Future<void> _handleCardWhatsAppAction(SplitBillBundle bundle) async {
+    final unpaidMembers =
+        bundle.members.where((m) => !m.isPaid).toList(growable: false);
+    if (unpaidMembers.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Semua peserta sudah melunasi tagihan.')),
+      );
+      return;
+    }
+    if (unpaidMembers.length == 1) {
+      await _sendWhatsAppReminder(bundle.bill, unpaidMembers.first);
+      return;
+    }
+
+    final chosen = await showDialog<SplitBillMember>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Tagih via WhatsApp', style: AppTypography.headlineSm()),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Pilih peserta yang ingin dikirim pengingat tagihan:',
+              style: AppTypography.bodySm(),
+            ),
+            const SizedBox(height: 12),
+            ...unpaidMembers.map(
+              (m) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: OutlinedButton(
+                  onPressed: () => Navigator.of(ctx).pop(m),
+                  style: OutlinedButton.styleFrom(
+                    alignment: Alignment.centerLeft,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          m.name,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        CurrencyFormatter.formatIdr(m.amountOwed),
+                        style: AppTypography.labelMd(
+                          color: AppColors.onTintRed,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Batal'),
+          ),
+        ],
+      ),
+    );
+
+    if (chosen != null) {
+      await _sendWhatsAppReminder(bundle.bill, chosen);
     }
   }
 
@@ -201,12 +279,14 @@ class _SplitBillPageState extends ConsumerState<SplitBillPage> {
       'Daftar Peserta:',
       ...bundle.members.map(
         (m) =>
-            '- ${m.name}: ${CurrencyFormatter.formatIdr(m.amountOwed)} [${m.isPaid ? 'LUNAS' : 'BELUM LUNAS'}]',
+            '- ${m.name}: ${CurrencyFormatter.formatIdr(m.amountOwed)} [${m.isPaid ? 'Lunas' : 'Belum Lunas'}]',
       ),
       '',
-      'Struk Digital: $guestUrl',
+      'Link Tamu: $guestUrl',
     ];
-    await Clipboard.setData(ClipboardData(text: lines.join('\n')));
+    try {
+      await Clipboard.setData(ClipboardData(text: lines.join('\n')));
+    } catch (_) {}
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Ringkasan struk disalin ke clipboard.')),
@@ -237,51 +317,52 @@ class _SplitBillPageState extends ConsumerState<SplitBillPage> {
         return StatefulBuilder(
           builder: (ctx, setDialogState) {
             return Dialog(
+              backgroundColor: AppColors.surfaceLowest,
+              shape: RoundedRectangleBorder(
+                borderRadius: AppBorders.cardRadius,
+                side: const BorderSide(color: AppColors.border),
+              ),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 460),
                 child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  padding: const EdgeInsets.all(24),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        'TUTUP ACARA & CATAT PEMASUKAN',
+                        'Tutup Acara & Catat Pemasukan',
                         style: AppTypography.headlineSm(),
                       ),
-                      const SizedBox(height: AppSpacing.xs),
+                      const SizedBox(height: 6),
                       Text(
-                        'Acara "${bundle.bill.title}" akan ditandai SELESAI dan seluruh pelunasan peserta akan dicatat ke Buku Kas (source: split_bill).',
+                        'Acara "${bundle.bill.title}" akan ditandai selesai dan seluruh pelunasan peserta dicatat ke Buku Kas.',
                         style: AppTypography.bodySm(),
                       ),
                       if (bundle.unpaidMemberCount > 0) ...[
-                        const SizedBox(height: AppSpacing.sm),
+                        const SizedBox(height: 12),
                         Container(
-                          padding: const EdgeInsets.all(AppSpacing.sm),
+                          padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: AppColors.warningAmberTint,
-                            border: Border.all(
-                              color: AppColors.warningAmber,
-                              width: 1,
-                            ),
+                            color: AppColors.tintYellow,
+                            borderRadius: AppBorders.controlRadius,
+                            border: Border.all(color: AppColors.googleYellow),
                           ),
                           child: Text(
-                            'Catatan: Masih ada ${bundle.unpaidMemberCount} peserta berstatus Belum Lunas (${CurrencyFormatter.formatIdr(bundle.unpaidReceivableAmount)}). Menutup acara akan menandai seluruh tagihan selesai.',
+                            'Catatan: Masih ada ${bundle.unpaidMemberCount} peserta belum lunas (${CurrencyFormatter.formatIdr(bundle.unpaidReceivableAmount)}). Menutup acara akan menandai seluruh tagihan selesai.',
                             style: AppTypography.bodySm(
-                              color: AppColors.warningAmber,
+                              color: AppColors.onTintYellow,
                             ),
                           ),
                         ),
                       ],
-                      const SizedBox(height: AppSpacing.md),
+                      const SizedBox(height: 16),
                       if (incomeCategories.isNotEmpty) ...[
                         Text(
-                          'KATEGORI PEMASUKAN',
-                          style: AppTypography.labelSm(
-                            color: AppColors.onSurfaceVariant,
-                          ),
+                          'Kategori Pemasukan',
+                          style: AppTypography.labelMd(),
                         ),
-                        const SizedBox(height: AppSpacing.xs),
+                        const SizedBox(height: 6),
                         DropdownButtonFormField<int?>(
                           initialValue: selectedCategoryId,
                           isExpanded: true,
@@ -289,35 +370,41 @@ class _SplitBillPageState extends ConsumerState<SplitBillPage> {
                               .map(
                                 (c) => DropdownMenuItem<int?>(
                                   value: c.id,
-                                  child: Text(c.name),
+                                  child: Text(
+                                    c.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
                               )
                               .toList(growable: false),
                           onChanged: (val) =>
                               setDialogState(() => selectedCategoryId = val),
                         ),
-                        const SizedBox(height: AppSpacing.md),
+                        const SizedBox(height: 16),
                       ],
                       if (accounts.isNotEmpty) ...[
                         Text(
-                          'AKUN KAS PENERIMA DANA',
-                          style: AppTypography.labelSm(
-                            color: AppColors.onSurfaceVariant,
-                          ),
+                          'Akun Kas Penerima Dana',
+                          style: AppTypography.labelMd(),
                         ),
-                        const SizedBox(height: AppSpacing.xs),
+                        const SizedBox(height: 6),
                         DropdownButtonFormField<int?>(
                           initialValue: selectedAccountId,
                           isExpanded: true,
                           items: [
                             const DropdownMenuItem<int?>(
                               value: null,
-                              child: Text('Tanpa Akun Kas Spesifik'),
+                              child: Text('Tanpa akun kas spesifik'),
                             ),
                             ...accounts.map(
                               (a) => DropdownMenuItem<int?>(
                                 value: a.id,
-                                child: Text(a.name),
+                                child: Text(
+                                  a.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
                             ),
                           ],
@@ -325,21 +412,18 @@ class _SplitBillPageState extends ConsumerState<SplitBillPage> {
                               setDialogState(() => selectedAccountId = val),
                         ),
                       ],
-                      const SizedBox(height: AppSpacing.lg),
+                      const SizedBox(height: 24),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
-                          BrutalistButton(
-                            label: 'BATAL',
-                            variant: BrutalistButtonVariant.secondary,
-                            compact: true,
+                          OutlinedButton(
                             onPressed: () => Navigator.of(ctx).pop(false),
+                            child: const Text('Batal'),
                           ),
-                          const SizedBox(width: AppSpacing.sm),
-                          BrutalistButton(
-                            label: 'TUTUP ACARA',
-                            compact: true,
+                          const SizedBox(width: 10),
+                          FilledButton(
                             onPressed: () => Navigator.of(ctx).pop(true),
+                            child: const Text('Tutup Acara'),
                           ),
                         ],
                       ),
@@ -365,47 +449,26 @@ class _SplitBillPageState extends ConsumerState<SplitBillPage> {
   Future<void> _confirmDeleteBill(SplitBillBundle bundle) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => Dialog(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'HAPUS SPLIT BILL?',
-                  style: AppTypography.headlineSm(),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  'Acara "${bundle.bill.title}" beserta rincian peserta dan item akan dihapus permanen.',
-                  style: AppTypography.bodySm(),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    BrutalistButton(
-                      label: 'BATAL',
-                      variant: BrutalistButtonVariant.secondary,
-                      compact: true,
-                      onPressed: () => Navigator.of(ctx).pop(false),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    BrutalistButton(
-                      label: 'HAPUS',
-                      variant: BrutalistButtonVariant.danger,
-                      compact: true,
-                      onPressed: () => Navigator.of(ctx).pop(true),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
+      builder: (ctx) => AlertDialog(
+        title: Text('Hapus Split Bill?', style: AppTypography.headlineSm()),
+        content: Text(
+          'Acara "${bundle.bill.title}" beserta rincian peserta dan item akan dihapus permanen.',
+          style: AppTypography.bodyMd(color: AppColors.onSurfaceVariant),
         ),
+        actions: [
+          OutlinedButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.dangerRed,
+              foregroundColor: AppColors.onPrimary,
+            ),
+            child: const Text('Hapus'),
+          ),
+        ],
       ),
     );
 
@@ -423,612 +486,710 @@ class _SplitBillPageState extends ConsumerState<SplitBillPage> {
   Widget build(BuildContext context) {
     final state = ref.watch(splitBillsControllerProvider);
     final userName =
-        ref.watch(authControllerProvider).user?.name ?? 'Pembayar Utama';
+        ref.watch(authControllerProvider).user?.name ?? 'Kamu';
     final width = MediaQuery.sizeOf(context).width;
-    final isDesktop = width >= 1024;
+    final isDesktop = width >= AppSpacing.desktopBreakpoint;
+    final isTabletOrDesktop = width >= AppSpacing.tabletBreakpoint;
     final selectedBundle = state.selectedBundle;
 
     return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (state.errorMessage != null)
-            _FeedbackBanner(
-              message: state.errorMessage!,
-              color: AppColors.dangerRed,
-              bgColor: AppColors.dangerRedTint,
-              onClose: () =>
-                  ref.read(splitBillsControllerProvider.notifier).clearFeedback(),
-            ),
-          if (state.infoMessage != null)
-            _FeedbackBanner(
-              message: state.infoMessage!,
-              color: AppColors.safeGreen,
-              bgColor: AppColors.safeGreenTint,
-              onClose: () =>
-                  ref.read(splitBillsControllerProvider.notifier).clearFeedback(),
-            ),
-          _buildTopMetricsStrip(state, width),
-          if (state.isLoading && state.bills.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(AppSpacing.xl),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (isDesktop)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: 356,
-                  child: Container(
-                    decoration: const BoxDecoration(
-                      color: AppColors.surface,
-                      border: Border(
-                        right: BorderSide(color: AppColors.border, width: 1),
-                      ),
-                    ),
-                    child: _buildMasterPane(state, isDesktop: true),
-                  ),
+      padding: EdgeInsets.fromLTRB(
+        isTabletOrDesktop ? 24 : 16,
+        isTabletOrDesktop ? 24 : 16,
+        isTabletOrDesktop ? 24 : 16,
+        isDesktop ? 88 : 104,
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1152),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (state.errorMessage != null) ...[
+                _FeedbackBanner(
+                  message: state.errorMessage!,
+                  isError: true,
+                  onClose: () => ref
+                      .read(splitBillsControllerProvider.notifier)
+                      .clearFeedback(),
                 ),
-                Expanded(
-                  child: Container(
-                    decoration: const BoxDecoration(
-                      color: AppColors.surfaceLowest,
-                      border: Border(
-                        left: BorderSide(color: AppColors.border, width: 1),
-                      ),
-                    ),
-                    child: selectedBundle == null
-                        ? _buildEmptyDetailState()
-                        : _buildDetailPane(
-                            bundle: selectedBundle,
-                            state: state,
-                            ownerName: userName,
-                          ),
-                  ),
+                const SizedBox(height: 16),
+              ] else if (state.infoMessage != null) ...[
+                _FeedbackBanner(
+                  message: state.infoMessage!,
+                  isError: false,
+                  onClose: () => ref
+                      .read(splitBillsControllerProvider.notifier)
+                      .clearFeedback(),
                 ),
+                const SizedBox(height: 16),
               ],
-            )
-          else if (_mobileShowDetail && selectedBundle != null)
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                    vertical: AppSpacing.sm,
-                  ),
-                  decoration: const BoxDecoration(
-                    color: AppColors.surface,
-                    border: Border(
-                      bottom: BorderSide(color: AppColors.border, width: 1),
+
+              // 1. Top Summary: Two compact stat pills side-by-side
+              _buildStatPillsRow(state, width),
+              const SizedBox(height: 20),
+
+              // 2. Action & Filter Row
+              _buildFilterAndActionRow(state, isDesktop),
+              const SizedBox(height: 20),
+
+              // 3. Master-Detail Content
+              if (state.isLoading && state.bills.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 48),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (isDesktop)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      flex: 7,
+                      child: _buildBillList(state, isDesktop: true),
                     ),
-                  ),
-                  child: Row(
-                    children: [
-                      BrutalistButton(
-                        label: '← KEMBALI KE DAFTAR',
-                        variant: BrutalistButtonVariant.secondary,
-                        compact: true,
+                    const SizedBox(width: 20),
+                    Expanded(
+                      flex: 5,
+                      child: selectedBundle == null
+                          ? _buildEmptyDetailCard()
+                          : _buildCalculatorDetailCard(
+                              bundle: selectedBundle,
+                              state: state,
+                              ownerName: userName,
+                            ),
+                    ),
+                  ],
+                )
+              else if (_mobileShowDetail && selectedBundle != null)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: OutlinedButton.icon(
                         onPressed: () =>
                             setState(() => _mobileShowDetail = false),
+                        icon: const Icon(Icons.arrow_back, size: 18),
+                        label: const Text('Kembali ke Daftar'),
                       ),
-                    ],
-                  ),
-                ),
-                _buildDetailPane(
-                  bundle: selectedBundle,
-                  state: state,
-                  ownerName: userName,
-                ),
-              ],
-            )
-          else
-            _buildMasterPane(state, isDesktop: false),
-        ],
+                    ),
+                    const SizedBox(height: 16),
+                    _buildCalculatorDetailCard(
+                      bundle: selectedBundle,
+                      state: state,
+                      ownerName: userName,
+                    ),
+                  ],
+                )
+              else
+                _buildBillList(state, isDesktop: false),
+            ],
+          ),
+        ),
       ),
     );
   }
 
-  Widget _buildTopMetricsStrip(SplitBillsState state, double width) {
-    final isWide = width >= 860;
-    final metric1 = Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceLowest,
-        border: Border(
-          right: isWide
-              ? const BorderSide(color: AppColors.border, width: 1)
-              : BorderSide.none,
-          bottom: isWide
-              ? BorderSide.none
-              : const BorderSide(color: AppColors.border, width: 1),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            spacing: AppSpacing.xs,
-            runSpacing: AppSpacing.xs,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(
-                'TOTAL PIUTANG BELUM LUNAS',
-                style: AppTypography.labelSm(color: AppColors.onSurfaceVariant),
-              ),
-              BrutalistBadge(
-                label: '${state.unpaidDebtorsCount} DEBTORS',
-                tone: state.unpaidDebtorsCount > 0
-                    ? BrutalistBadgeTone.danger
-                    : BrutalistBadgeTone.neutral,
-                compact: true,
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            CurrencyFormatter.formatIdr(state.totalUnpaidReceivable),
-            style: isWide
-                ? AppTypography.displayLg(color: AppColors.primary)
-                : AppTypography.displayLgMobile(color: AppColors.primary),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            'Tertunda dari ${state.unpaidBillsCount} acara patungan aktif',
-            style: AppTypography.bodySm(),
-          ),
-        ],
-      ),
-    );
-
-    final metric2 = Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceLowest,
-        border: Border(
-          right: isWide
-              ? const BorderSide(color: AppColors.border, width: 1)
-              : BorderSide.none,
-          bottom: isWide
-              ? BorderSide.none
-              : const BorderSide(color: AppColors.border, width: 1),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
+  Widget _buildStatPillsRow(SplitBillsState state, double width) {
+    if (width < 640) {
+      return IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.tintYellow,
+                  borderRadius: AppBorders.cardRadius,
+                  border: Border.all(color: AppColors.googleYellow),
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'TOTAL SUDAH DILUNASI',
-                      style: AppTypography.labelSm(
-                        color: AppColors.onSurfaceVariant,
+                      'Total Piutang',
+                      style: AppTypography.labelSm(color: AppColors.onTintYellow),
+                    ),
+                    const SizedBox(height: 4),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        CurrencyFormatter.formatIdr(state.totalUnpaidReceivable),
+                        style: AppTypography.titleLg(),
                       ),
                     ),
                     const SizedBox(height: 4),
-                    BrutalistBadge(
-                      label: '${state.settledMembersCount} TERSELESAIKAN',
-                      tone: BrutalistBadgeTone.safe,
-                      compact: true,
+                    Text(
+                      '${state.unpaidDebtorsCount} belum bayar',
+                      style: AppTypography.labelSm(
+                        color: state.unpaidDebtorsCount > 0
+                            ? AppColors.onTintRed
+                            : AppColors.onTintGreen,
+                      ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: AppSpacing.sm),
-              const MascotWidget(
-                mascot: InisiatorMascot.pegangKoin,
-                width: 48,
-                height: 36,
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            CurrencyFormatter.formatIdr(state.totalCollected),
-            style: isWide
-                ? AppTypography.displayLg(color: AppColors.safeGreen)
-                : AppTypography.displayLgMobile(color: AppColors.safeGreen),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            'Tercatat dari pelunasan peserta & buku kas',
-            style: AppTypography.bodySm(),
-          ),
-        ],
-      ),
-    );
-
-    final metric3 = Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      color: AppColors.surfaceLowest,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            spacing: AppSpacing.xs,
-            runSpacing: AppSpacing.xs,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(
-                'ACARA PATUNGAN AKTIF',
-                style: AppTypography.labelSm(color: AppColors.onSurfaceVariant),
-              ),
-              const BrutalistBadge(
-                label: 'MODUL // SPL',
-                tone: BrutalistBadgeTone.neutral,
-                compact: true,
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            '${state.activeBillsCount} Acara',
-            style: isWide
-                ? AppTypography.displayLg(color: AppColors.primary)
-                : AppTypography.displayLgMobile(color: AppColors.primary),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            '${state.bills.length} total acara tercatat • ${state.settledBillsCount} selesai',
-            style: AppTypography.bodySm(),
-          ),
-        ],
-      ),
-    );
-
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceLowest,
-        border: Border(bottom: BorderSide(color: AppColors.border, width: 1)),
-      ),
-      child: isWide
-          ? Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: metric1),
-                Expanded(child: metric2),
-                Expanded(child: metric3),
-              ],
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [metric1, metric2, metric3],
             ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.tintBlue,
+                  borderRadius: AppBorders.cardRadius,
+                  border: Border.all(color: AppColors.googleBlue),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Tagihan Aktif',
+                      style: AppTypography.labelSm(color: AppColors.onTintBlue),
+                    ),
+                    const SizedBox(height: 4),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        '${state.activeBillsCount} Tagihan',
+                        style: AppTypography.titleLg(),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      state.activeBillsCount > 0
+                          ? 'Menunggu lunas'
+                          : 'Semua lunas',
+                      style: AppTypography.labelSm(color: AppColors.onTintBlue),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final piutangCard = Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.tintYellow,
+        borderRadius: AppBorders.cardRadius,
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: AppColors.surfaceLowest,
+              borderRadius: AppBorders.controlRadius,
+            ),
+            child: const Icon(
+              Icons.payments_outlined,
+              size: 20,
+              color: AppColors.onTintYellow,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Total Piutang',
+                      style: AppTypography.labelMd(color: AppColors.onTintYellow),
+                    ),
+                    const SizedBox(height: 2),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        CurrencyFormatter.formatIdr(state.totalUnpaidReceivable),
+                        style: AppTypography.headlineMd(),
+                      ),
+                    ),
+                  ],
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: state.unpaidDebtorsCount > 0
+                        ? AppColors.tintRed
+                        : AppColors.surfaceLowest,
+                    borderRadius: BorderRadius.circular(9999),
+                  ),
+                  child: Text(
+                    '${state.unpaidDebtorsCount} belum bayar',
+                    style: AppTypography.labelMd(
+                      color: state.unpaidDebtorsCount > 0
+                          ? AppColors.onTintRed
+                          : AppColors.onTintGreen,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
+    final aktifCard = Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.tintBlue,
+        borderRadius: AppBorders.cardRadius,
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: AppColors.surfaceLowest,
+              borderRadius: AppBorders.controlRadius,
+            ),
+            child: const Icon(
+              Icons.receipt_long_outlined,
+              size: 20,
+              color: AppColors.onTintBlue,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Tagihan Aktif',
+                      style: AppTypography.labelMd(color: AppColors.onTintBlue),
+                    ),
+                    const SizedBox(height: 2),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        '${state.activeBillsCount} Tagihan',
+                        style: AppTypography.headlineMd(),
+                      ),
+                    ),
+                  ],
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceLowest,
+                    borderRadius: BorderRadius.circular(9999),
+                  ),
+                  child: Text(
+                    state.activeBillsCount > 0
+                        ? 'Menunggu lunas'
+                        : 'Semua lunas',
+                    style: AppTypography.labelMd(color: AppColors.onTintBlue),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: piutangCard),
+          const SizedBox(width: 16),
+          Expanded(child: aktifCard),
+        ],
+      ),
     );
   }
 
-  Widget _buildMasterPane(SplitBillsState state, {required bool isDesktop}) {
+  Widget _buildFilterAndActionRow(SplitBillsState state, bool isDesktop) {
+    final filterTabs = Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        _FilterPillTab(
+          label: 'Semua',
+          count: state.bills.length,
+          selected: state.filter == SplitBillsFilter.all,
+          onTap: () => ref
+              .read(splitBillsControllerProvider.notifier)
+              .setFilter(SplitBillsFilter.all),
+        ),
+        _FilterPillTab(
+          label: 'Aktif',
+          count: state.unpaidBillsCount,
+          selected: state.filter == SplitBillsFilter.unpaid,
+          onTap: () => ref
+              .read(splitBillsControllerProvider.notifier)
+              .setFilter(SplitBillsFilter.unpaid),
+        ),
+        _FilterPillTab(
+          label: 'Lunas',
+          count: state.settledBillsCount,
+          selected: state.filter == SplitBillsFilter.settled,
+          onTap: () => ref
+              .read(splitBillsControllerProvider.notifier)
+              .setFilter(SplitBillsFilter.settled),
+        ),
+      ],
+    );
+
+    final createBtn = FilledButton.icon(
+      onPressed: () async {
+        final created = await showSplitBillFormDialog(context, ref);
+        if (created && !isDesktop && mounted) {
+          setState(() => _mobileShowDetail = true);
+        }
+      },
+      icon: const Icon(Icons.add, size: 18),
+      label: const Text('Buat Split Bill'),
+    );
+
+    return Wrap(
+      spacing: 12,
+      runSpacing: 12,
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        filterTabs,
+        createBtn,
+      ],
+    );
+  }
+
+  Widget _buildBillList(SplitBillsState state, {required bool isDesktop}) {
     final visible = state.filteredBills;
     final activeId = state.selectedBundle?.bill.id;
+
+    if (visible.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.all(32),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceLowest,
+          borderRadius: AppBorders.cardRadius,
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Column(
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: AppColors.tintBlue,
+                borderRadius: AppBorders.cardRadius,
+              ),
+              child: const Icon(
+                Icons.group_outlined,
+                size: 26,
+                color: AppColors.onTintBlue,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Belum ada tagihan Split Bill',
+              style: AppTypography.headlineSm(),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Catat patungan makan atau acara kampus, bagi per item + pajak/diskon secara proporsional, dan bagikan link tamu.',
+              style: AppTypography.bodyMd(color: AppColors.onSurfaceVariant),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 20),
+            FilledButton.icon(
+              onPressed: () async {
+                final created = await showSplitBillFormDialog(context, ref);
+                if (created && !isDesktop && mounted) {
+                  setState(() => _mobileShowDetail = true);
+                }
+              },
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Buat Split Bill'),
+            ),
+          ],
+        ),
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          decoration: const BoxDecoration(
-            color: AppColors.surfaceLowest,
-            border: Border(
-              bottom: BorderSide(color: AppColors.border, width: 1),
-            ),
+        for (var i = 0; i < visible.length; i++) ...[
+          _buildBillCard(
+            bundle: visible[i],
+            isSelected: isDesktop && visible[i].bill.id == activeId,
+            isDesktop: isDesktop,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              BrutalistButton(
-                label: '+ Buat Split Bill Baru',
-                icon: Icons.add,
-                expand: true,
-                onPressed: () async {
-                  final created = await showSplitBillFormDialog(context, ref);
-                  if (created && !isDesktop && mounted) {
-                    setState(() => _mobileShowDetail = true);
-                  }
-                },
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Container(
-                padding: const EdgeInsets.all(2),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceContainer,
-                  border: Border.all(color: AppColors.border, width: 1),
-                ),
-                child: Row(
-                  children: SplitBillsFilter.values.map((f) {
-                    final active = state.filter == f;
-                    final count = switch (f) {
-                      SplitBillsFilter.all => state.bills.length,
-                      SplitBillsFilter.unpaid => state.unpaidBillsCount,
-                      SplitBillsFilter.settled => state.settledBillsCount,
-                    };
-                    final label = f == SplitBillsFilter.all
-                        ? f.label
-                        : '${f.label} ($count)';
-                    return Expanded(
-                      child: InkWell(
-                        onTap: () => ref
-                            .read(splitBillsControllerProvider.notifier)
-                            .setFilter(f),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 4,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: active
-                                ? AppColors.surfaceLowest
-                                : Colors.transparent,
-                            border: active
-                                ? Border.all(color: AppColors.border, width: 1)
-                                : null,
-                          ),
-                          child: Text(
-                            label.toUpperCase(),
-                            textAlign: TextAlign.center,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.labelSm(
-                              color: active
-                                  ? AppColors.primary
-                                  : AppColors.onSurfaceVariant,
-                            ).copyWith(
-                              fontWeight:
-                                  active ? FontWeight.w700 : FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  }).toList(growable: false),
-                ),
-              ),
-            ],
+          if (i != visible.length - 1) const SizedBox(height: 16),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildBillCard({
+    required SplitBillBundle bundle,
+    required bool isSelected,
+    required bool isDesktop,
+  }) {
+    final bill = bundle.bill;
+    final isCopied = _copiedBillId == bill.id;
+    final isDone = bundle.isSettled || bundle.isAllPaid;
+
+    void selectThisBill() {
+      ref.read(splitBillsControllerProvider.notifier).selectBill(bill.id);
+      if (!isDesktop) {
+        setState(() => _mobileShowDetail = true);
+      }
+    }
+
+    final isCompactMobile = MediaQuery.sizeOf(context).width < 640;
+
+    return InkWell(
+      onTap: selectThisBill,
+      borderRadius: AppBorders.cardRadius,
+      child: Container(
+        padding: EdgeInsets.all(isCompactMobile ? 16 : 20),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceLowest,
+          borderRadius: AppBorders.cardRadius,
+          border: Border.all(
+            color: isSelected ? AppColors.primary : AppColors.border,
+            width: isSelected ? 2 : 1,
           ),
         ),
-        if (visible.isEmpty)
-          Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: BrutalistCard(
-              backgroundColor: AppColors.surfaceLowest,
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              child: Column(
-                children: [
-                  const MascotWidget(
-                    mascot: InisiatorMascot.tidur,
-                    width: 84,
-                    height: 48,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Header row
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: isDone ? AppColors.tintGreen : AppColors.tintYellow,
+                    borderRadius: AppBorders.controlRadius,
                   ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    'Belum Ada Acara Patungan',
-                    style: AppTypography.headlineSm(),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    'Catat patungan makan atau acara kampus, bagi per item + pajak/diskon secara presisi, dan kirim tagihan WhatsApp.',
-                    style: AppTypography.bodySm(),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
-            ),
-          )
-        else
-          ...visible.map((bundle) {
-            final bill = bundle.bill;
-            final isSelected = bill.id == activeId;
-            return InkWell(
-              onTap: () {
-                ref
-                    .read(splitBillsControllerProvider.notifier)
-                    .selectBill(bill.id);
-                if (!isDesktop) {
-                  setState(() => _mobileShowDetail = true);
-                }
-              },
-              child: Container(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? AppColors.surfaceLowest
-                      : AppColors.surface,
-                  border: Border(
-                    left: BorderSide(
-                      color: isSelected
-                          ? AppColors.primary
-                          : Colors.transparent,
-                      width: 3,
-                    ),
-                    bottom: const BorderSide(
-                      color: AppColors.border,
-                      width: 1,
-                    ),
+                  child: Icon(
+                    isDone ? Icons.check_circle_outline : Icons.restaurant,
+                    size: 20,
+                    color: isDone
+                        ? AppColors.onTintGreen
+                        : AppColors.onTintYellow,
                   ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        bill.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.titleMd(),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${bill.createdAt != null ? DateFormatter.formatShort(bill.createdAt!) : bill.shortLedgerCode} · ${bundle.members.length} peserta',
+                        style: AppTypography.bodySm(),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            bill.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTypography.headlineSm(),
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        BrutalistBadge(
-                          label:
-                              '${bundle.paidMemberCount}/${bundle.members.length} LUNAS',
-                          tone: bundle.isSettled || bundle.isAllPaid
-                              ? BrutalistBadgeTone.safe
-                              : (isSelected
-                                  ? BrutalistBadgeTone.solid
-                                  : BrutalistBadgeTone.neutral),
-                          compact: true,
-                        ),
-                      ],
+                    Text(
+                      CurrencyFormatter.formatIdr(bill.totalAmount),
+                      style: AppTypography.headlineSm(),
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      bill.createdAt != null
-                          ? DateFormatter.formatDateTimeWib(bill.createdAt!)
-                          : bill.shortLedgerCode,
-                      style: AppTypography.labelSm(
-                        color: AppColors.onSurfaceVariant,
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isDone
+                            ? AppColors.tintGreen
+                            : AppColors.tintYellow,
+                        borderRadius: BorderRadius.circular(9999),
+                      ),
+                      child: Text(
+                        isDone ? 'Lunas' : 'Belum Lunas',
+                        style: AppTypography.labelSm(
+                          color: isDone
+                              ? AppColors.onTintGreen
+                              : AppColors.onTintYellow,
+                        ),
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Container(
-                      padding: const EdgeInsets.only(top: AppSpacing.sm),
-                      decoration: const BoxDecoration(
-                        border: Border(
-                          top: BorderSide(color: AppColors.border, width: 1),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+
+            // Participant chips with paid/unpaid dots
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: bundle.members.map((m) {
+                return Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(9999),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: m.isPaid
+                              ? AppColors.googleGreen
+                              : AppColors.googleRed,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(m.name, style: AppTypography.labelMd()),
+                    ],
+                  ),
+                );
+              }).toList(growable: false),
+            ),
+            const SizedBox(height: 14),
+            const Divider(height: 1, color: AppColors.border),
+            const SizedBox(height: 12),
+
+            // Quick Action Row
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton(
+                      onPressed: () => _copyGuestLink(bill),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 38),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
                         ),
                       ),
                       child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'TOTAL TRANSAKSI',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTypography.labelSm(
-                                    color: AppColors.onSurfaceVariant,
-                                  ),
-                                ),
-                                Text(
-                                  CurrencyFormatter.formatIdr(bill.totalAmount),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTypography.labelLg(),
-                                ),
-                              ],
-                            ),
+                          Icon(
+                            isCopied ? Icons.check : Icons.content_copy,
+                            size: 15,
                           ),
-                          const SizedBox(width: AppSpacing.sm),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Text(
-                                  bundle.isSettled
-                                      ? 'STATUS LEDGER'
-                                      : 'PIUTANG TERTAGIH',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTypography.labelSm(
-                                    color: bundle.isSettled
-                                        ? AppColors.safeGreen
-                                        : AppColors.dangerRed,
-                                  ),
-                                ),
-                                Text(
-                                  bundle.isSettled
-                                      ? 'LUNAS TOTAL'
-                                      : CurrencyFormatter.formatIdr(
-                                          bundle.unpaidReceivableAmount,
-                                        ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTypography.labelLg(
-                                    color: bundle.isSettled
-                                        ? AppColors.safeGreen
-                                        : AppColors.dangerRed,
-                                  ),
-                                ),
-                              ],
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              isCopied ? 'Tersalin' : 'Salin Link Tamu',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.labelMd(
+                                color: AppColors.onSurface,
+                              ),
                             ),
                           ),
                         ],
                       ),
                     ),
+                    if (!isDone)
+                      OutlinedButton(
+                        onPressed: () => _handleCardWhatsAppAction(bundle),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 38),
+                          backgroundColor: AppColors.tintGreen,
+                          foregroundColor: AppColors.onTintGreen,
+                          side: const BorderSide(color: AppColors.googleGreen),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.chat_outlined, size: 15),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                'Tagih via WhatsApp',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.labelMd(
+                                  color: AppColors.onTintGreen,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                   ],
                 ),
-              ),
-            );
-          }),
-        Container(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          decoration: const BoxDecoration(
-            color: AppColors.surfaceLowest,
-            border: Border(top: BorderSide(color: AppColors.border, width: 1)),
-          ),
-          child: Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.xs,
-            alignment: WrapAlignment.spaceBetween,
-            children: [
-              Text(
-                'KODE BUKU: SPLIT-2026',
-                style: AppTypography.labelSm(color: AppColors.inkMuted),
-              ),
-              Text(
-                'REC: 100% ITEMIZED',
-                style: AppTypography.labelSm(color: AppColors.inkMuted),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildEmptyDetailState() {
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      child: BrutalistCard(
-        backgroundColor: AppColors.surface,
-        padding: const EdgeInsets.all(AppSpacing.xl),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const MascotWidget(
-              mascot: InisiatorMascot.pegangKoin,
-              width: 96,
-              height: 72,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            const BrutalistBadge(
-              label: 'SPLIT BILL & PIUTANG // UC-21 - UC-27',
-              tone: BrutalistBadgeTone.neutral,
-              compact: true,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              'Pilih atau Buat Acara Patungan',
-              style: AppTypography.headlineMd(),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              'Pilih salah satu acara di sebelah kiri atau buat tagihan baru untuk membagi item, pajak, diskon, dan menagih peserta via WhatsApp.',
-              style: AppTypography.bodySm(),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            BrutalistButton(
-              label: '+ Buat Split Bill Baru',
-              compact: true,
-              onPressed: () => showSplitBillFormDialog(context, ref),
+                TextButton.icon(
+                  onPressed: selectThisBill,
+                  iconAlignment: IconAlignment.end,
+                  icon: const Icon(Icons.chevron_right, size: 16),
+                  label: const Text('Rincian'),
+                ),
+              ],
             ),
           ],
         ),
@@ -1036,373 +1197,380 @@ class _SplitBillPageState extends ConsumerState<SplitBillPage> {
     );
   }
 
-  Widget _buildDetailPane({
+  Widget _buildEmptyDetailCard() {
+    return Container(
+      padding: const EdgeInsets.all(28),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceLowest,
+        borderRadius: AppBorders.cardRadius,
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: AppColors.tintBlue,
+              borderRadius: AppBorders.cardRadius,
+            ),
+            child: const Icon(
+              Icons.calculate_outlined,
+              size: 26,
+              color: AppColors.onTintBlue,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'Kalkulator Split Bill',
+            style: AppTypography.headlineSm(),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Pilih salah satu tagihan di sebelah kiri untuk melihat rincian item, pajak/diskon proporsional, dan status pembayaran peserta.',
+            style: AppTypography.bodySm(),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCalculatorDetailCard({
     required SplitBillBundle bundle,
     required SplitBillsState state,
     required String ownerName,
   }) {
     final bill = bundle.bill;
-    final guestUrl = AppConfig.guestBillUrl(bill.guestToken);
-    final isCopied = _copiedBillId == bill.id;
     final membersById = <int, SplitBillMember>{
       for (final m in bundle.members) m.id: m,
     };
-    final recoveredPct = (bundle.recoveryRatio * 100).round();
+    final isCompact = MediaQuery.sizeOf(context).width < 460;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // Section A: Detail Header & Total Summary
-        Container(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          decoration: const BoxDecoration(
-            color: AppColors.surfaceLowest,
-            border: Border(
-              bottom: BorderSide(color: AppColors.border, width: 1),
-            ),
-          ),
-          child: Wrap(
-            spacing: AppSpacing.md,
-            runSpacing: AppSpacing.md,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
+    return Container(
+      padding: EdgeInsets.all(isCompact ? 16 : 24),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceLowest,
+        borderRadius: AppBorders.cardRadius,
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Header
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 460),
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Wrap(
-                      spacing: AppSpacing.sm,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          'LEDGER ID ${bill.shortLedgerCode}',
-                          style: AppTypography.labelSm(
-                            color: AppColors.onSurfaceVariant,
-                          ),
-                        ),
-                        BrutalistBadge(
-                          label: bundle.isSettled
-                              ? 'SELESAI & TERCATAT'
-                              : '${bundle.unpaidMemberCount} BELUM LUNAS',
-                          tone: bundle.isSettled
-                              ? BrutalistBadgeTone.safe
-                              : BrutalistBadgeTone.danger,
-                          compact: true,
-                        ),
-                      ],
+                    Text(
+                      'Kalkulator Split Bill',
+                      style: AppTypography.labelSm(color: AppColors.primary),
                     ),
-                    const SizedBox(height: 4),
-                    Text(bill.title, style: AppTypography.headlineLg()),
+                    const SizedBox(height: 2),
+                    Text(bill.title, style: AppTypography.headlineSm()),
                     const SizedBox(height: 2),
                     Text(
-                      'Pembayar: $ownerName${bill.paymentInfo != null && bill.paymentInfo!.trim().isNotEmpty ? ' • ${bill.paymentInfo!.trim()}' : ''}',
+                      '${bill.createdAt != null ? DateFormatter.formatShort(bill.createdAt!) : bill.shortLedgerCode} · Dibayar duluan oleh $ownerName',
                       style: AppTypography.bodySm(),
                     ),
                   ],
                 ),
               ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    'TOTAL STRUK FISIK',
-                    style: AppTypography.labelSm(
-                      color: AppColors.onSurfaceVariant,
-                    ),
-                  ),
-                  Text(
-                    CurrencyFormatter.formatIdr(bill.totalAmount),
-                    style: AppTypography.displayLg(),
-                  ),
-                  Text(
-                    '${bundle.paidMemberCount} Lunas (${CurrencyFormatter.formatIdr(bundle.paidCollectedAmount)})',
-                    style: AppTypography.labelSm(color: AppColors.safeGreen),
-                  ),
-                ],
+              const SizedBox(width: 12),
+              Text(
+                CurrencyFormatter.formatIdr(bill.totalAmount),
+                style: AppTypography.titleLg(),
               ),
             ],
           ),
-        ),
+          const SizedBox(height: 16),
+          const Divider(height: 1, color: AppColors.border),
+          const SizedBox(height: 16),
 
-        // Section B: Guest Webview Link Box
-        Container(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          decoration: const BoxDecoration(
-            color: AppColors.surface,
-            border: Border(
-              bottom: BorderSide(color: AppColors.border, width: 1),
-            ),
-          ),
-          child: Container(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceLowest,
-              border: Border.all(color: AppColors.border, width: 1),
-            ),
-            child: Wrap(
-              spacing: AppSpacing.md,
-              runSpacing: AppSpacing.md,
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 480),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+          // Daftar Item
+          Text('Daftar Item', style: AppTypography.labelMd()),
+          const SizedBox(height: 10),
+          if (bundle.items.isEmpty)
+            Text('Belum ada rincian item.', style: AppTypography.bodySm())
+          else
+            ...bundle.items.map((item) {
+              final assigns = bundle.assignmentsForItem(item.id);
+              final assigneeNames = assigns.isEmpty
+                  ? bundle.members.map((m) => m.name).toList()
+                  : assigns
+                      .map((a) =>
+                          membersById[a.splitBillMemberId]?.name ?? 'Peserta')
+                      .toList();
+
+              return Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: AppBorders.controlRadius,
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(
-                            Icons.lock_open_outlined,
-                            size: 16,
-                            color: AppColors.primary,
+                          Text(
+                            '${item.quantity}x ${item.name}',
+                            style: AppTypography.titleSm(),
                           ),
-                          const SizedBox(width: AppSpacing.xs),
-                          Expanded(
-                            child: Text(
-                              'TAUTAN STRUK DIGITAL TAMU (TANPA LOGIN)',
-                              style: AppTypography.labelSm(
-                                color: AppColors.primary,
-                              ),
-                            ),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 4,
+                            runSpacing: 4,
+                            children: assigneeNames.map((name) {
+                              return Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.tintBlue,
+                                  borderRadius: BorderRadius.circular(9999),
+                                ),
+                                child: Text(
+                                  name,
+                                  style: AppTypography.labelSm(
+                                    color: AppColors.onTintBlue,
+                                  ),
+                                ),
+                              );
+                            }).toList(growable: false),
                           ),
                         ],
                       ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        'Bagikan tautan ini ke grup chat. Peserta dapat melihat rincian item dan instruksi transfer tanpa akun.',
-                        style: AppTypography.bodySm(),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      CurrencyFormatter.formatIdr(item.lineTotal),
+                      style: AppTypography.titleSm(),
+                    ),
+                  ],
+                ),
+              );
+            }),
+          const SizedBox(height: 8),
+
+          // Subtotal, Pajak & Diskon Breakdown (auto-split proportionally)
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceSubtle,
+              borderRadius: AppBorders.controlRadius,
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(top: 2),
+                      child: Icon(
+                        Icons.calculate_outlined,
+                        size: 16,
+                        color: AppColors.primary,
                       ),
-                      const SizedBox(height: AppSpacing.sm),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.sm,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceContainer,
-                          border: Border.all(color: AppColors.border, width: 1),
-                        ),
-                        child: SelectableText(
-                          guestUrl,
-                          style: AppTypography.labelSm(
-                            color: AppColors.onSurface,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Rincian Perhitungan',
+                            style: AppTypography.labelMd(
+                              color: AppColors.onSurface,
+                            ),
                           ),
-                        ),
+                          Text(
+                            'Pajak & diskon dibagi otomatis sesuai porsi item tiap peserta.',
+                            style: AppTypography.bodySm(),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                const Divider(height: 1, color: AppColors.border),
+                const SizedBox(height: 8),
+                _BreakdownLine(
+                  label: 'Subtotal Semua Item',
+                  value: CurrencyFormatter.formatIdr(bundle.itemsSubtotal),
+                ),
+                const SizedBox(height: 4),
+                _BreakdownLine(
+                  label: 'Pajak & Layanan (sesuai porsi)',
+                  value: CurrencyFormatter.formatIdr(
+                    bill.taxAmount,
+                    showSign: bill.taxAmount > 0,
                   ),
                 ),
-                Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.xs,
-                  children: [
-                    BrutalistButton(
-                      label: isCopied ? 'Tersalin!' : 'Salin Tautan',
-                      icon: Icons.copy,
-                      variant: BrutalistButtonVariant.secondary,
-                      compact: true,
-                      onPressed: () => _copyGuestLink(bill),
+                const SizedBox(height: 4),
+                _BreakdownLine(
+                  label: 'Diskon Promo (sesuai porsi)',
+                  value: bill.discountAmount > 0
+                      ? '-${CurrencyFormatter.formatIdr(bill.discountAmount)}'
+                      : 'Rp 0',
+                  color: bill.discountAmount > 0
+                      ? AppColors.onTintGreen
+                      : AppColors.onSurfaceVariant,
+                ),
+                if (bundle.roundingAdjustment.abs() > 0.001) ...[
+                  const SizedBox(height: 4),
+                  _BreakdownLine(
+                    label: 'Pembulatan',
+                    value: CurrencyFormatter.formatIdr(
+                      bundle.roundingAdjustment,
+                      showSign: true,
                     ),
-                    BrutalistButton(
-                      label: 'Tampilkan QR',
-                      icon: Icons.qr_code_2,
-                      compact: true,
-                      onPressed: () => _showQrDialog(bill),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                const Divider(height: 1, color: AppColors.border),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Total Akhir Tagihan',
+                        style: AppTypography.titleSm(),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      CurrencyFormatter.formatIdr(bill.totalAmount),
+                      style: AppTypography.titleSm(),
                     ),
                   ],
                 ),
               ],
             ),
           ),
-        ),
+          const SizedBox(height: 18),
 
-        // Section C: Member Collection Table (DAFTAR PENAGIHAN PESERTA)
-        Container(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          decoration: const BoxDecoration(
-            color: AppColors.surfaceLowest,
-            border: Border(
-              bottom: BorderSide(color: AppColors.border, width: 1),
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.xs,
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
+          // Ringkasan per Orang
+          Text('Ringkasan per Orang', style: AppTypography.labelMd()),
+          const SizedBox(height: 10),
+          ...bundle.members.map((member) {
+            return Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: AppBorders.controlRadius,
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 10,
-                        height: 10,
-                        color: AppColors.primary,
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: member.isPaid
+                          ? AppColors.tintBlue
+                          : AppColors.tintRed,
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      member.initials,
+                      style: AppTypography.labelSm(
+                        color: member.isPaid
+                            ? AppColors.onTintBlue
+                            : AppColors.onTintRed,
                       ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Flexible(
-                        child: Text(
-                          'DAFTAR PENAGIHAN PESERTA (${bundle.members.length} ORANG)',
-                          style: AppTypography.headlineSm(),
-                        ),
-                      ),
-                    ],
-                  ),
-                  Text(
-                    'STATUS: $recoveredPct% RECOVERED',
-                    style: AppTypography.labelSm(
-                      color: AppColors.onSurfaceVariant,
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Container(
-                decoration: BoxDecoration(
-                  border: Border.all(color: AppColors.border, width: 1),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: bundle.members.asMap().entries.map((entry) {
-                    final idx = entry.key;
-                    final member = entry.value;
-                    final memberAssigns =
-                        bundle.assignmentsForMember(member.id);
-                    final assignedItemNames = memberAssigns
-                        .map((a) => bundle.items
-                            .where((i) => i.id == a.splitBillItemId)
-                            .firstOrNull
-                            ?.name)
-                        .whereType<String>()
-                        .toList(growable: false);
-                    final allocSummary = assignedItemNames.isEmpty
-                        ? 'Proporsi merata • Pajak/Diskon'
-                        : '${assignedItemNames.join(', ')} • Prop. Pajak/Diskon';
-                    final displayPhone =
-                        WhatsAppBillingHelper.formatDisplayPhone(
-                      member.phoneNumber,
-                    );
-
-                    return Container(
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      decoration: BoxDecoration(
-                        color: member.isPaid
-                            ? const Color(0xFFEEF7EE)
-                            : AppColors.surfaceLowest,
-                        border: Border(
-                          left: BorderSide(
-                            color: member.isPaid
-                                ? AppColors.safeGreen
-                                : AppColors.dangerRed,
-                            width: 3,
-                          ),
-                          bottom: idx < bundle.members.length - 1
-                              ? const BorderSide(
-                                  color: AppColors.border,
-                                  width: 1,
-                                )
-                              : BorderSide.none,
-                        ),
-                      ),
-                      child: Wrap(
-                        spacing: AppSpacing.md,
-                        runSpacing: AppSpacing.sm,
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 320),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 34,
-                                  height: 34,
-                                  alignment: Alignment.center,
-                                  color: member.isPaid
-                                      ? AppColors.safeGreen
-                                      : AppColors.primary,
-                                  child: Text(
-                                    member.initials,
-                                    style: AppTypography.labelSm(
-                                      color: AppColors.onPrimary,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: AppSpacing.sm),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        member.name,
-                                        style: AppTypography.labelLg(),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                      if (displayPhone.isNotEmpty)
-                                        Text(
-                                          displayPhone,
-                                          style: AppTypography.bodySm(),
-                                        ),
-                                      Text(
-                                        allocSummary,
-                                        style: AppTypography.labelSm(
-                                          color: AppColors.onSurfaceVariant,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Wrap(
-                            spacing: AppSpacing.sm,
-                            runSpacing: AppSpacing.xs,
-                            crossAxisAlignment: WrapCrossAlignment.center,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(minWidth: 96),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Text(
-                                    CurrencyFormatter.formatIdr(
-                                      member.amountOwed,
-                                    ),
-                                    style: AppTypography.labelLg(
-                                      color: member.isPaid
-                                          ? AppColors.safeGreen
-                                          : AppColors.primary,
-                                    ),
-                                  ),
-                                  Text(
-                                    member.isPaid ? 'LUNAS' : 'BELUM LUNAS',
-                                    style: AppTypography.labelSm(
-                                      color: member.isPaid
-                                          ? AppColors.safeGreen
-                                          : AppColors.dangerRed,
-                                    ),
-                                  ),
-                                ],
+                              Text(
+                                member.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.titleSm(),
                               ),
-                              if (!bundle.isSettled) ...[
-                                BrutalistButton(
-                                  label: member.isPaid ? 'Batal' : 'Lunas',
-                                  icon: member.isPaid
-                                      ? Icons.undo
-                                      : Icons.check,
-                                  variant: BrutalistButtonVariant.secondary,
-                                  compact: true,
-                                  onPressed: state.isSubmitting
+                              Text(
+                                CurrencyFormatter.formatIdr(member.amountOwed),
+                                style: AppTypography.bodySm(),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Wrap(
+                          spacing: 4,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            if (!bundle.isSettled && !member.isPaid)
+                              Tooltip(
+                                message: 'Tagih via WhatsApp',
+                                child: InkWell(
+                                  onTap: () =>
+                                      _sendWhatsAppReminder(bill, member),
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: const Padding(
+                                    padding: EdgeInsets.all(6),
+                                    child: Icon(
+                                      Icons.chat_outlined,
+                                      size: 17,
+                                      color: AppColors.onTintGreen,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            if (bundle.isSettled)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.tintGreen,
+                                  borderRadius: BorderRadius.circular(9999),
+                                ),
+                                child: Text(
+                                  'Lunas',
+                                  style: AppTypography.labelMd(
+                                    color: AppColors.onTintGreen,
+                                  ),
+                                ),
+                              )
+                            else
+                              Material(
+                                color: member.isPaid
+                                    ? AppColors.tintGreen
+                                    : AppColors.surfaceLowest,
+                                borderRadius: BorderRadius.circular(9999),
+                                child: InkWell(
+                                  onTap: state.isSubmitting
                                       ? null
                                       : () => ref
                                           .read(splitBillsControllerProvider
@@ -1411,306 +1579,184 @@ class _SplitBillPageState extends ConsumerState<SplitBillPage> {
                                             member: member,
                                             isPaid: !member.isPaid,
                                           ),
-                                ),
-                                if (!member.isPaid)
-                                  BrutalistButton(
-                                    label: 'Tagih WA',
-                                    icon: Icons.send,
-                                    compact: true,
-                                    onPressed: () => _sendWhatsAppReminder(
-                                      bill,
-                                      member,
+                                  borderRadius: BorderRadius.circular(9999),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(9999),
+                                      border: Border.all(
+                                        color: AppColors.googleGreen,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      member.isPaid ? 'Lunas ✓' : 'Tandai Lunas',
+                                      style: AppTypography.labelMd(
+                                        color: AppColors.onTintGreen,
+                                      ),
                                     ),
                                   ),
-                              ],
-                            ],
-                          ),
-                        ],
-                      ),
-                    );
-                  }).toList(growable: false),
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        // Section D: Itemized Receipt Breakdown
-        Container(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          decoration: const BoxDecoration(
-            color: AppColors.surface,
-            border: Border(
-              bottom: BorderSide(color: AppColors.border, width: 1),
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'FORMULA: 01 ITEM -> 02 ASSIGNMENT -> 03 PROP. TAX',
-                          style: AppTypography.labelSm(
-                            color: AppColors.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'RINCIAN PESANAN & PEMBAGIAN ITEM',
-                          style: AppTypography.headlineSm(),
+                                ),
+                              ),
+                          ],
                         ),
                       ],
                     ),
                   ),
-                  const MascotWidget(
-                    mascot: InisiatorMascot.peeking,
-                    width: 56,
-                    height: 36,
-                  ),
                 ],
               ),
-              Container(
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceLowest,
-                  border: Border.all(color: AppColors.border, width: 1),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    ...bundle.items.asMap().entries.map((entry) {
-                      final idx = entry.key;
-                      final item = entry.value;
-                      final assigns = bundle.assignmentsForItem(item.id);
-                      final assigneeLabel = assigns.isEmpty ||
-                              assigns.length == bundle.members.length
-                          ? 'Semua Peserta (${bundle.members.length}x)'
-                          : assigns
-                              .map((a) {
-                                final name = membersById[a.splitBillMemberId]
-                                        ?.name ??
-                                    'Peserta';
-                                return assigns.length > 1
-                                    ? '$name (${(a.splitRatio * 100).round()}%)'
-                                    : name;
-                              })
-                              .join(', ');
+            );
+          }),
 
-                      return Container(
-                        padding: const EdgeInsets.all(AppSpacing.md),
-                        decoration: const BoxDecoration(
-                          border: Border(
-                            bottom: BorderSide(
-                              color: AppColors.border,
-                              width: 1,
-                            ),
-                          ),
-                        ),
-                        child: Wrap(
-                          spacing: AppSpacing.md,
-                          runSpacing: AppSpacing.xs,
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                SizedBox(
-                                  width: 28,
-                                  child: Text(
-                                    (idx + 1).toString().padLeft(2, '0'),
-                                    style: AppTypography.labelSm(
-                                      color: AppColors.inkMuted,
-                                    ),
-                                  ),
-                                ),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      item.name,
-                                      style: AppTypography.labelLg(),
-                                    ),
-                                    Text(
-                                      '${item.quantity}x ${CurrencyFormatter.formatIdr(item.price)}',
-                                      style: AppTypography.bodySm(),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                            Wrap(
-                              spacing: AppSpacing.sm,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                BrutalistBadge(
-                                  label: assigneeLabel,
-                                  tone: assigns.length > 1
-                                      ? BrutalistBadgeTone.solid
-                                      : BrutalistBadgeTone.neutral,
-                                  compact: true,
-                                ),
-                                Text(
-                                  CurrencyFormatter.formatIdr(item.lineTotal),
-                                  style: AppTypography.labelLg(),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      );
-                    }),
-                    Container(
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      color: AppColors.surface,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _ReceiptSummaryLine(
-                            label: 'SUBTOTAL ITEM TERKONSUMSI',
-                            value: CurrencyFormatter.formatIdr(
-                              bundle.itemsSubtotal,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          _ReceiptSummaryLine(
-                            label: 'Pajak & Biaya Layanan (Proporsional)',
-                            value: CurrencyFormatter.formatIdr(
-                              bill.taxAmount,
-                              showSign: bill.taxAmount > 0,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          _ReceiptSummaryLine(
-                            label: 'Diskon / Promo',
-                            value: bill.discountAmount > 0
-                                ? '-${CurrencyFormatter.formatIdr(bill.discountAmount)}'
-                                : 'Rp 0',
-                            valueColor: bill.discountAmount > 0
-                                ? AppColors.safeGreen
-                                : AppColors.primary,
-                          ),
-                          if (bundle.roundingAdjustment.abs() > 0.001) ...[
-                            const SizedBox(height: 6),
-                            _ReceiptSummaryLine(
-                              label: 'Pembulatan Rekonsiliasi',
-                              value: CurrencyFormatter.formatIdr(
-                                bundle.roundingAdjustment,
-                                showSign: true,
-                              ),
-                            ),
-                          ],
-                          const SizedBox(height: AppSpacing.sm),
-                          Container(
-                            padding: const EdgeInsets.only(top: AppSpacing.sm),
-                            decoration: const BoxDecoration(
-                              border: Border(
-                                top: BorderSide(
-                                  color: AppColors.primary,
-                                  width: 2,
-                                ),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    'TOTAL REKONSILIASI AKHIR',
-                                    style: AppTypography.labelLg(),
-                                  ),
-                                ),
-                                const SizedBox(width: AppSpacing.sm),
-                                Text(
-                                  CurrencyFormatter.formatIdr(bill.totalAmount),
-                                  style: AppTypography.headlineSm(),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
+          const SizedBox(height: 14),
+          const Divider(height: 1, color: AppColors.border),
+          const SizedBox(height: 14),
 
-        // Section E: Audit & Settlement Actions Bar
-        Container(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          color: AppColors.surfaceLowest,
-          child: Wrap(
-            spacing: AppSpacing.md,
-            runSpacing: AppSpacing.sm,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          // Secondary & Settlement Actions
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              Text(
-                bill.settledAt != null
-                    ? 'Ditutup: ${DateFormatter.formatDateTimeWib(bill.settledAt!)}'
-                    : (bill.createdAt != null
-                        ? 'Dibuat: ${DateFormatter.formatDateTimeWib(bill.createdAt!)} oleh $ownerName'
-                        : 'Dibuat oleh $ownerName'),
-                style: AppTypography.labelSm(color: AppColors.onSurfaceVariant),
+              OutlinedButton.icon(
+                onPressed: () => _showQrDialog(bill),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 38),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                ),
+                icon: const Icon(Icons.qr_code_2, size: 16),
+                label: const Text('Tampilkan QR'),
               ),
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.xs,
-                children: [
-                  BrutalistButton(
-                    label: 'Salin Ringkasan',
-                    icon: Icons.copy_all,
-                    variant: BrutalistButtonVariant.secondary,
-                    compact: true,
-                    onPressed: () => _copyReceiptSummary(bundle),
+              OutlinedButton.icon(
+                onPressed: () => _copyReceiptSummary(bundle),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 38),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
                   ),
-                  BrutalistButton(
-                    label: 'Hapus',
-                    icon: Icons.delete_outline,
-                    variant: BrutalistButtonVariant.secondary,
-                    compact: true,
-                    onPressed: state.isSubmitting
-                        ? null
-                        : () => _confirmDeleteBill(bundle),
+                ),
+                icon: const Icon(Icons.copy_all, size: 16),
+                label: const Text('Salin Ringkasan'),
+              ),
+              OutlinedButton.icon(
+                onPressed: state.isSubmitting
+                    ? null
+                    : () => _confirmDeleteBill(bundle),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 38),
+                  foregroundColor: AppColors.onTintRed,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
                   ),
-                  if (!bundle.isSettled)
-                    BrutalistButton(
-                      label: 'Tutup Acara',
-                      icon: Icons.archive_outlined,
-                      variant: BrutalistButtonVariant.danger,
-                      compact: true,
-                      isLoading: state.isSubmitting,
-                      onPressed: () => _confirmCompleteBill(bundle),
+                ),
+                icon: const Icon(Icons.delete_outline, size: 16),
+                label: const Text('Hapus'),
+              ),
+              if (!bundle.isSettled)
+                FilledButton.icon(
+                  onPressed: state.isSubmitting
+                      ? null
+                      : () => _confirmCompleteBill(bundle),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 38),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
                     ),
-                ],
-              ),
+                  ),
+                  icon: const Icon(Icons.check_circle_outline, size: 16),
+                  label: const Text('Tutup Acara'),
+                ),
             ],
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
 
-class _ReceiptSummaryLine extends StatelessWidget {
-  const _ReceiptSummaryLine({
+class _FilterPillTab extends StatelessWidget {
+  const _FilterPillTab({
+    required this.label,
+    required this.count,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final int count;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? AppColors.tintBlue : AppColors.surfaceLowest,
+      borderRadius: BorderRadius.circular(9999),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(9999),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(9999),
+            border: Border.all(
+              color: selected ? Colors.transparent : AppColors.border,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: AppTypography.labelMd(
+                  color: selected
+                      ? AppColors.onTintBlue
+                      : AppColors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                decoration: BoxDecoration(
+                  color: selected
+                      ? AppColors.surfaceLowest
+                      : AppColors.surfaceSubtle,
+                  borderRadius: BorderRadius.circular(9999),
+                ),
+                child: Text(
+                  '$count',
+                  style: AppTypography.labelSm(
+                    color: selected
+                        ? AppColors.onTintBlue
+                        : AppColors.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BreakdownLine extends StatelessWidget {
+  const _BreakdownLine({
     required this.label,
     required this.value,
-    this.valueColor = AppColors.primary,
+    this.color = AppColors.onSurfaceVariant,
   });
 
   final String label;
   final String value;
-  final Color valueColor;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
@@ -1720,10 +1766,18 @@ class _ReceiptSummaryLine extends StatelessWidget {
         Expanded(
           child: Text(
             label,
-            style: AppTypography.labelSm(color: AppColors.onSurfaceVariant),
+            style: AppTypography.bodySm(color: color),
           ),
         ),
-        Text(value, style: AppTypography.labelLg(color: valueColor)),
+        const SizedBox(width: 8),
+        Text(
+          value,
+          style: AppTypography.labelMd(
+            color: color == AppColors.onTintGreen
+                ? AppColors.onTintGreen
+                : AppColors.onSurface,
+          ),
+        ),
       ],
     );
   }
@@ -1732,35 +1786,48 @@ class _ReceiptSummaryLine extends StatelessWidget {
 class _FeedbackBanner extends StatelessWidget {
   const _FeedbackBanner({
     required this.message,
-    required this.color,
-    required this.bgColor,
+    required this.isError,
     required this.onClose,
   });
 
   final String message;
-  final Color color;
-  final Color bgColor;
+  final bool isError;
   final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.sm,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: bgColor,
-        border: Border(bottom: BorderSide(color: color, width: 1)),
+        color: isError ? AppColors.tintRed : AppColors.tintGreen,
+        borderRadius: AppBorders.controlRadius,
+        border: Border.all(
+          color: isError ? AppColors.googleRed : AppColors.googleGreen,
+        ),
       ),
       child: Row(
         children: [
+          Icon(
+            isError ? Icons.error_outline : Icons.check_circle_outline,
+            size: 18,
+            color: isError ? AppColors.onTintRed : AppColors.onTintGreen,
+          ),
+          const SizedBox(width: 10),
           Expanded(
-            child: Text(message, style: AppTypography.bodySm(color: color)),
+            child: Text(
+              message,
+              style: AppTypography.bodySm(
+                color: isError ? AppColors.onTintRed : AppColors.onTintGreen,
+              ),
+            ),
           ),
           IconButton(
             onPressed: onClose,
-            icon: Icon(Icons.close, size: 16, color: color),
+            icon: Icon(
+              Icons.close,
+              size: 16,
+              color: isError ? AppColors.onTintRed : AppColors.onTintGreen,
+            ),
           ),
         ],
       ),

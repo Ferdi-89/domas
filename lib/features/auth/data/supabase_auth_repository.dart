@@ -133,6 +133,15 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> resetPasswordForEmail({required String email}) async {
+    try {
+      await _client.auth.resetPasswordForEmail(email.trim().toLowerCase());
+    } catch (error) {
+      throw FailureMapper.fromException(error);
+    }
+  }
+
+  @override
   Future<void> signOut() async {
     try {
       await _client.auth.signOut();
@@ -242,6 +251,11 @@ class UnconfiguredAuthRepository implements AuthRepository {
     required String email,
     required String password,
   }) async {
+    throw _unconfiguredError;
+  }
+
+  @override
+  Future<void> resetPasswordForEmail({required String email}) async {
     throw _unconfiguredError;
   }
 

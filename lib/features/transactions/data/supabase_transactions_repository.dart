@@ -147,26 +147,63 @@ class SupabaseTransactionsRepository implements TransactionsRepository {
     required DateTime transactionDate,
     String? description,
     int? accountId,
+    int? budgetId,
   }) async {
+    final effectiveBudgetId = type == TransactionType.expense ? budgetId : null;
+    final trimmedDesc =
+        (description ?? '').trim().isEmpty ? null : description!.trim();
+    final baseParams = <String, dynamic>{
+      'p_category_id': categoryId,
+      'p_type': type.dbValue,
+      'p_amount': amount,
+      'p_transaction_date': _formatDateOnly(transactionDate),
+      'p_description': trimmedDesc,
+      'p_account_id': accountId,
+      'p_source': 'manual',
+      'p_reference_id': null,
+    };
+
     try {
       final result = await _client.rpc(
         'record_transaction_with_account',
         params: <String, dynamic>{
-          'p_category_id': categoryId,
-          'p_type': type.dbValue,
-          'p_amount': amount,
-          'p_transaction_date': _formatDateOnly(transactionDate),
-          'p_description':
-              (description ?? '').trim().isEmpty ? null : description!.trim(),
-          'p_account_id': accountId,
-          'p_source': 'manual',
-          'p_reference_id': null,
+          ...baseParams,
+          'p_budget_id': effectiveBudgetId,
         },
       );
 
       final data = Map<String, dynamic>.from(result as Map);
       final txMap = Map<String, dynamic>.from(data['transaction'] as Map);
       return LedgerTransaction.fromMap(txMap);
+    } on PostgrestException catch (error) {
+      if (error.code == 'PGRST202') {
+        try {
+          final fallbackResult = await _client.rpc(
+            'record_transaction_with_account',
+            params: baseParams,
+          );
+          final data = Map<String, dynamic>.from(fallbackResult as Map);
+          final txMap = Map<String, dynamic>.from(data['transaction'] as Map);
+          var tx = LedgerTransaction.fromMap(txMap);
+          if (effectiveBudgetId != null) {
+            final userId = _requireUserId();
+            final updatedRow = await _client
+                .from('transactions')
+                .update(<String, dynamic>{'budget_id': effectiveBudgetId})
+                .eq('id', tx.id)
+                .eq('user_id', userId)
+                .select()
+                .single();
+            tx = LedgerTransaction.fromMap(
+              Map<String, dynamic>.from(updatedRow),
+            );
+          }
+          return tx;
+        } catch (fallbackError) {
+          throw FailureMapper.fromException(fallbackError);
+        }
+      }
+      throw FailureMapper.fromException(error);
     } catch (error) {
       throw FailureMapper.fromException(error);
     }
@@ -181,25 +218,67 @@ class SupabaseTransactionsRepository implements TransactionsRepository {
     required DateTime transactionDate,
     String? description,
     int? accountId,
+    int? budgetId,
   }) async {
+    final effectiveBudgetId = type == TransactionType.expense ? budgetId : null;
+    final trimmedDesc =
+        (description ?? '').trim().isEmpty ? null : description!.trim();
+    final baseParams = <String, dynamic>{
+      'p_transaction_id': transactionId,
+      'p_category_id': categoryId,
+      'p_type': type.dbValue,
+      'p_amount': amount,
+      'p_transaction_date': _formatDateOnly(transactionDate),
+      'p_description': trimmedDesc,
+      'p_account_id': accountId,
+    };
+
     try {
       final result = await _client.rpc(
         'update_transaction_with_account',
         params: <String, dynamic>{
-          'p_transaction_id': transactionId,
-          'p_category_id': categoryId,
-          'p_type': type.dbValue,
-          'p_amount': amount,
-          'p_transaction_date': _formatDateOnly(transactionDate),
-          'p_description':
-              (description ?? '').trim().isEmpty ? null : description!.trim(),
-          'p_account_id': accountId,
+          ...baseParams,
+          'p_budget_id': effectiveBudgetId,
         },
       );
 
       final data = Map<String, dynamic>.from(result as Map);
       final txMap = Map<String, dynamic>.from(data['transaction'] as Map);
       return LedgerTransaction.fromMap(txMap);
+    } on PostgrestException catch (error) {
+      if (error.code == 'PGRST202') {
+        try {
+          final fallbackResult = await _client.rpc(
+            'update_transaction_with_account',
+            params: baseParams,
+          );
+          final data = Map<String, dynamic>.from(fallbackResult as Map);
+          final txMap = Map<String, dynamic>.from(data['transaction'] as Map);
+          var tx = LedgerTransaction.fromMap(txMap);
+          try {
+            final userId = _requireUserId();
+            final updatedRow = await _client
+                .from('transactions')
+                .update(<String, dynamic>{'budget_id': effectiveBudgetId})
+                .eq('id', tx.id)
+                .eq('user_id', userId)
+                .select()
+                .single();
+            tx = LedgerTransaction.fromMap(
+              Map<String, dynamic>.from(updatedRow),
+            );
+          } on PostgrestException catch (colError) {
+            if (effectiveBudgetId != null ||
+                (colError.code != '42703' && colError.code != 'PGRST204')) {
+              rethrow;
+            }
+          }
+          return tx;
+        } catch (fallbackError) {
+          throw FailureMapper.fromException(fallbackError);
+        }
+      }
+      throw FailureMapper.fromException(error);
     } catch (error) {
       throw FailureMapper.fromException(error);
     }
@@ -265,6 +344,7 @@ class UnconfiguredTransactionsRepository implements TransactionsRepository {
     required DateTime transactionDate,
     String? description,
     int? accountId,
+    int? budgetId,
   }) async {
     throw const AuthFailure('Konfigurasi Supabase belum aktif.');
   }
@@ -278,6 +358,7 @@ class UnconfiguredTransactionsRepository implements TransactionsRepository {
     required DateTime transactionDate,
     String? description,
     int? accountId,
+    int? budgetId,
   }) async {
     throw const AuthFailure('Konfigurasi Supabase belum aktif.');
   }

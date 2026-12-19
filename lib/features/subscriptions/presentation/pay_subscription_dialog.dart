@@ -1,11 +1,10 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/formatters.dart';
-import '../../../core/widgets/brutalist_button.dart';
 import '../../accounts/application/accounts_providers.dart';
 import '../application/subscriptions_providers.dart';
 import '../domain/subscription.dart';
@@ -80,61 +79,77 @@ class _PaySubscriptionDialogState
     );
 
     return Dialog(
+      backgroundColor: AppColors.surfaceLowest,
+      shape: RoundedRectangleBorder(
+        borderRadius: AppBorders.cardRadius,
+        side: const BorderSide(color: AppColors.border),
+      ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 460),
         child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
+          padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                'KONFIRMASI BAYAR LANGGANAN',
-                style: AppTypography.headlineSm(),
+              Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: AppColors.tintGreen,
+                      borderRadius: AppBorders.controlRadius,
+                    ),
+                    child: const Icon(
+                      Icons.payments_outlined,
+                      size: 18,
+                      color: AppColors.onTintGreen,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Konfirmasi Bayar Langganan',
+                      style: AppTypography.headlineSm(),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: AppSpacing.xs),
+              const SizedBox(height: 12),
               Text(
-                'Pembayaran "${widget.subscription.serviceName}" akan dicatat sebagai transaksi pengeluaran (source: subscription) dan memajukan jatuh tempo berikutnya.',
+                'Pembayaran "${widget.subscription.serviceName}" akan dicatat sebagai transaksi pengeluaran dan memajukan jadwal jatuh tempo berikutnya.',
                 style: AppTypography.bodySm(),
               ),
-              const SizedBox(height: AppSpacing.md),
+              const SizedBox(height: 16),
               Container(
-                padding: const EdgeInsets.all(AppSpacing.md),
+                padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
-                  border: Border.all(color: AppColors.border, width: 1),
+                  borderRadius: AppBorders.controlRadius,
+                  border: Border.all(color: AppColors.border),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'NOMINAL TAGIHAN',
-                      style: AppTypography.labelSm(
-                        color: AppColors.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
+                    Text('Nominal Tagihan', style: AppTypography.labelMd()),
+                    const SizedBox(height: 4),
                     Text(
                       CurrencyFormatter.formatIdr(widget.subscription.amount),
                       style: AppTypography.headlineMd(),
                     ),
-                    const SizedBox(height: AppSpacing.xs),
+                    const SizedBox(height: 6),
                     Text(
-                      'Jatuh tempo: ${DateFormatter.formatShort(widget.subscription.nextDueDate)} -> ${DateFormatter.formatShort(nextCycleDate)}',
+                      'Jatuh tempo: ${DateFormatter.formatShort(widget.subscription.nextDueDate)} → ${DateFormatter.formatShort(nextCycleDate)}',
                       style: AppTypography.bodySm(),
                     ),
                   ],
                 ),
               ),
               if (activeAccounts.isNotEmpty) ...[
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  'POTONG SALDO AKUN KAS',
-                  style: AppTypography.labelSm(
-                    color: AppColors.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xs),
+                const SizedBox(height: 16),
+                Text('Potong Saldo Akun Kas', style: AppTypography.labelMd()),
+                const SizedBox(height: 6),
                 DropdownButtonFormField<int?>(
                   initialValue: _selectedAccountId,
                   isExpanded: true,
@@ -148,6 +163,8 @@ class _PaySubscriptionDialogState
                         value: a.id,
                         child: Text(
                           '${a.name} (${CurrencyFormatter.formatIdr(a.balance)})',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ),
@@ -155,24 +172,29 @@ class _PaySubscriptionDialogState
                   onChanged: (val) => setState(() => _selectedAccountId = val),
                 ),
               ],
-              const SizedBox(height: AppSpacing.lg),
+              const SizedBox(height: 24),
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  BrutalistButton(
-                    label: 'BATAL',
-                    variant: BrutalistButtonVariant.secondary,
-                    compact: true,
+                  OutlinedButton(
                     onPressed: subsState.isSubmitting
                         ? null
                         : () => Navigator.of(context).pop(false),
+                    child: const Text('Batal'),
                   ),
-                  const SizedBox(width: AppSpacing.sm),
-                  BrutalistButton(
-                    label: 'KONFIRMASI BAYAR',
-                    compact: true,
-                    isLoading: subsState.isSubmitting,
-                    onPressed: _confirm,
+                  const SizedBox(width: 10),
+                  FilledButton(
+                    onPressed: subsState.isSubmitting ? null : _confirm,
+                    child: subsState.isSubmitting
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppColors.onPrimary,
+                            ),
+                          )
+                        : const Text('Konfirmasi Bayar'),
                   ),
                 ],
               ),

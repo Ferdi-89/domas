@@ -1,14 +1,11 @@
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/formatters.dart';
-import '../../../core/widgets/brutalist_button.dart';
-import '../../../core/widgets/brutalist_checkbox.dart';
-import '../../../core/widgets/brutalist_input.dart';
 import '../../accounts/application/accounts_providers.dart';
 import '../../transactions/application/transactions_providers.dart';
 import '../../transactions/domain/ledger_transaction.dart';
@@ -70,7 +67,8 @@ class _SubscriptionFormDialogState
       text: (existing?.reminderDaysBefore ?? 3).toString(),
     );
     _cycle = existing?.billingCycle ?? BillingCycle.monthly;
-    _nextDueDate = existing?.nextDueDate ?? DateTime(now.year, now.month, now.day);
+    _nextDueDate =
+        existing?.nextDueDate ?? DateTime(now.year, now.month, now.day);
     _isActive = existing?.isActive ?? true;
     _selectedCategoryId = existing?.categoryId;
     _selectedAccountId = existing?.accountId;
@@ -111,7 +109,9 @@ class _SubscriptionFormDialogState
     setState(() => _localError = null);
     if (!(_formKey.currentState?.validate() ?? false)) return;
     if (_selectedCategoryId == null) {
-      setState(() => _localError = 'Pilih kategori pengeluaran terlebih dahulu.');
+      setState(
+        () => _localError = 'Pilih kategori pengeluaran terlebih dahulu.',
+      );
       return;
     }
 
@@ -159,50 +159,63 @@ class _SubscriptionFormDialogState
         .accounts
         .where((a) => a.isActive)
         .toList(growable: false);
+    final isEdit = widget.existing != null;
 
     return Dialog(
+      backgroundColor: AppColors.surfaceLowest,
+      shape: RoundedRectangleBorder(
+        borderRadius: AppBorders.cardRadius,
+        side: const BorderSide(color: AppColors.border),
+      ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 520, maxHeight: 700),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.lg,
-                vertical: AppSpacing.md,
-              ),
-              decoration: const BoxDecoration(
-                color: AppColors.primary,
-                border: Border(
-                  bottom: BorderSide(color: AppColors.borderActive, width: 1),
-                ),
-              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 20, 16, 16),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: AppColors.tintBlue,
+                      borderRadius: AppBorders.controlRadius,
+                    ),
+                    child: const Icon(
+                      Icons.autorenew_rounded,
+                      size: 18,
+                      color: AppColors.onTintBlue,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      widget.existing == null
-                          ? 'TAMBAH LANGGANAN BERKALA'
-                          : 'UBAH LANGGANAN BERKALA',
-                      style: AppTypography.headlineSm(
-                        color: AppColors.onPrimary,
-                      ),
+                      isEdit
+                          ? 'Ubah Langganan Berkala'
+                          : 'Tambah Langganan Berkala',
+                      style: AppTypography.headlineSm(),
                     ),
                   ),
                   IconButton(
                     onPressed: subsState.isSubmitting
                         ? null
                         : () => Navigator.of(context).pop(false),
-                    icon: const Icon(Icons.close, color: AppColors.onPrimary),
+                    icon: const Icon(
+                      Icons.close,
+                      size: 20,
+                      color: AppColors.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ),
             ),
+            const Divider(height: 1, color: AppColors.border),
             Flexible(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(AppSpacing.lg),
+                padding: const EdgeInsets.all(24),
                 child: Form(
                   key: _formKey,
                   child: Column(
@@ -210,54 +223,64 @@ class _SubscriptionFormDialogState
                     children: [
                       if (_localError != null) ...[
                         Container(
-                          padding: const EdgeInsets.all(AppSpacing.sm),
+                          padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: AppColors.dangerRedTint,
-                            border: Border.all(
-                              color: AppColors.dangerRed,
-                              width: 1,
-                            ),
+                            color: AppColors.tintRed,
+                            borderRadius: AppBorders.controlRadius,
+                            border: Border.all(color: AppColors.googleRed),
                           ),
                           child: Text(
                             _localError!,
                             style: AppTypography.bodySm(
-                              color: AppColors.dangerRed,
+                              color: AppColors.onTintRed,
                             ),
                           ),
                         ),
-                        const SizedBox(height: AppSpacing.md),
+                        const SizedBox(height: 16),
                       ],
-                      BrutalistInput(
+                      Text(
+                        'Nama Layanan / Tagihan Rutin',
+                        style: AppTypography.labelMd(),
+                      ),
+                      const SizedBox(height: 6),
+                      TextFormField(
                         controller: _nameController,
-                        label: 'Nama Layanan / Tagihan Rutin',
-                        hintText: 'Contoh: WiFi Kosan, Spotify Student',
+                        style: AppTypography.bodyMd(),
+                        decoration: const InputDecoration(
+                          hintText: 'Contoh: WiFi Kosan, Spotify Student',
+                        ),
                         validator: (v) => (v == null || v.trim().isEmpty)
                             ? 'Nama layanan wajib diisi.'
                             : null,
                       ),
-                      const SizedBox(height: AppSpacing.md),
-                      BrutalistInput(
+                      const SizedBox(height: 16),
+                      Text('Nominal Tagihan', style: AppTypography.labelMd()),
+                      const SizedBox(height: 6),
+                      TextFormField(
                         controller: _amountController,
-                        label: 'Nominal Tagihan',
-                        prefixText: 'Rp',
                         keyboardType: TextInputType.number,
                         inputFormatters: [
                           FilteringTextInputFormatter.digitsOnly,
                         ],
+                        style: AppTypography.bodyMd(),
+                        decoration: const InputDecoration(
+                          prefixText: 'Rp ',
+                          hintText: '150000',
+                        ),
                         validator: (v) {
                           final val = double.tryParse((v ?? '').trim()) ?? 0;
-                          if (val <= 0) return 'Nominal harus lebih dari Rp 0.';
+                          if (val <= 0) {
+                            return 'Nominal harus lebih dari Rp 0.';
+                          }
                           return null;
                         },
                       ),
-                      const SizedBox(height: AppSpacing.md),
+                      const SizedBox(height: 16),
                       Text(
-                        'KATEGORI PENGELUARAN',
-                        style: AppTypography.labelSm(
-                          color: AppColors.onSurfaceVariant,
-                        ),
+                        'Kategori Pengeluaran',
+                        style: AppTypography.labelMd(),
                       ),
-                      const SizedBox(height: AppSpacing.xs),
+                      const SizedBox(height: 6),
                       DropdownButtonFormField<int?>(
                         initialValue: expenseCats.any(
                           (c) => c.id == _selectedCategoryId,
@@ -269,22 +292,24 @@ class _SubscriptionFormDialogState
                             .map(
                               (c) => DropdownMenuItem<int?>(
                                 value: c.id,
-                                child: Text(c.name),
+                                child: Text(
+                                  c.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
                             )
                             .toList(growable: false),
                         onChanged: (val) =>
                             setState(() => _selectedCategoryId = val),
                       ),
-                      const SizedBox(height: AppSpacing.md),
+                      const SizedBox(height: 16),
                       if (activeAccounts.isNotEmpty) ...[
                         Text(
-                          'AKUN KAS PEMBAYARAN DEFAULT (OPSIONAL)',
-                          style: AppTypography.labelSm(
-                            color: AppColors.onSurfaceVariant,
-                          ),
+                          'Akun Kas Default (Opsional)',
+                          style: AppTypography.labelMd(),
                         ),
-                        const SizedBox(height: AppSpacing.xs),
+                        const SizedBox(height: 6),
                         DropdownButtonFormField<int?>(
                           initialValue: activeAccounts.any(
                             (a) => a.id == _selectedAccountId,
@@ -300,22 +325,21 @@ class _SubscriptionFormDialogState
                             ...activeAccounts.map(
                               (a) => DropdownMenuItem<int?>(
                                 value: a.id,
-                                child: Text(a.name),
+                                child: Text(
+                                  a.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
                             ),
                           ],
                           onChanged: (val) =>
                               setState(() => _selectedAccountId = val),
                         ),
-                        const SizedBox(height: AppSpacing.md),
+                        const SizedBox(height: 16),
                       ],
-                      Text(
-                        'SIKLUS TAGIHAN',
-                        style: AppTypography.labelSm(
-                          color: AppColors.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
+                      Text('Siklus Tagihan', style: AppTypography.labelMd()),
+                      const SizedBox(height: 6),
                       DropdownButtonFormField<BillingCycle>(
                         initialValue: _cycle,
                         isExpanded: true,
@@ -331,124 +355,146 @@ class _SubscriptionFormDialogState
                           if (val != null) setState(() => _cycle = val);
                         },
                       ),
-                      const SizedBox(height: AppSpacing.md),
-                      Wrap(
-                        spacing: AppSpacing.md,
-                        runSpacing: AppSpacing.md,
+                      const SizedBox(height: 16),
+                      Row(
                         children: [
-                          SizedBox(
-                            width: 140,
-                            child: BrutalistInput(
-                              controller: _dueDayController,
-                              label: 'Tanggal Siklus',
-                              keyboardType: TextInputType.number,
-                              inputFormatters: [
-                                FilteringTextInputFormatter.digitsOnly,
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Tanggal Siklus',
+                                  style: AppTypography.labelMd(),
+                                ),
+                                const SizedBox(height: 6),
+                                TextFormField(
+                                  controller: _dueDayController,
+                                  keyboardType: TextInputType.number,
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.digitsOnly,
+                                  ],
+                                  style: AppTypography.bodyMd(),
+                                ),
                               ],
                             ),
                           ),
-                          SizedBox(
-                            width: 160,
-                            child: BrutalistInput(
-                              controller: _reminderDaysController,
-                              label: 'Pengingat (H-Hari)',
-                              keyboardType: TextInputType.number,
-                              inputFormatters: [
-                                FilteringTextInputFormatter.digitsOnly,
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Pengingat (H-Hari)',
+                                  style: AppTypography.labelMd(),
+                                ),
+                                const SizedBox(height: 6),
+                                TextFormField(
+                                  controller: _reminderDaysController,
+                                  keyboardType: TextInputType.number,
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.digitsOnly,
+                                  ],
+                                  style: AppTypography.bodyMd(),
+                                ),
                               ],
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: AppSpacing.md),
+                      const SizedBox(height: 16),
                       Text(
-                        'JATUH TEMPO BERIKUTNYA',
-                        style: AppTypography.labelSm(
-                          color: AppColors.onSurfaceVariant,
-                        ),
+                        'Jatuh Tempo Berikutnya',
+                        style: AppTypography.labelMd(),
                       ),
-                      const SizedBox(height: AppSpacing.xs),
-                      InkWell(
-                        onTap: _pickDate,
-                        child: Container(
-                          height: AppSpacing.inputMinHeight,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.md,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.surfaceLowest,
-                            border: Border.all(
-                              color: AppColors.border,
-                              width: 1,
+                      const SizedBox(height: 6),
+                      Material(
+                        color: AppColors.surfaceLowest,
+                        borderRadius: AppBorders.controlRadius,
+                        child: InkWell(
+                          onTap: _pickDate,
+                          borderRadius: AppBorders.controlRadius,
+                          child: Container(
+                            height: AppSpacing.inputMinHeight,
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            decoration: BoxDecoration(
+                              borderRadius: AppBorders.controlRadius,
+                              border: Border.all(color: AppColors.border),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  DateFormatter.formatShort(_nextDueDate),
+                                  style: AppTypography.bodyMd(),
+                                ),
+                                const Icon(
+                                  Icons.calendar_today_outlined,
+                                  size: 16,
+                                  color: AppColors.onSurfaceVariant,
+                                ),
+                              ],
                             ),
                           ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      InkWell(
+                        onTap: () => setState(() => _isActive = !_isActive),
+                        borderRadius: AppBorders.controlRadius,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
                           child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                DateFormatter.formatShort(_nextDueDate),
-                                style: AppTypography.bodyMd(
-                                  color: AppColors.primary,
+                              Checkbox(
+                                value: _isActive,
+                                onChanged: (next) =>
+                                    setState(() => _isActive = next ?? true),
+                                activeColor: AppColors.primary,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(4),
                                 ),
                               ),
-                              const Icon(
-                                Icons.calendar_today,
-                                size: 16,
-                                color: AppColors.onSurfaceVariant,
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  'Langganan aktif (tampilkan pengingat jatuh tempo)',
+                                  style: AppTypography.bodyMd(),
+                                ),
                               ),
                             ],
                           ),
                         ),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      Row(
-                        children: [
-                          BrutalistCheckbox(
-                            value: _isActive,
-                            onChanged: (next) =>
-                                setState(() => _isActive = next),
-                          ),
-                          const SizedBox(width: AppSpacing.sm),
-                          Expanded(
-                            child: Text(
-                              'Langganan Aktif (tampilkan pengingat jatuh tempo)',
-                              style: AppTypography.bodySm(
-                                color: AppColors.primary,
-                              ),
-                            ),
-                          ),
-                        ],
                       ),
                     ],
                   ),
                 ),
               ),
             ),
-            Container(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              decoration: const BoxDecoration(
-                color: AppColors.surface,
-                border: Border(
-                  top: BorderSide(color: AppColors.border, width: 1),
-                ),
-              ),
+            const Divider(height: 1, color: AppColors.border),
+            Padding(
+              padding: const EdgeInsets.all(20),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  BrutalistButton(
-                    label: 'BATAL',
-                    variant: BrutalistButtonVariant.secondary,
-                    compact: true,
+                  OutlinedButton(
                     onPressed: subsState.isSubmitting
                         ? null
                         : () => Navigator.of(context).pop(false),
+                    child: const Text('Batal'),
                   ),
-                  const SizedBox(width: AppSpacing.sm),
-                  BrutalistButton(
-                    label: 'SIMPAN',
-                    compact: true,
-                    isLoading: subsState.isSubmitting,
-                    onPressed: _submit,
+                  const SizedBox(width: 10),
+                  FilledButton(
+                    onPressed: subsState.isSubmitting ? null : _submit,
+                    child: subsState.isSubmitting
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppColors.onPrimary,
+                            ),
+                          )
+                        : const Text('Simpan'),
                   ),
                 ],
               ),

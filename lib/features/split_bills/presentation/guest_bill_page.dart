@@ -1,6 +1,6 @@
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/errors/app_failure.dart';
@@ -8,13 +8,11 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/formatters.dart';
-import '../../../core/widgets/brutalist_badge.dart';
-import '../../../core/widgets/brutalist_button.dart';
-import '../../../core/widgets/mascot_widget.dart';
 import '../application/guest_bill_providers.dart';
 import '../domain/guest_bill.dart';
 
-/// Halaman publik read-only Struk Digital Tamu (`/guest/bill/:token`, `06_guest_webview`, `UC-23`).
+/// Halaman publik read-only Struk Digital Tamu (`/guest/bill/:token`)
+/// bergaya Minimalis Modern DOMAS dan responsif tanpa overflow di mobile.
 class GuestBillPage extends ConsumerStatefulWidget {
   const GuestBillPage({
     super.key,
@@ -33,7 +31,9 @@ class _GuestBillPageState extends ConsumerState<GuestBillPage> {
 
   Future<void> _copyPaymentTarget(GuestSplitBill bill) async {
     final target = bill.copyablePaymentTarget ?? bill.displayPaymentInstruction;
-    await Clipboard.setData(ClipboardData(text: target));
+    try {
+      await Clipboard.setData(ClipboardData(text: target));
+    } catch (_) {}
     if (!mounted) return;
     setState(() => _copiedPayment = true);
     ScaffoldMessenger.of(context).showSnackBar(
@@ -51,9 +51,8 @@ class _GuestBillPageState extends ConsumerState<GuestBillPage> {
     GuestBillMember? selectedMember,
   ) async {
     final amount = selectedMember?.amountOwed ?? bill.totalAmount;
-    final senderLabel = selectedMember != null
-        ? ' (${selectedMember.name})'
-        : '';
+    final senderLabel =
+        selectedMember != null ? ' (${selectedMember.name})' : '';
     final organizer = bill.organizerName?.trim();
     final greeting = (organizer != null && organizer.isNotEmpty)
         ? 'Halo $organizer,'
@@ -69,7 +68,9 @@ class _GuestBillPageState extends ConsumerState<GuestBillPage> {
       mode: LaunchMode.externalApplication,
     );
     if (!launched && mounted) {
-      await Clipboard.setData(ClipboardData(text: message));
+      try {
+        await Clipboard.setData(ClipboardData(text: message));
+      } catch (_) {}
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -84,20 +85,23 @@ class _GuestBillPageState extends ConsumerState<GuestBillPage> {
   @override
   Widget build(BuildContext context) {
     final billAsync = ref.watch(guestBillProvider(widget.guestToken));
+    final width = MediaQuery.sizeOf(context).width;
+    final isCompact = width < 440;
 
     return Scaffold(
       backgroundColor: AppColors.surface,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.md),
+          padding: EdgeInsets.all(isCompact ? 16 : 24),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 512),
+              constraints: const BoxConstraints(maxWidth: 520),
               child: Container(
-                padding: const EdgeInsets.all(AppSpacing.lg),
+                padding: EdgeInsets.all(isCompact ? 18 : 24),
                 decoration: BoxDecoration(
                   color: AppColors.surfaceLowest,
-                  border: Border.all(color: AppColors.border, width: 1),
+                  borderRadius: AppBorders.cardRadius,
+                  border: Border.all(color: AppColors.border),
                 ),
                 child: billAsync.when(
                   loading: _buildLoadingState,
@@ -106,7 +110,7 @@ class _GuestBillPageState extends ConsumerState<GuestBillPage> {
                     if (bill == null) {
                       return _buildNotFoundState();
                     }
-                    return _buildReceiptBody(bill);
+                    return _buildReceiptBody(bill, isCompact: isCompact);
                   },
                 ),
               ),
@@ -118,12 +122,8 @@ class _GuestBillPageState extends ConsumerState<GuestBillPage> {
   }
 
   Widget _buildLoadingState() {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceLowest,
-        border: Border.all(color: AppColors.primary, width: 1),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -132,15 +132,15 @@ class _GuestBillPageState extends ConsumerState<GuestBillPage> {
             height: 28,
             child: CircularProgressIndicator(strokeWidth: 2.5),
           ),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: 16),
           Text(
-            'MEMUAT STRUK DIGITAL...',
-            style: AppTypography.labelLg(),
+            'Memuat Struk Digital...',
+            style: AppTypography.titleMd(),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: AppSpacing.xs),
+          const SizedBox(height: 4),
           Text(
-            'Memverifikasi token struk publik INISIATOR secara aman.',
+            'Memverifikasi tautan struk publik DOMAS secara aman.',
             style: AppTypography.bodySm(),
             textAlign: TextAlign.center,
           ),
@@ -150,46 +150,54 @@ class _GuestBillPageState extends ConsumerState<GuestBillPage> {
   }
 
   Widget _buildNotFoundState() {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceLowest,
-        border: Border.all(color: AppColors.primary, width: 1),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 12),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const MascotWidget(
-            mascot: InisiatorMascot.tidur,
-            width: 88,
+          Container(
+            width: 52,
             height: 52,
+            decoration: BoxDecoration(
+              color: AppColors.tintRed,
+              borderRadius: AppBorders.cardRadius,
+            ),
+            child: const Icon(
+              Icons.receipt_long_outlined,
+              size: 26,
+              color: AppColors.onTintRed,
+            ),
           ),
-          const SizedBox(height: AppSpacing.md),
-          const BrutalistBadge(
-            label: 'STRUK TIDAK DITEMUKAN',
-            tone: BrutalistBadgeTone.danger,
-            compact: true,
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: AppColors.tintRed,
+              borderRadius: BorderRadius.circular(9999),
+            ),
+            child: Text(
+              'Struk Tidak Ditemukan',
+              style: AppTypography.labelSm(color: AppColors.onTintRed),
+            ),
           ),
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: 10),
           Text(
             'Tautan Struk Tidak Valid atau Sudah Dihapus',
             style: AppTypography.headlineSm(),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: AppSpacing.xs),
+          const SizedBox(height: 6),
           Text(
             'Pastikan tautan Guest Link yang Anda buka benar, atau minta penyelenggara mengirimkan ulang tautan terbaru.',
             style: AppTypography.bodySm(),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: AppSpacing.md),
-          BrutalistButton(
-            label: 'MUAT ULANG',
-            icon: Icons.refresh,
-            variant: BrutalistButtonVariant.secondary,
-            compact: true,
+          const SizedBox(height: 18),
+          OutlinedButton.icon(
             onPressed: () =>
                 ref.invalidate(guestBillProvider(widget.guestToken)),
+            icon: const Icon(Icons.refresh, size: 18),
+            label: const Text('Muat Ulang'),
           ),
         ],
       ),
@@ -198,55 +206,56 @@ class _GuestBillPageState extends ConsumerState<GuestBillPage> {
 
   Widget _buildErrorState(Object error) {
     final failure = FailureMapper.fromException(error);
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.xl),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceLowest,
-        border: Border.all(color: AppColors.dangerRed, width: 1),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 12),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const MascotWidget(
-            mascot: InisiatorMascot.tidur,
-            width: 88,
+          Container(
+            width: 52,
             height: 52,
+            decoration: BoxDecoration(
+              color: AppColors.tintRed,
+              borderRadius: AppBorders.cardRadius,
+            ),
+            child: const Icon(
+              Icons.error_outline,
+              size: 26,
+              color: AppColors.onTintRed,
+            ),
           ),
-          const SizedBox(height: AppSpacing.md),
-          const BrutalistBadge(
-            label: 'GAGAL MEMUAT STRUK',
-            tone: BrutalistBadgeTone.danger,
-            compact: true,
-          ),
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: 14),
           Text(
-            failure.message,
-            style: AppTypography.bodySm(color: AppColors.dangerRed),
+            'Gagal Memuat Struk',
+            style: AppTypography.headlineSm(),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: AppSpacing.md),
-          BrutalistButton(
-            label: 'COBA LAGI',
-            icon: Icons.refresh,
-            compact: true,
+          const SizedBox(height: 6),
+          Text(
+            failure.message,
+            style: AppTypography.bodySm(color: AppColors.onTintRed),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 18),
+          FilledButton.icon(
             onPressed: () =>
                 ref.invalidate(guestBillProvider(widget.guestToken)),
+            icon: const Icon(Icons.refresh, size: 18),
+            label: const Text('Coba Lagi'),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildReceiptBody(GuestSplitBill bill) {
+  Widget _buildReceiptBody(GuestSplitBill bill, {required bool isCompact}) {
     final GuestBillMember? selectedMember;
     if (_selectedMemberName != null) {
       selectedMember = bill.members
           .where((m) => m.name == _selectedMemberName)
           .firstOrNull;
     } else {
-      selectedMember = bill.members
-              .where((m) => !m.isPaid)
-              .firstOrNull ??
+      selectedMember = bill.members.where((m) => !m.isPaid).firstOrNull ??
           bill.members.firstOrNull;
     }
 
@@ -254,538 +263,546 @@ class _GuestBillPageState extends ConsumerState<GuestBillPage> {
         selectedMember != null ? selectedMember.isPaid : bill.isAllPaid;
     final highlightAmount = selectedMember?.amountOwed ?? bill.totalAmount;
     final highlightTitle = selectedMember != null
-        ? 'TOTAL TAGIHAN (${selectedMember.name.toUpperCase()})'
-        : 'TOTAL TAGIHAN STRUK';
+        ? 'Total Tagihan (${selectedMember.name})'
+        : 'Total Tagihan Struk';
     final copyTarget = bill.copyablePaymentTarget;
 
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceLowest,
-        border: Border.all(color: AppColors.primary, width: 1),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Header: Mascot + INISIATOR // DIGITAL RECEIPT + Status Badge
-          Container(
-            padding: const EdgeInsets.only(bottom: AppSpacing.md),
-            decoration: const BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: AppColors.primary, width: 1),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Header: DOMAS Brand + Ref + Status Pill (never overflows on 375px)
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: AppColors.primary,
+                borderRadius: AppBorders.controlRadius,
+              ),
+              child: const Icon(
+                Icons.account_balance_wallet,
+                color: AppColors.onPrimary,
+                size: 18,
               ),
             ),
-            child: Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      padding: const EdgeInsets.all(2),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: AppColors.primary, width: 1),
-                      ),
-                      child: const MascotWidget(
-                        mascot: InisiatorMascot.hitamPetak,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Flexible(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'INISIATOR // DIGITAL RECEIPT',
-                            style: AppTypography.labelSm(
-                              color: AppColors.onSurfaceVariant,
-                            ),
-                          ),
-                          Text(
-                            'REF: ${bill.shortRef}',
-                            style: AppTypography.bodySm(
-                              color: AppColors.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                BrutalistBadge(
-                  label: bill.isAllPaid ? 'LUNAS' : 'BELUM LUNAS',
-                  tone: bill.isAllPaid
-                      ? BrutalistBadgeTone.safe
-                      : BrutalistBadgeTone.danger,
-                  compact: false,
-                ),
-              ],
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'DOMAS · Struk Digital',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.titleSm(),
+                  ),
+                  Text(
+                    'Ref: ${bill.shortRef}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.monoMd().copyWith(fontSize: 11),
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.md),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color:
+                    bill.isAllPaid ? AppColors.tintGreen : AppColors.tintYellow,
+                borderRadius: BorderRadius.circular(9999),
+              ),
+              child: Text(
+                bill.isAllPaid ? 'Lunas' : 'Belum Lunas',
+                style: AppTypography.labelMd(
+                  color: bill.isAllPaid
+                      ? AppColors.onTintGreen
+                      : AppColors.onTintYellow,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        const Divider(height: 1, color: AppColors.border),
+        const SizedBox(height: 16),
 
-          // Event Title & Metadata
-          Text(
-            bill.title,
-            style: AppTypography.displayLgMobile(),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Wrap(
-            spacing: AppSpacing.xs,
-            runSpacing: 2,
-            children: [
+        // Title & Metadata
+        Text(bill.title, style: AppTypography.headlineMd()),
+        const SizedBox(height: 4),
+        Wrap(
+          spacing: 6,
+          runSpacing: 2,
+          children: [
+            if (bill.createdAt != null)
+              Text(
+                DateFormatter.formatDateTimeWib(bill.createdAt!),
+                style: AppTypography.bodySm(),
+              ),
+            if (bill.organizerName != null &&
+                bill.organizerName!.trim().isNotEmpty) ...[
               if (bill.createdAt != null)
-                Text(
-                  DateFormatter.formatDateTimeWib(bill.createdAt!),
-                  style: AppTypography.bodySm(),
-                ),
-              if (bill.organizerName != null &&
-                  bill.organizerName!.trim().isNotEmpty) ...[
-                if (bill.createdAt != null)
-                  Text('•', style: AppTypography.bodySm()),
-                Text(
-                  'Penyelenggara: ${bill.organizerName!.trim()}',
-                  style: AppTypography.bodySm(color: AppColors.primary),
-                ),
-              ],
+                Text('·', style: AppTypography.bodySm()),
+              Text(
+                'Penyelenggara: ${bill.organizerName!.trim()}',
+                style: AppTypography.bodySm(color: AppColors.primary),
+              ),
             ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Container(height: 1, color: AppColors.primary),
-          const SizedBox(height: AppSpacing.md),
+          ],
+        ),
+        const SizedBox(height: 18),
 
-          // Highlight Box (Total Tagihan Anda)
-          if (bill.members.length > 1) ...[
-            Text(
-              'PILIH NAMA ANDA UNTUK CEK PORSI',
-              style: AppTypography.labelSm(color: AppColors.onSurfaceVariant),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Wrap(
-              spacing: AppSpacing.xs,
-              runSpacing: AppSpacing.xs,
-              children: bill.members.map((m) {
-                final isSelected = selectedMember?.name == m.name;
-                return InkWell(
+        // Member Selector Chips
+        if (bill.members.length > 1) ...[
+          Text('Pilih namamu untuk cek porsi', style: AppTypography.labelMd()),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: bill.members.map((m) {
+              final isSelected = selectedMember?.name == m.name;
+              return Material(
+                color: isSelected
+                    ? AppColors.tintBlue
+                    : AppColors.surfaceLowest,
+                borderRadius: BorderRadius.circular(9999),
+                child: InkWell(
                   onTap: () => setState(() => _selectedMemberName = m.name),
+                  borderRadius: BorderRadius.circular(9999),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
+                      horizontal: 12,
+                      vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: isSelected
-                          ? AppColors.primary
-                          : AppColors.surfaceLowest,
+                      borderRadius: BorderRadius.circular(9999),
                       border: Border.all(
-                        color:
-                            isSelected ? AppColors.primary : AppColors.border,
-                        width: 1,
+                        color: isSelected
+                            ? AppColors.googleBlue
+                            : AppColors.border,
                       ),
                     ),
                     child: Text(
                       m.name,
-                      style: AppTypography.labelSm(
+                      style: AppTypography.labelMd(
                         color: isSelected
-                            ? AppColors.onPrimary
-                            : AppColors.onSurface,
+                            ? AppColors.onTintBlue
+                            : AppColors.onSurfaceVariant,
                       ),
                     ),
+                  ),
+                ),
+              );
+            }).toList(growable: false),
+          ),
+          const SizedBox(height: 14),
+        ],
+
+        // Highlight Amount Card
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: isHighlightPaid ? AppColors.tintGreen : AppColors.tintBlue,
+            borderRadius: AppBorders.cardRadius,
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                highlightTitle,
+                style: AppTypography.labelMd(
+                  color: isHighlightPaid
+                      ? AppColors.onTintGreen
+                      : AppColors.onTintBlue,
+                ),
+              ),
+              const SizedBox(height: 6),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  CurrencyFormatter.formatIdr(highlightAmount),
+                  style: isCompact
+                      ? AppTypography.displayLgMobile()
+                      : AppTypography.displayLg(),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Icon(
+                    isHighlightPaid
+                        ? Icons.check_circle_outline
+                        : Icons.schedule,
+                    size: 16,
+                    color: isHighlightPaid
+                        ? AppColors.onTintGreen
+                        : AppColors.onTintBlue,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      isHighlightPaid
+                          ? 'Pembayaran telah dikonfirmasi lunas'
+                          : 'Menunggu konfirmasi pembayaran',
+                      style: AppTypography.bodySm(
+                        color: isHighlightPaid
+                            ? AppColors.onTintGreen
+                            : AppColors.onTintBlue,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+
+        // Rincian Item
+        Text('Rincian Item', style: AppTypography.titleSm()),
+        const SizedBox(height: 8),
+        if (bill.items.isEmpty)
+          Text('Tidak ada rincian item terpisah.', style: AppTypography.bodySm())
+        else
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: AppBorders.controlRadius,
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Column(
+              children: bill.items.asMap().entries.map((entry) {
+                final idx = entry.key;
+                final item = entry.value;
+                return Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    border: idx < bill.items.length - 1
+                        ? const Border(
+                            bottom: BorderSide(color: AppColors.border),
+                          )
+                        : null,
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${item.quantity}x ${item.name}',
+                          style: AppTypography.bodyMd(),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        CurrencyFormatter.formatIdr(item.lineTotal),
+                        style: AppTypography.titleSm(),
+                      ),
+                    ],
                   ),
                 );
               }).toList(growable: false),
             ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
+          ),
+        const SizedBox(height: 12),
 
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            decoration: BoxDecoration(
-              color: isHighlightPaid
-                  ? const Color(0xFFEEF7EE)
-                  : AppColors.surfaceLow,
-              border: Border.all(
-                color: isHighlightPaid ? AppColors.safeGreen : AppColors.primary,
-                width: 1,
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceSubtle,
+            borderRadius: AppBorders.controlRadius,
+          ),
+          child: Column(
+            children: [
+              _ReceiptLine(
+                label: 'Subtotal Item',
+                value: CurrencyFormatter.formatIdr(bill.itemsSubtotal),
               ),
+              const SizedBox(height: 4),
+              _ReceiptLine(
+                label: 'Pajak & Service',
+                value: CurrencyFormatter.formatIdr(
+                  bill.taxAmount,
+                  showSign: bill.taxAmount > 0,
+                ),
+              ),
+              const SizedBox(height: 4),
+              _ReceiptLine(
+                label: 'Diskon / Promo',
+                value: bill.discountAmount > 0
+                    ? '-${CurrencyFormatter.formatIdr(bill.discountAmount)}'
+                    : 'Rp 0',
+                valueColor: bill.discountAmount > 0
+                    ? AppColors.onTintGreen
+                    : AppColors.onSurfaceVariant,
+              ),
+              if (bill.roundingAdjustment.abs() > 0.001) ...[
+                const SizedBox(height: 4),
+                _ReceiptLine(
+                  label: 'Pembulatan Kasir',
+                  value: CurrencyFormatter.formatIdr(
+                    bill.roundingAdjustment,
+                    showSign: true,
+                  ),
+                ),
+              ],
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 8),
+                child: Divider(height: 1, color: AppColors.border),
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text('Total Akhir', style: AppTypography.titleSm()),
+                  ),
+                  Text(
+                    CurrencyFormatter.formatIdr(bill.totalAmount),
+                    style: AppTypography.titleMd(),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+
+        if (bill.members.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          Text(
+            'Status Peserta (${bill.members.length})',
+            style: AppTypography.titleSm(),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: AppBorders.controlRadius,
+              border: Border.all(color: AppColors.border),
             ),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  highlightTitle,
-                  style: AppTypography.labelSm(
-                    color: AppColors.onSurfaceVariant,
+              children: bill.members.asMap().entries.map((entry) {
+                final idx = entry.key;
+                final m = entry.value;
+                return Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
                   ),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  CurrencyFormatter.formatIdr(highlightAmount),
-                  style: AppTypography.displayLg(
-                    color: isHighlightPaid
-                        ? AppColors.safeGreen
-                        : AppColors.primary,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Row(
-                  children: [
-                    Icon(
-                      isHighlightPaid
-                          ? Icons.check_circle_outline
-                          : Icons.schedule,
-                      size: 16,
-                      color: isHighlightPaid
-                          ? AppColors.safeGreen
-                          : AppColors.dangerRed,
-                    ),
-                    const SizedBox(width: AppSpacing.xs),
-                    Expanded(
-                      child: Text(
-                        isHighlightPaid
-                            ? 'Pembayaran telah dikonfirmasi lunas'
-                            : 'Menunggu konfirmasi pembayaran',
-                        style: AppTypography.bodySm(
-                          color: isHighlightPaid
-                              ? AppColors.safeGreen
-                              : AppColors.dangerRed,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-
-          // Rincian Item & Pembulatan
-          Container(
-            padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-            decoration: const BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: AppColors.border, width: 1),
-              ),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'RINCIAN ITEM',
-                  style: AppTypography.labelSm(
-                    color: AppColors.onSurfaceVariant,
-                  ),
-                ),
-                Text(
-                  'JUMLAH',
-                  style: AppTypography.labelSm(
-                    color: AppColors.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (bill.items.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-              child: Text(
-                'Tidak ada rincian item terpisah.',
-                style: AppTypography.bodySm(),
-              ),
-            )
-          else
-            ...bill.items.map(
-              (item) => Container(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-                decoration: const BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(
-                      color: AppColors.surfaceContainer,
-                      width: 1,
-                    ),
-                  ),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        '${item.quantity}x ${item.name}',
-                        style: AppTypography.bodyMd(color: AppColors.onSurface),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Text(
-                      CurrencyFormatter.formatIdr(item.lineTotal),
-                      style: AppTypography.labelLg(color: AppColors.onSurface),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          const SizedBox(height: AppSpacing.sm),
-          _ReceiptLine(
-            label: 'Subtotal Item',
-            value: CurrencyFormatter.formatIdr(bill.itemsSubtotal),
-          ),
-          const SizedBox(height: 4),
-          _ReceiptLine(
-            label: 'Pajak & Service',
-            value: CurrencyFormatter.formatIdr(
-              bill.taxAmount,
-              showSign: bill.taxAmount > 0,
-            ),
-          ),
-          const SizedBox(height: 4),
-          _ReceiptLine(
-            label: 'Diskon / Promo',
-            value: bill.discountAmount > 0
-                ? '-${CurrencyFormatter.formatIdr(bill.discountAmount)}'
-                : 'Rp 0',
-            valueColor: bill.discountAmount > 0
-                ? AppColors.safeGreen
-                : AppColors.onSurfaceVariant,
-          ),
-          if (bill.roundingAdjustment.abs() > 0.001) ...[
-            const SizedBox(height: 4),
-            _ReceiptLine(
-              label: 'Pembulatan Kasir',
-              value: CurrencyFormatter.formatIdr(
-                bill.roundingAdjustment,
-                showSign: true,
-              ),
-            ),
-          ],
-          const SizedBox(height: AppSpacing.sm),
-          Container(
-            padding: const EdgeInsets.only(top: AppSpacing.sm),
-            decoration: const BoxDecoration(
-              border: Border(
-                top: BorderSide(color: AppColors.primary, width: 1),
-              ),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    'TOTAL AKHIR',
-                    style: AppTypography.headlineSm(),
-                  ),
-                ),
-                Text(
-                  CurrencyFormatter.formatIdr(bill.totalAmount),
-                  style: AppTypography.headlineSm(),
-                ),
-              ],
-            ),
-          ),
-
-          if (bill.members.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.lg),
-            Text(
-              'STATUS PESERTA PATUNGAN (${bill.members.length})',
-              style: AppTypography.labelSm(color: AppColors.onSurfaceVariant),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Container(
-              decoration: BoxDecoration(
-                border: Border.all(color: AppColors.border, width: 1),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: bill.members.asMap().entries.map((entry) {
-                  final idx = entry.key;
-                  final m = entry.value;
-                  return Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.sm,
-                      vertical: AppSpacing.xs,
-                    ),
-                    decoration: BoxDecoration(
-                      color: m.isPaid
-                          ? const Color(0xFFEEF7EE)
-                          : AppColors.surfaceLowest,
-                      border: idx < bill.members.length - 1
-                          ? const Border(
-                              bottom: BorderSide(
-                                color: AppColors.border,
-                                width: 1,
-                              ),
-                            )
-                          : null,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            m.name,
-                            style: AppTypography.bodySm(
-                              color: AppColors.primary,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.xs),
-                        Text(
-                          CurrencyFormatter.formatIdr(m.amountOwed),
-                          style: AppTypography.labelLg(),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        BrutalistBadge(
-                          label: m.isPaid ? 'LUNAS' : 'BELUM',
-                          tone: m.isPaid
-                              ? BrutalistBadgeTone.safe
-                              : BrutalistBadgeTone.danger,
-                          compact: true,
-                        ),
-                      ],
-                    ),
-                  );
-                }).toList(growable: false),
-              ),
-            ),
-          ],
-
-          const SizedBox(height: AppSpacing.md),
-
-          // Peeking Cat Mascot on top-right edge of Payment Box
-          const Align(
-            alignment: Alignment.centerRight,
-            child: Padding(
-              padding: EdgeInsets.only(right: AppSpacing.md),
-              child: MascotWidget(
-                mascot: InisiatorMascot.peeking,
-                width: 48,
-                height: 30,
-              ),
-            ),
-          ),
-
-          // Payment Instruction Box
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceLowest,
-              border: Border.all(color: AppColors.border, width: 1),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.account_balance,
-                      size: 16,
-                      color: AppColors.primary,
-                    ),
-                    const SizedBox(width: AppSpacing.xs),
-                    Expanded(
-                      child: Text(
-                        'INSTRUKSI PEMBAYARAN TRANSFER / QRIS',
-                        style: AppTypography.labelSm(color: AppColors.primary),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Container(
-                  padding: const EdgeInsets.all(AppSpacing.sm),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceContainer,
-                    border: Border.all(color: AppColors.border, width: 1),
+                    border: idx < bill.members.length - 1
+                        ? const Border(
+                            bottom: BorderSide(color: AppColors.border),
+                          )
+                        : null,
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Text(
-                        'REKENING TUJUAN',
-                        style: AppTypography.labelSm(
-                          color: AppColors.onSurfaceVariant,
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: m.isPaid
+                              ? AppColors.googleGreen
+                              : AppColors.googleRed,
+                          shape: BoxShape.circle,
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      SelectableText(
-                        bill.displayPaymentInstruction,
-                        style: AppTypography.labelLg(color: AppColors.primary),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              m.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.bodyMd(),
+                            ),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text(
+                                  CurrencyFormatter.formatIdr(m.amountOwed),
+                                  style: AppTypography.titleSm(),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: m.isPaid
+                                        ? AppColors.tintGreen
+                                        : AppColors.tintRed,
+                                    borderRadius: BorderRadius.circular(9999),
+                                  ),
+                                  child: Text(
+                                    m.isPaid ? 'Lunas' : 'Belum',
+                                    style: AppTypography.labelSm(
+                                      color: m.isPaid
+                                          ? AppColors.onTintGreen
+                                          : AppColors.onTintRed,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                BrutalistButton(
-                  label: _copiedPayment
-                      ? 'BERHASIL DISALIN${copyTarget != null ? ' ($copyTarget)' : ''}'
-                      : 'Salin Nomor Rekening',
-                  icon: Icons.copy,
-                  expand: true,
-                  onPressed: () => _copyPaymentTarget(bill),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                BrutalistButton(
-                  label: 'Kirim Bukti Transfer via WhatsApp',
-                  icon: Icons.chat_outlined,
-                  variant: BrutalistButtonVariant.secondary,
-                  expand: true,
-                  onPressed: () =>
-                      _sendProofViaWhatsApp(bill, selectedMember),
-                ),
-              ],
+                );
+              }).toList(growable: false),
             ),
           ),
-          const SizedBox(height: AppSpacing.lg),
+        ],
 
-          // Footer Verification
-          Container(
-            padding: const EdgeInsets.only(top: AppSpacing.md),
-            decoration: const BoxDecoration(
-              border: Border(
-                top: BorderSide(color: AppColors.border, width: 1),
+        const SizedBox(height: 20),
+
+        // Payment Instruction Card
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: AppBorders.cardRadius,
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const Icon(
+                    Icons.account_balance_outlined,
+                    size: 16,
+                    color: AppColors.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Instruksi Pembayaran Transfer / QRIS',
+                      style: AppTypography.labelMd(color: AppColors.primary),
+                    ),
+                  ),
+                ],
               ),
-            ),
-            child: Column(
-              children: [
-                Wrap(
-                  spacing: AppSpacing.xs,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  alignment: WrapAlignment.center,
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceLowest,
+                  borderRadius: AppBorders.controlRadius,
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const MascotWidget(
-                      mascot: InisiatorMascot.hitamPetak,
-                      width: 24,
-                      height: 24,
+                    Text('Rekening Tujuan', style: AppTypography.labelSm()),
+                    const SizedBox(height: 4),
+                    SelectableText(
+                      bill.displayPaymentInstruction,
+                      style: AppTypography.titleSm(color: AppColors.primary),
                     ),
-                    const Icon(
-                      Icons.verified,
-                      size: 14,
-                      color: AppColors.safeGreen,
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: () => _copyPaymentTarget(bill),
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      _copiedPayment ? Icons.check : Icons.content_copy,
+                      size: 18,
                     ),
-                    Text(
-                      'STRUK RESMI INISIATOR',
-                      style: AppTypography.labelSm(
-                        color: AppColors.onSurfaceVariant,
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        _copiedPayment
+                            ? 'Berhasil Disalin${copyTarget != null ? ' ($copyTarget)' : ''}'
+                            : 'Salin Nomor Rekening',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  'VERIFIKASI DIGITAL KAMPUS • TANPA PERLU LOGIN',
-                  style: AppTypography.bodySm(color: AppColors.onSurfaceVariant),
-                  textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton(
+                onPressed: () => _sendProofViaWhatsApp(bill, selectedMember),
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: AppColors.tintGreen,
+                  foregroundColor: AppColors.onTintGreen,
+                  side: const BorderSide(color: AppColors.googleGreen),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
                 ),
-              ],
-            ),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.chat_outlined, size: 18),
+                    SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        'Kirim Bukti Transfer via WhatsApp',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 18),
+
+        // Footer
+        const Divider(height: 1, color: AppColors.border),
+        const SizedBox(height: 12),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.verified_outlined,
+              size: 15,
+              color: AppColors.onTintGreen,
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                'Struk Digital DOMAS · Tanpa Perlu Login',
+                textAlign: TextAlign.center,
+                style: AppTypography.bodySm(),
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -806,17 +823,9 @@ class _ReceiptLine extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Expanded(
-          child: Text(
-            label,
-            style: AppTypography.bodySm(color: AppColors.onSurfaceVariant),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Text(
-          value,
-          style: AppTypography.bodySm(color: valueColor),
-        ),
+        Expanded(child: Text(label, style: AppTypography.bodySm())),
+        const SizedBox(width: 8),
+        Text(value, style: AppTypography.labelMd(color: valueColor)),
       ],
     );
   }

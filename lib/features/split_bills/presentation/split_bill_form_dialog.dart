@@ -1,14 +1,11 @@
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/formatters.dart';
-import '../../../core/widgets/brutalist_badge.dart';
-import '../../../core/widgets/brutalist_button.dart';
-import '../../../core/widgets/brutalist_input.dart';
 import '../../accounts/application/accounts_providers.dart';
 import '../../accounts/domain/cash_account.dart';
 import '../../auth/application/auth_providers.dart';
@@ -16,11 +13,79 @@ import '../application/split_bills_providers.dart';
 import '../domain/bill_calculation_service.dart';
 import '../domain/split_bills_repository.dart';
 
+/// Membuka Floating Right-Side Drawer (desktop/tablet) atau Bottom Sheet (mobile)
+/// untuk membuat Split Bill baru sesuai `tambah_split_bill.html`.
 Future<bool> showSplitBillFormDialog(BuildContext context, WidgetRef ref) async {
-  final saved = await showDialog<bool>(
+  final width = MediaQuery.sizeOf(context).width;
+  if (width >= AppSpacing.tabletBreakpoint) {
+    final saved = await showGeneralDialog<bool>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Tutup jendela buat split bill',
+      barrierColor: AppColors.onSurface.withValues(alpha: 0.30),
+      transitionDuration: const Duration(milliseconds: 220),
+      pageBuilder: (dialogContext, _, _) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: Container(
+                width: 520,
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(dialogContext).height - 32,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceLowest,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: AppColors.border),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.onSurface.withValues(alpha: 0.14),
+                      blurRadius: 28,
+                      offset: const Offset(0, 12),
+                    ),
+                  ],
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: const Material(
+                  color: AppColors.surfaceLowest,
+                  child: _SplitBillDrawerBody(),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+      transitionBuilder: (context, animation, _, child) {
+        final offsetAnimation = Tween<Offset>(
+          begin: const Offset(1.0, 0.0),
+          end: Offset.zero,
+        ).animate(
+          CurvedAnimation(
+            parent: animation,
+            curve: const Cubic(0.2, 0, 0, 1),
+          ),
+        );
+        return SlideTransition(position: offsetAnimation, child: child);
+      },
+    );
+    return saved == true;
+  }
+
+  final saved = await showModalBottomSheet<bool>(
     context: context,
-    barrierDismissible: false,
-    builder: (_) => const _SplitBillFormDialog(),
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: AppColors.surfaceLowest,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      side: BorderSide(color: AppColors.border),
+    ),
+    builder: (_) => const FractionallySizedBox(
+      heightFactor: 0.94,
+      child: _SplitBillDrawerBody(),
+    ),
   );
   return saved == true;
 }
@@ -38,8 +103,11 @@ class _EditableMember {
   final bool isOwner;
   final TextEditingController nameController;
   final TextEditingController phoneController;
+  bool _disposed = false;
 
   void dispose() {
+    if (_disposed) return;
+    _disposed = true;
     nameController.dispose();
     phoneController.dispose();
   }
@@ -62,31 +130,37 @@ class _EditableItem {
   final TextEditingController priceController;
   final TextEditingController quantityController;
   final Set<String> assignedMemberKeys;
+  bool isShared = false;
+  bool _disposed = false;
 
   void dispose() {
+    if (_disposed) return;
+    _disposed = true;
     nameController.dispose();
     priceController.dispose();
     quantityController.dispose();
   }
 }
 
-class _SplitBillFormDialog extends ConsumerStatefulWidget {
-  const _SplitBillFormDialog();
+class _SplitBillDrawerBody extends ConsumerStatefulWidget {
+  const _SplitBillDrawerBody();
 
   @override
-  ConsumerState<_SplitBillFormDialog> createState() =>
-      _SplitBillFormDialogState();
+  ConsumerState<_SplitBillDrawerBody> createState() =>
+      _SplitBillDrawerBodyState();
 }
 
-class _SplitBillFormDialogState extends ConsumerState<_SplitBillFormDialog> {
+class _SplitBillDrawerBodyState extends ConsumerState<_SplitBillDrawerBody> {
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
   final _taxController = TextEditingController(text: '0');
   final _discountController = TextEditingController(text: '0');
   final _paymentInfoController = TextEditingController();
+  final _newMemberController = TextEditingController();
 
   final List<_EditableMember> _members = <_EditableMember>[];
   final List<_EditableItem> _items = <_EditableItem>[];
+  final List<VoidCallback> _pendingDisposals = <VoidCallback>[];
 
   int _seq = 1;
   int? _selectedAccountId;
@@ -96,19 +170,23 @@ class _SplitBillFormDialogState extends ConsumerState<_SplitBillFormDialog> {
   void initState() {
     super.initState();
     final userName =
-        ref.read(authControllerProvider).user?.name.trim() ?? 'Saya (Pembayar)';
+        ref.read(authControllerProvider).user?.name.trim() ?? 'Kamu';
     final ownerKey = 'm_${_seq++}';
     final friendKey = 'm_${_seq++}';
 
     _members.addAll([
-      _EditableMember(key: ownerKey, name: userName, isOwner: true),
+      _EditableMember(
+        key: ownerKey,
+        name: userName.isEmpty ? 'Kamu' : userName,
+        isOwner: true,
+      ),
       _EditableMember(key: friendKey, name: 'Teman 1'),
     ]);
 
     _items.add(
       _EditableItem(
         key: 'i_${_seq++}',
-        assignedKeys: <String>{ownerKey, friendKey},
+        assignedKeys: <String>{ownerKey},
       ),
     );
 
@@ -131,12 +209,17 @@ class _SplitBillFormDialogState extends ConsumerState<_SplitBillFormDialog> {
     _taxController.dispose();
     _discountController.dispose();
     _paymentInfoController.dispose();
+    _newMemberController.dispose();
     for (final m in _members) {
       m.dispose();
     }
     for (final i in _items) {
       i.dispose();
     }
+    for (final disposeFn in _pendingDisposals) {
+      disposeFn();
+    }
+    _pendingDisposals.clear();
     super.dispose();
   }
 
@@ -148,20 +231,25 @@ class _SplitBillFormDialogState extends ConsumerState<_SplitBillFormDialog> {
     return account.name;
   }
 
-  void _addMember() {
+  void _addMember({String? customName}) {
+    final name = (customName ?? '').trim();
     final key = 'm_${_seq++}';
     setState(() {
       _members.add(
         _EditableMember(
           key: key,
-          name: 'Peserta ${_members.length}',
+          name: name.isEmpty ? 'Peserta ${_members.length}' : name,
         ),
       );
-      for (final item in _items) {
-        if (item.assignedMemberKeys.length == _members.length - 1) {
-          item.assignedMemberKeys.add(key);
-        }
-      }
+      _newMemberController.clear();
+    });
+  }
+
+  void _scheduleDispose(VoidCallback disposeFn) {
+    _pendingDisposals.add(disposeFn);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      disposeFn();
+      _pendingDisposals.remove(disposeFn);
     });
   }
 
@@ -172,11 +260,14 @@ class _SplitBillFormDialogState extends ConsumerState<_SplitBillFormDialog> {
       for (final item in _items) {
         item.assignedMemberKeys.remove(member.key);
         if (item.assignedMemberKeys.isEmpty) {
-          item.assignedMemberKeys.addAll(_members.map((m) => m.key));
+          item.assignedMemberKeys.add(_members.first.key);
+        }
+        if (item.assignedMemberKeys.length <= 1) {
+          item.isShared = false;
         }
       }
     });
-    member.dispose();
+    _scheduleDispose(member.dispose);
   }
 
   void _addItem() {
@@ -184,7 +275,7 @@ class _SplitBillFormDialogState extends ConsumerState<_SplitBillFormDialog> {
       _items.add(
         _EditableItem(
           key: 'i_${_seq++}',
-          assignedKeys: _members.map((m) => m.key).toSet(),
+          assignedKeys: <String>{_members.first.key},
         ),
       );
     });
@@ -195,7 +286,7 @@ class _SplitBillFormDialogState extends ConsumerState<_SplitBillFormDialog> {
     setState(() {
       _items.remove(item);
     });
-    item.dispose();
+    _scheduleDispose(item.dispose);
   }
 
   BillCalculationResult _computePreview() {
@@ -279,7 +370,7 @@ class _SplitBillFormDialogState extends ConsumerState<_SplitBillFormDialog> {
       if (price == null || price <= 0) {
         setState(
           () => _localError =
-              'Harga item "${item.nameController.text.trim()}" harus > 0.',
+              'Harga item "${item.nameController.text.trim()}" harus lebih dari Rp 0.',
         );
         return;
       }
@@ -352,573 +443,784 @@ class _SplitBillFormDialogState extends ConsumerState<_SplitBillFormDialog> {
         .where((a) => a.isActive)
         .toList(growable: false);
     final preview = _computePreview();
+    final isCompactMobile =
+        MediaQuery.sizeOf(context).width < AppSpacing.tabletBreakpoint;
 
-    return Dialog(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 780, maxHeight: 760),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.lg,
-                vertical: AppSpacing.md,
-              ),
-              decoration: const BoxDecoration(
-                color: AppColors.primary,
-                border: Border(
-                  bottom: BorderSide(color: AppColors.borderActive, width: 1),
+    return CallbackShortcuts(
+      bindings: <ShortcutActivator, VoidCallback>{
+        const SingleActivator(LogicalKeyboardKey.escape): () {
+          if (!splitState.isSubmitting) {
+            Navigator.of(context).pop(false);
+          }
+        },
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (isCompactMobile)
+            Padding(
+              padding: const EdgeInsets.only(top: 10, bottom: 4),
+              child: Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.outline,
+                    borderRadius: BorderRadius.circular(9999),
+                  ),
                 ),
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'MODUL 04 // ITEMIZED SPLIT BILL WIZARD',
-                          style: AppTypography.labelSm(
-                            color: AppColors.inkMuted,
+            ),
+          // Header (56px mobile / 64px desktop)
+          Container(
+            height: isCompactMobile ? 56 : 64,
+            padding: EdgeInsets.symmetric(horizontal: isCompactMobile ? 16 : 20),
+            decoration: const BoxDecoration(
+              color: AppColors.surfaceLowest,
+              border: Border(bottom: BorderSide(color: AppColors.border)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: AppColors.tintBlue,
+                    borderRadius: AppBorders.controlRadius,
+                  ),
+                  child: const Icon(
+                    Icons.group_add_outlined,
+                    size: 18,
+                    color: AppColors.onTintBlue,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Buat Split Bill',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.titleMd(),
+                  ),
+                ),
+                Material(
+                  color: AppColors.surfaceLowest,
+                  borderRadius: AppBorders.controlRadius,
+                  child: InkWell(
+                    onTap: splitState.isSubmitting
+                        ? null
+                        : () => Navigator.of(context).pop(false),
+                    borderRadius: AppBorders.controlRadius,
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        borderRadius: AppBorders.controlRadius,
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: const Icon(
+                        Icons.close,
+                        size: 20,
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Scrollable Form Body
+          Expanded(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.all(isCompactMobile ? 16 : 20),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (_localError != null) ...[
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppColors.tintRed,
+                          borderRadius: AppBorders.controlRadius,
+                          border: Border.all(color: AppColors.googleRed),
+                        ),
+                        child: Text(
+                          _localError!,
+                          style: AppTypography.bodySm(
+                            color: AppColors.onTintRed,
                           ),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'BUAT SPLIT BILL BARU',
-                          style: AppTypography.headlineSm(
-                            color: AppColors.onPrimary,
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+
+                    Text('Judul Tagihan', style: AppTypography.labelMd()),
+                    const SizedBox(height: 6),
+                    TextFormField(
+                      controller: _titleController,
+                      style: AppTypography.bodyMd(),
+                      decoration: InputDecoration(
+                        fillColor: AppColors.surface,
+                        hintText: 'Contoh: Makan Malam Ayam Geprek',
+                      ),
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Judul tagihan wajib diisi.'
+                          : null,
+                    ),
+                    const SizedBox(height: 16),
+
+                    if (activeAccounts.isNotEmpty) ...[
+                      Text(
+                        'Akun Tujuan Pembayaran',
+                        style: AppTypography.labelMd(),
+                      ),
+                      const SizedBox(height: 6),
+                      DropdownButtonFormField<int?>(
+                        initialValue: _selectedAccountId,
+                        isExpanded: true,
+                        decoration: InputDecoration(fillColor: AppColors.surface),
+                        items: [
+                          const DropdownMenuItem<int?>(
+                            value: null,
+                            child: Text('Isi manual / tanpa akun tertentu'),
                           ),
+                          ...activeAccounts.map(
+                            (acc) => DropdownMenuItem<int?>(
+                              value: acc.id,
+                              child: Text(
+                                acc.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                        ],
+                        onChanged: (value) {
+                          setState(() {
+                            _selectedAccountId = value;
+                            if (value != null) {
+                              final acc = activeAccounts
+                                  .where((a) => a.id == value)
+                                  .firstOrNull;
+                              if (acc != null) {
+                                _paymentInfoController.text =
+                                    _formatAccountPaymentInfo(acc);
+                              }
+                            }
+                          });
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+
+                    Text(
+                      'Instruksi Rekening / QRIS (Tampil di Link Tamu)',
+                      style: AppTypography.labelMd(),
+                    ),
+                    const SizedBox(height: 6),
+                    TextFormField(
+                      controller: _paymentInfoController,
+                      style: AppTypography.bodyMd(),
+                      decoration: InputDecoration(
+                        fillColor: AppColors.surface,
+                        hintText: 'Contoh: BCA 5420819344 a.n. Raka Mahendra',
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+
+                    // Peserta section
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          'Peserta (${_members.length})',
+                          style: AppTypography.titleSm(),
+                        ),
+                        TextButton.icon(
+                          onPressed: () => _addMember(),
+                          icon: const Icon(Icons.person_add_alt_1, size: 16),
+                          label: const Text('Tambah'),
                         ),
                       ],
                     ),
-                  ),
-                  IconButton(
-                    onPressed: splitState.isSubmitting
-                        ? null
-                        : () => Navigator.of(context).pop(false),
-                    icon: const Icon(Icons.close, color: AppColors.onPrimary),
-                  ),
-                ],
-              ),
-            ),
-            Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (_localError != null) ...[
-                        Container(
-                          padding: const EdgeInsets.all(AppSpacing.sm),
-                          decoration: BoxDecoration(
-                            color: AppColors.dangerRedTint,
-                            border: Border.all(
-                              color: AppColors.dangerRed,
-                              width: 1,
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _newMemberController,
+                            style: AppTypography.bodyMd(),
+                            decoration: InputDecoration(
+                              isDense: true,
+                              fillColor: AppColors.surface,
+                              hintText: 'Tambah nama peserta...',
                             ),
-                          ),
-                          child: Text(
-                            _localError!,
-                            style: AppTypography.bodySm(
-                              color: AppColors.dangerRed,
-                            ),
+                            onSubmitted: (val) {
+                              if (val.trim().isNotEmpty) {
+                                _addMember(customName: val);
+                              }
+                            },
                           ),
                         ),
-                        const SizedBox(height: AppSpacing.md),
+                        const SizedBox(width: 8),
+                        FilledButton.tonal(
+                          onPressed: () {
+                            if (_newMemberController.text.trim().isNotEmpty) {
+                              _addMember(customName: _newMemberController.text);
+                            } else {
+                              _addMember();
+                            }
+                          },
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.tintBlue,
+                            foregroundColor: AppColors.onTintBlue,
+                            shape: AppBorders.controlShape,
+                          ),
+                          child: const Text('Tambah'),
+                        ),
                       ],
-                      BrutalistInput(
-                        controller: _titleController,
-                        label: 'Judul Acara / Struk Patungan',
-                        hintText: 'Contoh: Makan Malam Bareng',
-                        validator: (v) => (v == null || v.trim().isEmpty)
-                            ? 'Judul acara wajib diisi.'
-                            : null,
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      Wrap(
-                        spacing: AppSpacing.md,
-                        runSpacing: AppSpacing.md,
-                        children: [
-                          SizedBox(
-                            width: 220,
-                            child: BrutalistInput(
-                              controller: _taxController,
-                              label: 'Pajak & Layanan',
-                              prefixText: 'Rp',
-                              keyboardType: TextInputType.number,
-                              inputFormatters: [
-                                FilteringTextInputFormatter.digitsOnly,
-                              ],
-                              onChanged: (_) => setState(() {}),
-                            ),
-                          ),
-                          SizedBox(
-                            width: 220,
-                            child: BrutalistInput(
-                              controller: _discountController,
-                              label: 'Diskon / Promo',
-                              prefixText: 'Rp',
-                              keyboardType: TextInputType.number,
-                              inputFormatters: [
-                                FilteringTextInputFormatter.digitsOnly,
-                              ],
-                              onChanged: (_) => setState(() {}),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      if (activeAccounts.isNotEmpty) ...[
-                        Text(
-                          'AKUN TUJUAN PEMBAYARAN',
-                          style: AppTypography.labelSm(
-                            color: AppColors.onSurfaceVariant,
-                          ),
+                    ),
+                    const SizedBox(height: 10),
+                    ..._members.asMap().entries.map((entry) {
+                      final idx = entry.key;
+                      final member = entry.value;
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: AppBorders.controlRadius,
+                          border: Border.all(color: AppColors.border),
                         ),
-                        const SizedBox(height: AppSpacing.xs),
-                        DropdownButtonFormField<int?>(
-                          initialValue: _selectedAccountId,
-                          isExpanded: true,
-                          items: [
-                            const DropdownMenuItem<int?>(
-                              value: null,
-                              child: Text('Isi Manual / Tanpa Akun Tertentu'),
-                            ),
-                            ...activeAccounts.map(
-                              (acc) => DropdownMenuItem<int?>(
-                                value: acc.id,
-                                child: Text(acc.name),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              flex: 3,
+                              child: TextField(
+                                controller: member.nameController,
+                                style: AppTypography.bodySm(
+                                  color: AppColors.onSurface,
+                                ),
+                                decoration: InputDecoration(
+                                  isDense: true,
+                                  fillColor: AppColors.surfaceLowest,
+                                  hintText: member.isOwner
+                                      ? 'Nama Kamu (Pembayar)'
+                                      : 'Peserta ${idx + 1}',
+                                ),
+                                onChanged: (_) => setState(() {}),
                               ),
                             ),
-                          ],
-                          onChanged: (value) {
-                            setState(() {
-                              _selectedAccountId = value;
-                              if (value != null) {
-                                final acc = activeAccounts
-                                    .where((a) => a.id == value)
-                                    .firstOrNull;
-                                if (acc != null) {
-                                  _paymentInfoController.text =
-                                      _formatAccountPaymentInfo(acc);
-                                }
-                              }
-                            });
-                          },
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                      ],
-                      BrutalistInput(
-                        controller: _paymentInfoController,
-                        label: 'Instruksi Rekening / QRIS (Tampil di Guest Link)',
-                        hintText: 'Contoh: BCA 88204910 a.n. Raka Pratama',
-                      ),
-                      const SizedBox(height: AppSpacing.lg),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            '01 // PESERTA PATUNGAN (${_members.length})',
-                            style: AppTypography.labelLg(),
-                          ),
-                          BrutalistButton(
-                            label: '+ Peserta',
-                            variant: BrutalistButtonVariant.secondary,
-                            compact: true,
-                            onPressed: _addMember,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      ..._members.asMap().entries.map((entry) {
-                        final idx = entry.key;
-                        final member = entry.value;
-                        return Container(
-                          margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-                          padding: const EdgeInsets.all(AppSpacing.sm),
-                          decoration: BoxDecoration(
-                            color: member.isOwner
-                                ? AppColors.surface
-                                : AppColors.surfaceLowest,
-                            border: Border.all(
-                              color: AppColors.border,
-                              width: 1,
+                            const SizedBox(width: 8),
+                            Expanded(
+                              flex: 3,
+                              child: TextField(
+                                controller: member.phoneController,
+                                keyboardType: TextInputType.phone,
+                                style: AppTypography.bodySm(
+                                  color: AppColors.onSurface,
+                                ),
+                                decoration: InputDecoration(
+                                  isDense: true,
+                                  fillColor: AppColors.surfaceLowest,
+                                  hintText: member.isOwner
+                                      ? 'WA (Opsional)'
+                                      : 'WA: 0812...',
+                                ),
+                              ),
                             ),
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                flex: 3,
-                                child: TextField(
-                                  controller: member.nameController,
+                            const SizedBox(width: 8),
+                            if (member.isOwner)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.tintBlue,
+                                  borderRadius: BorderRadius.circular(9999),
+                                ),
+                                child: Text(
+                                  'Pembayar',
+                                  style: AppTypography.labelSm(
+                                    color: AppColors.onTintBlue,
+                                  ),
+                                ),
+                              )
+                            else
+                              IconButton(
+                                onPressed: _members.length > 2
+                                    ? () => _removeMember(member)
+                                    : null,
+                                tooltip: 'Hapus peserta',
+                                constraints: const BoxConstraints(
+                                  minWidth: 32,
+                                  minHeight: 32,
+                                ),
+                                padding: EdgeInsets.zero,
+                                icon: const Icon(
+                                  Icons.close,
+                                  size: 18,
+                                  color: AppColors.onTintRed,
+                                ),
+                              ),
+                          ],
+                        ),
+                      );
+                    }),
+                    const SizedBox(height: 16),
+
+                    // Daftar Item section
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          'Daftar Item (${_items.length})',
+                          style: AppTypography.titleSm(),
+                        ),
+                        TextButton.icon(
+                          onPressed: _addItem,
+                          icon: const Icon(Icons.add, size: 16),
+                          label: const Text('Tambah Item'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    ..._items.asMap().entries.map((entry) {
+                      final idx = entry.key;
+                      final item = entry.value;
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
+                          borderRadius: AppBorders.controlRadius,
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            LayoutBuilder(
+                              builder: (context, constraints) {
+                                final isNarrow = constraints.maxWidth < 340;
+                                final nameField = TextField(
+                                  controller: item.nameController,
                                   style: AppTypography.bodySm(
-                                    color: AppColors.primary,
+                                    color: AppColors.onSurface,
                                   ),
                                   decoration: InputDecoration(
                                     isDense: true,
-                                    hintText: member.isOwner
-                                        ? 'Nama Anda (Pembayar)'
-                                        : 'Nama Peserta ${idx + 1}',
+                                    fillColor: AppColors.surfaceLowest,
+                                    hintText: 'Item ${idx + 1}...',
                                   ),
                                   onChanged: (_) => setState(() {}),
-                                ),
-                              ),
-                              const SizedBox(width: AppSpacing.sm),
-                              Expanded(
-                                flex: 3,
-                                child: TextField(
-                                  controller: member.phoneController,
-                                  keyboardType: TextInputType.phone,
+                                );
+                                final priceField = TextField(
+                                  controller: item.priceController,
+                                  keyboardType: TextInputType.number,
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.digitsOnly,
+                                  ],
                                   style: AppTypography.bodySm(
-                                    color: AppColors.primary,
+                                    color: AppColors.onSurface,
                                   ),
                                   decoration: InputDecoration(
                                     isDense: true,
-                                    hintText: member.isOwner
-                                        ? 'No. WA (Opsional)'
-                                        : 'WA: 0812...',
+                                    fillColor: AppColors.surfaceLowest,
+                                    hintText: 'Rp Harga',
                                   ),
-                                ),
-                              ),
-                              const SizedBox(width: AppSpacing.xs),
-                              if (member.isOwner)
-                                const BrutalistBadge(
-                                  label: 'PEMBAYAR',
-                                  tone: BrutalistBadgeTone.solid,
-                                  compact: true,
-                                )
-                              else
-                                IconButton(
-                                  onPressed: _members.length > 2
-                                      ? () => _removeMember(member)
-                                      : null,
-                                  tooltip: 'Hapus peserta',
-                                  icon: const Icon(
-                                    Icons.close,
-                                    size: 16,
-                                    color: AppColors.dangerRed,
+                                  onChanged: (_) => setState(() {}),
+                                );
+                                final qtyField = TextField(
+                                  controller: item.quantityController,
+                                  keyboardType: TextInputType.number,
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.digitsOnly,
+                                  ],
+                                  style: AppTypography.bodySm(
+                                    color: AppColors.onSurface,
                                   ),
-                                ),
-                            ],
-                          ),
-                        );
-                      }),
-                      const SizedBox(height: AppSpacing.lg),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            '02 // RINCIAN ITEM & ALOKASI (${_items.length})',
-                            style: AppTypography.labelLg(),
-                          ),
-                          BrutalistButton(
-                            label: '+ Item Struk',
-                            variant: BrutalistButtonVariant.secondary,
-                            compact: true,
-                            onPressed: _addItem,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      ..._items.asMap().entries.map((entry) {
-                        final idx = entry.key;
-                        final item = entry.value;
-                        final allSelected =
-                            item.assignedMemberKeys.length == _members.length;
-                        return Container(
-                          margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-                          padding: const EdgeInsets.all(AppSpacing.md),
-                          decoration: BoxDecoration(
-                            color: AppColors.surfaceLowest,
-                            border: Border.all(
-                              color: AppColors.border,
-                              width: 1,
+                                  decoration: InputDecoration(
+                                    isDense: true,
+                                    fillColor: AppColors.surfaceLowest,
+                                    hintText: 'Qty',
+                                  ),
+                                  onChanged: (_) => setState(() {}),
+                                );
+                                final deleteBtn = _items.length > 1
+                                    ? IconButton(
+                                        onPressed: () => _removeItem(item),
+                                        tooltip: 'Hapus item',
+                                        constraints: const BoxConstraints(
+                                          minWidth: 30,
+                                          minHeight: 30,
+                                        ),
+                                        padding: EdgeInsets.zero,
+                                        icon: const Icon(
+                                          Icons.delete_outline,
+                                          size: 18,
+                                          color: AppColors.onTintRed,
+                                        ),
+                                      )
+                                    : null;
+
+                                if (isNarrow) {
+                                  return Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Expanded(child: nameField),
+                                          if (deleteBtn != null) ...[
+                                            const SizedBox(width: 4),
+                                            deleteBtn,
+                                          ],
+                                        ],
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Row(
+                                        children: [
+                                          Expanded(flex: 2, child: priceField),
+                                          const SizedBox(width: 8),
+                                          Expanded(child: qtyField),
+                                        ],
+                                      ),
+                                    ],
+                                  );
+                                }
+
+                                return Row(
+                                  children: [
+                                    Expanded(flex: 4, child: nameField),
+                                    const SizedBox(width: 8),
+                                    SizedBox(width: 100, child: priceField),
+                                    const SizedBox(width: 6),
+                                    SizedBox(width: 52, child: qtyField),
+                                    ?deleteBtn,
+                                  ],
+                                );
+                              },
                             ),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Text(
-                                    (idx + 1).toString().padLeft(2, '0'),
-                                    style: AppTypography.labelSm(
-                                      color: AppColors.inkMuted,
-                                    ),
-                                  ),
-                                  const SizedBox(width: AppSpacing.sm),
-                                  Expanded(
-                                    flex: 4,
-                                    child: TextField(
-                                      controller: item.nameController,
-                                      style: AppTypography.bodySm(
-                                        color: AppColors.primary,
-                                      ),
-                                      decoration: const InputDecoration(
-                                        isDense: true,
-                                        hintText: 'Nama menu / item...',
-                                      ),
-                                      onChanged: (_) => setState(() {}),
-                                    ),
-                                  ),
-                                  const SizedBox(width: AppSpacing.sm),
-                                  SizedBox(
-                                    width: 112,
-                                    child: TextField(
-                                      controller: item.priceController,
-                                      keyboardType: TextInputType.number,
-                                      inputFormatters: [
-                                        FilteringTextInputFormatter.digitsOnly,
-                                      ],
-                                      style: AppTypography.bodySm(
-                                        color: AppColors.primary,
-                                      ),
-                                      decoration: const InputDecoration(
-                                        isDense: true,
-                                        hintText: 'Rp Harga',
-                                      ),
-                                      onChanged: (_) => setState(() {}),
-                                    ),
-                                  ),
-                                  const SizedBox(width: AppSpacing.xs),
-                                  SizedBox(
-                                    width: 56,
-                                    child: TextField(
-                                      controller: item.quantityController,
-                                      keyboardType: TextInputType.number,
-                                      inputFormatters: [
-                                        FilteringTextInputFormatter.digitsOnly,
-                                      ],
-                                      style: AppTypography.bodySm(
-                                        color: AppColors.primary,
-                                      ),
-                                      decoration: const InputDecoration(
-                                        isDense: true,
-                                        hintText: 'Qty',
-                                      ),
-                                      onChanged: (_) => setState(() {}),
-                                    ),
-                                  ),
-                                  if (_items.length > 1)
-                                    IconButton(
-                                      onPressed: () => _removeItem(item),
-                                      icon: const Icon(
-                                        Icons.delete_outline,
-                                        size: 16,
-                                        color: AppColors.dangerRed,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                              const SizedBox(height: AppSpacing.sm),
-                              Wrap(
-                                spacing: AppSpacing.xs,
-                                runSpacing: AppSpacing.xs,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  InkWell(
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text(
+                                  item.isShared
+                                      ? 'Patungan antara:'
+                                      : 'Pesanan milik:',
+                                  style: AppTypography.bodySm(),
+                                ),
+                                ..._members.map((member) {
+                                  final isSelected = item.assignedMemberKeys
+                                      .contains(member.key);
+                                  final label = member.nameController.text
+                                          .trim()
+                                          .isEmpty
+                                      ? 'Peserta'
+                                      : member.nameController.text.trim();
+                                  return _BuyerChip(
+                                    label: label,
+                                    selected: isSelected,
                                     onTap: () {
                                       setState(() {
-                                        if (allSelected) {
+                                        if (!item.isShared) {
+                                          // Mode bayar sendiri: 1 tap langsung memilih 1 pemilik pesanan.
                                           item.assignedMemberKeys
                                             ..clear()
-                                            ..add(_members.first.key);
+                                            ..add(member.key);
+                                        } else if (isSelected &&
+                                            item.assignedMemberKeys.length >
+                                                1) {
+                                          item.assignedMemberKeys
+                                              .remove(member.key);
                                         } else {
+                                          item.assignedMemberKeys
+                                              .add(member.key);
+                                        }
+                                      });
+                                    },
+                                  );
+                                }),
+                                _BuyerChip(
+                                  label: 'Patungan',
+                                  selected: item.isShared,
+                                  onTap: () {
+                                    setState(() {
+                                      item.isShared = !item.isShared;
+                                      if (item.isShared) {
+                                        if (item.assignedMemberKeys.length ==
+                                                1 &&
+                                            _members.length == 2) {
                                           item.assignedMemberKeys.addAll(
                                             _members.map((m) => m.key),
                                           );
                                         }
-                                      });
-                                    },
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 4,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: allSelected
-                                            ? AppColors.primary
-                                            : AppColors.surface,
-                                        border: Border.all(
-                                          color: allSelected
-                                              ? AppColors.primary
-                                              : AppColors.border,
-                                        ),
-                                      ),
-                                      child: Text(
-                                        'SEMUA RATA',
-                                        style: AppTypography.labelSm(
-                                          color: allSelected
-                                              ? AppColors.onPrimary
-                                              : AppColors.onSurfaceVariant,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  ..._members.map((member) {
-                                    final isSelected = item.assignedMemberKeys
-                                        .contains(member.key);
-                                    final label = member.nameController.text
-                                            .trim()
-                                            .isEmpty
-                                        ? 'Peserta'
-                                        : member.nameController.text.trim();
-                                    return InkWell(
-                                      onTap: () {
-                                        setState(() {
-                                          if (isSelected &&
-                                              item.assignedMemberKeys.length >
-                                                  1) {
-                                            item.assignedMemberKeys
-                                                .remove(member.key);
-                                          } else {
-                                            item.assignedMemberKeys
-                                                .add(member.key);
-                                          }
-                                        });
-                                      },
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 8,
-                                          vertical: 4,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: isSelected
-                                              ? AppColors.surfaceContainer
-                                              : AppColors.surfaceLowest,
-                                          border: Border.all(
-                                            color: isSelected
-                                                ? AppColors.primary
-                                                : AppColors.border,
-                                          ),
-                                        ),
-                                        child: Text(
-                                          label,
-                                          style: AppTypography.labelSm(
-                                            color: isSelected
-                                                ? AppColors.primary
-                                                : AppColors.inkMuted,
-                                          ),
-                                        ),
-                                      ),
-                                    );
-                                  }),
-                                ],
-                              ),
-                            ],
-                          ),
-                        );
-                      }),
-                      const SizedBox(height: AppSpacing.md),
-                      Container(
-                        padding: const EdgeInsets.all(AppSpacing.md),
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          border: Border.all(
-                            color: AppColors.primary,
-                            width: 1,
-                          ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  'PRATINJAU REKONSILIASI 100%',
-                                  style: AppTypography.labelLg(),
-                                ),
-                                Text(
-                                  CurrencyFormatter.formatIdr(
-                                    preview.totalAmount,
-                                  ),
-                                  style: AppTypography.headlineSm(),
+                                      } else {
+                                        final keepKey = item
+                                                .assignedMemberKeys.isNotEmpty
+                                            ? item.assignedMemberKeys.first
+                                            : _members.first.key;
+                                        item.assignedMemberKeys
+                                          ..clear()
+                                          ..add(keepKey);
+                                      }
+                                    });
+                                  },
                                 ),
                               ],
                             ),
-                            const SizedBox(height: AppSpacing.xs),
-                            Text(
-                              'Subtotal ${CurrencyFormatter.formatIdr(preview.itemsSubtotal)} • Pajak +${CurrencyFormatter.formatIdr(preview.taxAmount)} • Diskon -${CurrencyFormatter.formatIdr(preview.discountAmount)}',
-                              style: AppTypography.bodySm(),
-                            ),
-                            const Divider(height: AppSpacing.md),
-                            ..._members.map((m) {
-                              final share = preview.memberShares[m.key];
-                              final label = m.nameController.text.trim().isEmpty
-                                  ? 'Peserta'
-                                  : m.nameController.text.trim();
-                              return Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 2,
-                                ),
-                                child: Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        m.isOwner
-                                            ? '$label (Porsi Anda • Auto Lunas)'
-                                            : label,
-                                        style: AppTypography.bodySm(
-                                          color: AppColors.primary,
-                                        ),
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                    Text(
-                                      CurrencyFormatter.formatIdr(
-                                        share?.amountOwed ?? 0,
-                                      ),
-                                      style: AppTypography.labelLg(),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            }),
                           ],
                         ),
+                      );
+                    }),
+                    const SizedBox(height: 12),
+
+                    // Pajak & Diskon
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Pajak & Layanan',
+                                  style: AppTypography.labelMd()),
+                              const SizedBox(height: 6),
+                              TextFormField(
+                                controller: _taxController,
+                                keyboardType: TextInputType.number,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
+                                ],
+                                style: AppTypography.bodyMd(),
+                                decoration: InputDecoration(
+                                  fillColor: AppColors.surface,
+                                  prefixText: 'Rp ',
+                                ),
+                                onChanged: (_) => setState(() {}),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Diskon / Promo',
+                                  style: AppTypography.labelMd()),
+                              const SizedBox(height: 6),
+                              TextFormField(
+                                controller: _discountController,
+                                keyboardType: TextInputType.number,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
+                                ],
+                                style: AppTypography.bodyMd(),
+                                decoration: InputDecoration(
+                                  fillColor: AppColors.surface,
+                                  prefixText: 'Rp ',
+                                ),
+                                onChanged: (_) => setState(() {}),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Ringkasan Otomatis
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceSubtle,
+                        borderRadius: AppBorders.controlRadius,
                       ),
-                    ],
-                  ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'Total Tagihan',
+                                  style: AppTypography.labelMd(),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                CurrencyFormatter.formatIdr(preview.totalAmount),
+                                style: AppTypography.headlineSm(),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Subtotal ${CurrencyFormatter.formatIdr(preview.itemsSubtotal)} · Pajak +${CurrencyFormatter.formatIdr(preview.taxAmount)} · Diskon -${CurrencyFormatter.formatIdr(preview.discountAmount)}',
+                            style: AppTypography.bodySm(),
+                          ),
+                          const SizedBox(height: 10),
+                          const Divider(height: 1, color: AppColors.border),
+                          const SizedBox(height: 8),
+                          ..._members.map((m) {
+                            final share = preview.memberShares[m.key];
+                            final label = m.nameController.text.trim().isEmpty
+                                ? 'Peserta'
+                                : m.nameController.text.trim();
+                            final itemSub = share?.itemSubtotal ?? 0;
+                            final hasTaxOrDisc =
+                                preview.taxAmount > 0 || preview.discountAmount > 0;
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 3),
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          m.isOwner
+                                              ? '$label (Pembayar · Lunas)'
+                                              : label,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppTypography.bodySm(
+                                            color: AppColors.onSurface,
+                                          ),
+                                        ),
+                                        if (hasTaxOrDisc && itemSub > 0)
+                                          Text(
+                                            'Pesanan ${CurrencyFormatter.formatIdr(itemSub)} + proporsi pajak/diskon',
+                                            style: AppTypography.labelSm(
+                                              color: AppColors.onSurfaceVariant,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    CurrencyFormatter.formatIdr(
+                                      share?.amountOwed ?? 0,
+                                    ),
+                                    style: AppTypography.labelMd(
+                                      color: AppColors.onSurface,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-            Container(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              decoration: const BoxDecoration(
-                color: AppColors.surface,
-                border: Border(
-                  top: BorderSide(color: AppColors.border, width: 1),
-                ),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  BrutalistButton(
-                    label: 'BATAL',
-                    variant: BrutalistButtonVariant.secondary,
-                    compact: true,
+          ),
+
+          // Sticky Footer
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: const BoxDecoration(
+              color: AppColors.surfaceLowest,
+              border: Border(top: BorderSide(color: AppColors.border)),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
                     onPressed: splitState.isSubmitting
                         ? null
                         : () => Navigator.of(context).pop(false),
+                    child: const Text('Batal'),
                   ),
-                  const SizedBox(width: AppSpacing.sm),
-                  BrutalistButton(
-                    label: 'SIMPAN SPLIT BILL',
-                    compact: true,
-                    isLoading: splitState.isSubmitting,
-                    onPressed: _submit,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  flex: 2,
+                  child: FilledButton.icon(
+                    onPressed: splitState.isSubmitting ? null : _submit,
+                    icon: splitState.isSubmitting
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppColors.onPrimary,
+                            ),
+                          )
+                        : const Icon(Icons.check, size: 18),
+                    label: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'Simpan Split Bill',
+                        maxLines: 1,
+                      ),
+                    ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BuyerChip extends StatelessWidget {
+  const _BuyerChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? AppColors.tintBlue : AppColors.surfaceLowest,
+      borderRadius: BorderRadius.circular(9999),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(9999),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(9999),
+            border: Border.all(
+              color: selected ? AppColors.googleBlue : AppColors.border,
+            ),
+          ),
+          child: Text(
+            label,
+            style: AppTypography.labelSm(
+              color: selected
+                  ? AppColors.onTintBlue
+                  : AppColors.onSurfaceVariant,
+            ),
+          ),
         ),
       ),
     );

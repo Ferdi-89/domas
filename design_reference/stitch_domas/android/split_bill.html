@@ -1,0 +1,369 @@
+﻿<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Split Bill â€” DOMAS (Android)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="569d760d0d360a6f===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'google-blue': '#4285F4',
+        'google-green': '#34A853',
+        'google-red': '#EA4335',
+        'google-yellow': '#FBBC04',
+        'tint-blue': '#E8F0FE',
+        'on-tint-blue': '#174EA6',
+        'tint-green': '#E6F4EA',
+        'on-tint-green': '#137333',
+        'tint-red': '#FCE8E6',
+        'on-tint-red': '#C5221F',
+        'tint-yellow': '#FEF7E0',
+        'on-tint-yellow': '#AB5E00',
+        'surface': '#F8F9FA',
+        'surface-card': '#FFFFFF',
+        'surface-subtle': '#F1F3F4',
+        'on-surface': '#202124',
+        'on-surface-variant': '#5F6368',
+        'outline': '#DADCE0',
+        'outline-variant': '#E8EAED',
+        'primary': '#1A73E8',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E8F0FE',
+        'on-primary-container': '#174EA6',
+        'secondary': '#137333',
+        'on-secondary': '#FFFFFF',
+        'error': '#D93025',
+        'on-error': '#FFFFFF',
+        'success': '#137333',
+        'on-success': '#FFFFFF',
+        'warning': '#B06000',
+        'on-warning': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'gutter-2xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Rubik"', 'sans-serif'],
+        'headline': ['"Rubik"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Geist Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg-mobile': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Rubik:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen max-w-md mx-auto bg-surface flex flex-col relative">
+    <!-- Android Top App Bar -->
+    <header class="sticky top-0 z-30 bg-surface-card border-b border-outline-variant">
+      <div class="px-gutter-lg h-14 flex items-center justify-between gap-gutter-sm">
+        <a href="../dashboard-android/DashboardAndroid.html" class="flex items-center gap-gutter-sm rounded-md">
+          <span class="w-8 h-8 rounded-md bg-primary text-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined" style="font-size: 18px; font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">account_balance_wallet</span>
+          </span>
+          <span class="font-headline text-title-md text-on-surface tracking-tight" data-design-text-token="title-md">Split Bill</span>
+        </a>
+
+        <div class="flex items-center gap-gutter-xs">
+          <button data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" type="button" class="inline-flex items-center gap-1 px-gutter-sm py-1.5 rounded-full bg-surface-subtle border border-outline-variant text-on-surface font-label text-label-sm">
+            <span class="material-symbols-outlined text-on-surface-variant" style="font-size: 14px;" aria-hidden="true">calendar_today</span>
+            <span data-design-text-token="label-sm" class="tabular-nums">Des 2026</span>
+          </button>
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Notifikasi, 1 belum dibaca" class="relative inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-card text-on-surface hover:bg-surface-subtle">
+            <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">notifications</span>
+            <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-hidden="true" class="absolute top-1.5 right-1.5 inline-block w-2 h-2 rounded-full bg-google-red ring-2 ring-surface-card"></span>
+          </button>
+          <a href="../pengaturan-profil-android/PengaturanProfilAndroid.html" aria-label="Pengaturan Profil Raka Mahendra" class="w-8 h-8 rounded-full bg-tint-blue text-on-tint-blue flex items-center justify-center font-label text-label-sm border border-outline-variant shrink-0">RM</a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 w-full px-gutter-lg py-gutter-lg pb-28 flex flex-col gap-gutter-lg">
+      <!-- Top Summary Side-by-Side -->
+      <section aria-label="Ringkasan Split Bill" class="grid grid-cols-2 gap-gutter-md">
+        <article class="bg-tint-yellow border border-google-yellow rounded-lg p-gutter-md flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-on-tint-yellow" data-design-text-token="label-sm">Total Piutang</span>
+          <p class="font-headline text-title-lg text-on-surface tabular-nums" data-design-text-token="title-lg">Rp 270.000</p>
+          <span class="font-label text-label-sm text-on-tint-red" data-design-text-token="label-sm">3 belum bayar</span>
+        </article>
+
+        <article class="bg-tint-blue border border-google-blue rounded-lg p-gutter-md flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-on-tint-blue" data-design-text-token="label-sm">Tagihan Aktif</span>
+          <p class="font-headline text-title-lg text-on-surface tabular-nums" data-design-text-token="title-lg">2 Tagihan</p>
+          <span class="font-label text-label-sm text-on-tint-blue" data-design-text-token="label-sm">Menunggu lunas</span>
+        </article>
+      </section>
+
+      <!-- Filter Tabs + Buat Split Bill -->
+      <section class="flex items-center justify-between gap-gutter-sm">
+        <div role="tablist" aria-label="Filter status tagihan" class="flex items-center gap-gutter-xs">
+          <button type="button" role="tab" aria-selected="true" data-split-filter="aktif" class="split-filter-tab inline-flex items-center gap-1 px-gutter-md py-1.5 rounded-full bg-tint-blue text-on-tint-blue font-label text-label-sm">
+            <span>Aktif</span>
+            <span class="px-1.5 py-0.5 rounded-full bg-surface-card text-on-tint-blue font-label text-label-sm tabular-nums">2</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" data-split-filter="lunas" class="split-filter-tab inline-flex items-center gap-1 px-gutter-md py-1.5 rounded-full bg-surface-card border border-outline-variant text-on-surface-variant font-label text-label-sm">
+            <span>Lunas</span>
+            <span class="px-1.5 py-0.5 rounded-full bg-surface-subtle text-on-surface-variant font-label text-label-sm tabular-nums">1</span>
+          </button>
+        </div>
+        <a href="../tambah-split-bill-android/TambahSplitBillAndroid.html" class="inline-flex items-center gap-1 px-gutter-md py-1.5 rounded-md bg-primary text-on-primary font-label text-label-sm">
+          <span class="material-symbols-outlined" style="font-size: 16px;" aria-hidden="true">add</span>
+          <span>Buat</span>
+        </a>
+      </section>
+
+      <!-- Bill Cards -->
+      <section aria-label="Daftar Split Bill" class="flex flex-col gap-gutter-md">
+        <article data-bill-status="aktif" class="bill-card bg-surface-card border-2 border-primary rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex items-start justify-between gap-gutter-sm">
+            <div class="flex items-start gap-gutter-sm min-w-0">
+              <span class="w-9 h-9 rounded-md bg-tint-yellow text-on-tint-yellow flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">restaurant</span>
+              </span>
+              <div class="min-w-0">
+                <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Makan Malam Ayam Geprek</h2>
+                <p class="font-body text-body-sm text-on-surface-variant tabular-nums" data-design-text-token="body-sm">12 Des 2026 Â· 3 peserta</p>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <p class="font-title text-title-sm text-on-surface tabular-nums" data-design-text-token="title-sm">Rp 240.000</p>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-tint-yellow text-on-tint-yellow font-label text-label-sm">Belum Lunas</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface border border-outline-variant font-label text-label-sm"><span class="w-2 h-2 rounded-full bg-google-green"></span>Kamu</span>
+            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface border border-outline-variant font-label text-label-sm"><span class="w-2 h-2 rounded-full bg-google-red"></span>Budi</span>
+            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface border border-outline-variant font-label text-label-sm"><span class="w-2 h-2 rounded-full bg-google-red"></span>Siti</span>
+          </div>
+
+          <div class="pt-gutter-sm border-t border-outline-variant grid grid-cols-2 gap-gutter-sm">
+            <button type="button" class="inline-flex items-center justify-center gap-1 px-gutter-sm py-1.5 rounded-md bg-surface-card border border-outline-variant text-on-surface font-label text-label-sm">
+              <span class="material-symbols-outlined text-on-surface-variant" style="font-size: 15px;" aria-hidden="true">content_copy</span>
+              <span>Salin Link</span>
+            </button>
+            <button type="button" class="inline-flex items-center justify-center gap-1 px-gutter-sm py-1.5 rounded-md bg-tint-green border border-google-green text-on-tint-green font-label text-label-sm">
+              <span class="material-symbols-outlined" style="font-size: 15px;" aria-hidden="true">chat</span>
+              <span>Tagih WA</span>
+            </button>
+          </div>
+        </article>
+
+        <article data-bill-status="aktif" class="bill-card bg-surface-card border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex items-start justify-between gap-gutter-sm">
+            <div class="flex items-start gap-gutter-sm min-w-0">
+              <span class="w-9 h-9 rounded-md bg-tint-blue text-on-tint-blue flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">local_cafe</span>
+              </span>
+              <div class="min-w-0">
+                <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Kopi &amp; Kerja Kelompok</h2>
+                <p class="font-body text-body-sm text-on-surface-variant tabular-nums" data-design-text-token="body-sm">10 Des 2026 Â· 3 peserta</p>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <p class="font-title text-title-sm text-on-surface tabular-nums" data-design-text-token="title-sm">Rp 165.000</p>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-tint-yellow text-on-tint-yellow font-label text-label-sm">Belum Lunas</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface border border-outline-variant font-label text-label-sm"><span class="w-2 h-2 rounded-full bg-google-green"></span>Kamu</span>
+            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface border border-outline-variant font-label text-label-sm"><span class="w-2 h-2 rounded-full bg-google-green"></span>Dina</span>
+            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface border border-outline-variant font-label text-label-sm"><span class="w-2 h-2 rounded-full bg-google-red"></span>Andi</span>
+          </div>
+        </article>
+
+        <article hidden data-bill-status="lunas" class="bill-card bg-surface-card border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex items-start justify-between gap-gutter-sm">
+            <div class="flex items-start gap-gutter-sm min-w-0">
+              <span class="w-9 h-9 rounded-md bg-tint-green text-on-tint-green flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">card_giftcard</span>
+              </span>
+              <div class="min-w-0">
+                <h2 class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Patungan Kado Wisuda</h2>
+                <p class="font-body text-body-sm text-on-surface-variant tabular-nums" data-design-text-token="body-sm">5 Des 2026 Â· 4 peserta</p>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <p class="font-title text-title-sm text-on-surface tabular-nums" data-design-text-token="title-sm">Rp 300.000</p>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-tint-green text-on-tint-green font-label text-label-sm">Lunas</span>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- Kalkulator Ringkasan per Orang -->
+      <section aria-label="Kalkulator Split Bill" class="bg-surface-card border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+        <header class="flex items-start justify-between gap-gutter-sm pb-gutter-sm border-b border-outline-variant">
+          <div>
+            <span class="font-label text-label-sm text-primary" data-design-text-token="label-sm">Kalkulator Split Bill</span>
+            <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Makan Malam Ayam Geprek</h2>
+          </div>
+          <span class="font-title text-title-md text-on-surface tabular-nums shrink-0" data-design-text-token="title-md">Rp 240.000</span>
+        </header>
+
+        <ul class="flex flex-col gap-gutter-sm">
+          <li class="p-gutter-sm rounded-md bg-surface border border-outline-variant flex items-center justify-between gap-gutter-sm">
+            <div>
+              <p class="font-title text-title-sm text-on-surface">3x Paket Ayam Geprek</p>
+              <p class="font-body text-body-sm text-on-surface-variant">Kamu, Budi, Siti</p>
+            </div>
+            <span class="font-title text-title-sm text-on-surface tabular-nums">Rp 150.000</span>
+          </li>
+          <li class="p-gutter-sm rounded-md bg-surface border border-outline-variant flex items-center justify-between gap-gutter-sm">
+            <div>
+              <p class="font-title text-title-sm text-on-surface">2x Es Teh &amp; 1x Jus Alpukat</p>
+              <p class="font-body text-body-sm text-on-surface-variant">Kamu, Budi, Siti</p>
+            </div>
+            <span class="font-title text-title-sm text-on-surface tabular-nums">Rp 45.000</span>
+          </li>
+        </ul>
+
+        <div class="p-gutter-sm rounded-md bg-surface-subtle flex flex-col gap-1 text-body-sm">
+          <div class="flex justify-between"><span class="text-on-surface-variant">Pajak PB1 (10%)</span><span class="font-label text-on-surface tabular-nums">+Rp 22.500</span></div>
+          <div class="flex justify-between"><span class="text-on-tint-green">Diskon Promo</span><span class="font-label text-on-tint-green tabular-nums">-Rp 7.500</span></div>
+        </div>
+
+        <ul class="flex flex-col gap-gutter-sm">
+          <li class="p-gutter-sm rounded-md bg-surface border border-outline-variant flex items-center justify-between">
+            <div><p class="font-title text-title-sm text-on-surface">Kamu bayar</p><p class="font-body text-body-sm text-on-surface-variant tabular-nums">Rp 70.000</p></div>
+            <span class="px-gutter-sm py-0.5 rounded-full bg-tint-green text-on-tint-green font-label text-label-sm">Lunas</span>
+          </li>
+          <li class="p-gutter-sm rounded-md bg-surface border border-outline-variant flex items-center justify-between">
+            <div><p class="font-title text-title-sm text-on-surface">Budi bayar</p><p class="font-body text-body-sm text-on-surface-variant tabular-nums">Rp 85.000</p></div>
+            <button type="button" class="toggle-paid-btn px-gutter-sm py-1 rounded-full bg-surface-card border border-google-green text-on-tint-green font-label text-label-sm">Tandai Lunas</button>
+          </li>
+          <li class="p-gutter-sm rounded-md bg-surface border border-outline-variant flex items-center justify-between">
+            <div><p class="font-title text-title-sm text-on-surface">Siti bayar</p><p class="font-body text-body-sm text-on-surface-variant tabular-nums">Rp 85.000</p></div>
+            <button type="button" class="toggle-paid-btn px-gutter-sm py-1 rounded-full bg-surface-card border border-google-green text-on-tint-green font-label text-label-sm">Tandai Lunas</button>
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <!-- Android Material 3 Bottom Navigation Bar -->
+    <nav aria-label="Navigasi seluler" class="fixed bottom-0 inset-x-0 max-w-md mx-auto z-30 bg-surface-card border-t border-outline-variant px-1 py-1.5">
+      <div class="grid grid-cols-6 gap-0.5">
+        <a href="../dashboard-android/DashboardAndroid.html" class="flex flex-col items-center justify-center gap-0.5 py-0.5 text-on-surface-variant">
+          <span class="px-2.5 py-0.5 rounded-full flex items-center justify-center"><span class="material-symbols-outlined text-primary" style="font-size: 20px;" aria-hidden="true">dashboard</span></span>
+          <span class="font-label text-[10px] leading-tight">Dashboard</span>
+        </a>
+        <a href="../saldo-android/SaldoAndroid.html" class="flex flex-col items-center justify-center gap-0.5 py-0.5 text-on-surface-variant">
+          <span class="px-2.5 py-0.5 rounded-full flex items-center justify-center"><span class="material-symbols-outlined text-on-tint-green" style="font-size: 20px;" aria-hidden="true">account_balance_wallet</span></span>
+          <span class="font-label text-[10px] leading-tight">Saldo</span>
+        </a>
+        <a href="../transaksi-android/TransaksiAndroid.html" class="flex flex-col items-center justify-center gap-0.5 py-0.5 text-on-surface-variant">
+          <span class="px-2.5 py-0.5 rounded-full flex items-center justify-center"><span class="material-symbols-outlined text-on-tint-red" style="font-size: 20px;" aria-hidden="true">receipt_long</span></span>
+          <span class="font-label text-[10px] leading-tight">Transaksi</span>
+        </a>
+        <a href="../anggaran-android/AnggaranAndroid.html" class="flex flex-col items-center justify-center gap-0.5 py-0.5 text-on-surface-variant">
+          <span class="px-2.5 py-0.5 rounded-full flex items-center justify-center"><span class="material-symbols-outlined text-on-tint-yellow" style="font-size: 20px;" aria-hidden="true">pie_chart</span></span>
+          <span class="font-label text-[10px] leading-tight">Anggaran</span>
+        </a>
+        <a href="../split-bill-android/SplitBillAndroid.html" aria-current="page" class="flex flex-col items-center justify-center gap-0.5 py-0.5 text-on-surface">
+          <span class="px-2.5 py-0.5 rounded-full bg-tint-blue text-primary flex items-center justify-center"><span class="material-symbols-outlined" style="font-size: 20px; font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">group</span></span>
+          <span class="font-label text-[10px] leading-tight text-primary">Split Bill</span>
+        </a>
+        <a href="../laporan-android/LaporanAndroid.html" class="flex flex-col items-center justify-center gap-0.5 py-0.5 text-on-surface-variant">
+          <span class="px-2.5 py-0.5 rounded-full flex items-center justify-center"><span class="material-symbols-outlined text-on-tint-blue" style="font-size: 20px;" aria-hidden="true">analytics</span></span>
+          <span class="font-label text-[10px] leading-tight">Laporan</span>
+        </a>
+      </div>
+    </nav>
+  </div>
+
+  <script>
+    (function () {
+      var tabs = document.querySelectorAll('.split-filter-tab');
+      var cards = document.querySelectorAll('.bill-card');
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          var status = tab.getAttribute('data-split-filter');
+          tabs.forEach(function (t) {
+            var a = t === tab;
+            t.setAttribute('aria-selected', a ? 'true' : 'false');
+            t.className = 'split-filter-tab inline-flex items-center gap-1 px-gutter-md py-1.5 rounded-full font-label text-label-sm ' + (a ? 'bg-tint-blue text-on-tint-blue' : 'bg-surface-card border border-outline-variant text-on-surface-variant');
+          });
+          cards.forEach(function (c) { c.hidden = c.getAttribute('data-bill-status') !== status; });
+        });
+      });
+
+      document.querySelectorAll('.toggle-paid-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var paid = btn.getAttribute('data-paid') === 'true';
+          btn.setAttribute('data-paid', paid ? 'false' : 'true');
+          btn.textContent = paid ? 'Tandai Lunas' : 'Lunas';
+          btn.className = paid
+            ? 'toggle-paid-btn px-gutter-sm py-1 rounded-full bg-surface-card border border-google-green text-on-tint-green font-label text-label-sm'
+            : 'toggle-paid-btn px-gutter-sm py-1 rounded-full bg-tint-green text-on-tint-green font-label text-label-sm';
+        });
+      });
+    })();
+  </script>
+
+</body></html>

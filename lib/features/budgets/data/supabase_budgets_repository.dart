@@ -41,7 +41,8 @@ class SupabaseBudgetsRepository implements BudgetsRepository {
 
   @override
   Future<Budget> createBudget({
-    required int categoryId,
+    required String name,
+    int? categoryId,
     required double limitAmount,
     required int month,
     required int year,
@@ -52,6 +53,7 @@ class SupabaseBudgetsRepository implements BudgetsRepository {
           .from('budgets')
           .insert(<String, dynamic>{
             'user_id': userId,
+            'name': name.trim(),
             'category_id': categoryId,
             'limit_amount': limitAmount,
             'month': month,
@@ -69,13 +71,19 @@ class SupabaseBudgetsRepository implements BudgetsRepository {
   @override
   Future<Budget> updateBudget({
     required int id,
+    required String name,
+    int? categoryId,
     required double limitAmount,
   }) async {
     try {
       final userId = _requireUserId();
       final row = await _client
           .from('budgets')
-          .update(<String, dynamic>{'limit_amount': limitAmount})
+          .update(<String, dynamic>{
+            'name': name.trim(),
+            'category_id': categoryId,
+            'limit_amount': limitAmount,
+          })
           .eq('id', id)
           .eq('user_id', userId)
           .select()
@@ -114,7 +122,8 @@ class UnconfiguredBudgetsRepository implements BudgetsRepository {
 
   @override
   Future<Budget> createBudget({
-    required int categoryId,
+    required String name,
+    int? categoryId,
     required double limitAmount,
     required int month,
     required int year,
@@ -125,6 +134,8 @@ class UnconfiguredBudgetsRepository implements BudgetsRepository {
   @override
   Future<Budget> updateBudget({
     required int id,
+    required String name,
+    int? categoryId,
     required double limitAmount,
   }) async {
     throw const AuthFailure('Konfigurasi Supabase belum aktif.');

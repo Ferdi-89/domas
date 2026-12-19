@@ -1,0 +1,398 @@
+﻿<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pengaturan Profil â€” DOMAS (Android)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="569d760d0d360a6f===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'google-blue': '#4285F4',
+        'google-green': '#34A853',
+        'google-red': '#EA4335',
+        'google-yellow': '#FBBC04',
+        'tint-blue': '#E8F0FE',
+        'on-tint-blue': '#174EA6',
+        'tint-green': '#E6F4EA',
+        'on-tint-green': '#137333',
+        'tint-red': '#FCE8E6',
+        'on-tint-red': '#C5221F',
+        'tint-yellow': '#FEF7E0',
+        'on-tint-yellow': '#AB5E00',
+        'surface': '#F8F9FA',
+        'surface-card': '#FFFFFF',
+        'surface-subtle': '#F1F3F4',
+        'on-surface': '#202124',
+        'on-surface-variant': '#5F6368',
+        'outline': '#DADCE0',
+        'outline-variant': '#E8EAED',
+        'primary': '#1A73E8',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E8F0FE',
+        'on-primary-container': '#174EA6',
+        'secondary': '#137333',
+        'on-secondary': '#FFFFFF',
+        'error': '#D93025',
+        'on-error': '#FFFFFF',
+        'success': '#137333',
+        'on-success': '#FFFFFF',
+        'warning': '#B06000',
+        'on-warning': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'gutter-2xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Rubik"', 'sans-serif'],
+        'headline': ['"Rubik"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Geist Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg-mobile': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Rubik:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen max-w-md mx-auto bg-surface flex flex-col relative">
+    <!-- Android Top App Bar (Contextual Back) -->
+    <header class="sticky top-0 z-30 bg-surface-card border-b border-outline-variant">
+      <div class="px-gutter-lg h-14 flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm">
+          <a href="../dashboard-android/DashboardAndroid.html" aria-label="Kembali ke Dashboard" class="inline-flex items-center justify-center w-9 h-9 rounded-full text-on-surface hover:bg-surface-subtle">
+            <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">arrow_back</span>
+          </a>
+          <h1 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Pengaturan Profil</h1>
+        </div>
+        <span class="w-8 h-8 rounded-full bg-tint-blue text-on-tint-blue flex items-center justify-center font-label text-label-sm border border-outline-variant shrink-0">RM</span>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 w-full px-gutter-lg py-gutter-lg pb-24 flex flex-col gap-gutter-lg">
+      <!-- Save Feedback Banner -->
+      <div id="profile-toast" hidden role="status" class="bg-tint-green border border-google-green rounded-md px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <span class="material-symbols-outlined text-on-tint-green shrink-0" style="font-size: 18px;" aria-hidden="true">check_circle</span>
+          <span id="profile-toast-text" class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Perubahan profil berhasil disimpan.</span>
+        </div>
+        <button type="button" id="close-profile-toast" aria-label="Tutup notifikasi" class="text-on-tint-green hover:opacity-75 shrink-0">
+          <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <!-- Identity Card -->
+      <section aria-label="Identitas Mahasiswa">
+        <article data-component-id="card-filled" data-component-type="card" data-component-variant="filled" class="bg-tint-blue border border-google-blue rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex items-center gap-gutter-md min-w-0">
+            <span id="profile-avatar-initials" class="w-14 h-14 rounded-full bg-surface-card border border-google-blue text-on-tint-blue flex items-center justify-center font-headline text-title-lg shrink-0" data-design-text-token="title-lg">RM</span>
+            <div class="min-w-0 flex flex-col gap-0.5">
+              <div class="flex flex-wrap items-center gap-gutter-xs">
+                <h2 id="profile-display-name" class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Raka Mahendra</h2>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-surface-card text-on-tint-blue font-label text-[11px]">Aktif</span>
+              </div>
+              <p id="profile-display-meta" class="font-body text-body-sm text-on-tint-blue" data-design-text-token="body-sm">raka.m@ui.ac.id Â· UI Â· Sem 5</p>
+            </div>
+          </div>
+          <!-- COMPONENT: button-secondary -->
+          <button id="change-avatar-btn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="w-full inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md bg-surface-card text-on-surface border border-outline-variant font-label text-label-md hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined" style="font-size: 16px;" aria-hidden="true">photo_camera</span>
+            <span data-design-text-token="label-md">Ganti Foto Profil</span>
+          </button>
+        </article>
+      </section>
+
+      <!-- Section 1: Informasi Pribadi -->
+      <section aria-label="Informasi Pribadi">
+        <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="bg-surface-card border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+          <header>
+            <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Informasi Pribadi</h2>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Data diri tampil di profil dan Split Bill kamu.</p>
+          </header>
+
+          <form id="profile-info-form" class="flex flex-col gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="prof-name" class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Nama Lengkap</label>
+              <input id="prof-name" type="text" value="Raka Mahendra" class="w-full px-gutter-md py-gutter-sm rounded-md bg-surface border border-outline-variant text-on-surface font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
+            </div>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="prof-email" class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Email Kampus</label>
+              <input id="prof-email" type="email" value="raka.m@ui.ac.id" class="w-full px-gutter-md py-gutter-sm rounded-md bg-surface border border-outline-variant text-on-surface font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
+            </div>
+
+            <div class="grid grid-cols-2 gap-gutter-sm">
+              <div class="flex flex-col gap-gutter-xs">
+                <label for="prof-campus" class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Kampus</label>
+                <input id="prof-campus" type="text" value="Universitas Indonesia" class="w-full px-gutter-md py-gutter-sm rounded-md bg-surface border border-outline-variant text-on-surface font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <label for="prof-semester" class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Semester</label>
+                <select id="prof-semester" class="w-full px-gutter-md py-gutter-sm rounded-md bg-surface border border-outline-variant text-on-surface font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
+                  <option value="1">Semester 1</option>
+                  <option value="2">Semester 2</option>
+                  <option value="3">Semester 3</option>
+                  <option value="4">Semester 4</option>
+                  <option value="5" selected>Semester 5</option>
+                  <option value="6">Semester 6</option>
+                  <option value="7">Semester 7</option>
+                  <option value="8">Semester 8</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="prof-phone" class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Nomor WhatsApp</label>
+              <input id="prof-phone" type="tel" value="081234567890" class="w-full px-gutter-md py-gutter-sm rounded-md bg-surface border border-outline-variant text-on-surface font-body text-body-md tabular-nums focus:border-primary focus:ring-1 focus:ring-primary">
+            </div>
+
+            <!-- COMPONENT: button-primary -->
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-md rounded-md bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change hover:opacity-95 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">check</span>
+              <span data-design-text-token="label-lg">Simpan Perubahan</span>
+            </button>
+          </form>
+        </article>
+      </section>
+
+      <!-- Section 2: Preferensi & Notifikasi -->
+      <section aria-label="Preferensi dan Notifikasi">
+        <article class="bg-surface-card border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+          <header>
+            <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Preferensi &amp; Notifikasi</h2>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Atur pengingat anggaran dan notifikasi tagihan teman.</p>
+          </header>
+
+          <div class="flex flex-col divide-y divide-outline-variant">
+            <label class="py-gutter-sm first:pt-0 flex items-center justify-between gap-gutter-md cursor-pointer">
+              <div class="min-w-0">
+                <p class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Peringatan Anggaran 80%</p>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Pengingat saat kategori mendekati batas</p>
+              </div>
+              <input type="checkbox" checked class="prof-toggle rounded border-outline text-primary focus:ring-primary w-5 h-5 shrink-0">
+            </label>
+
+            <label class="py-gutter-sm flex items-center justify-between gap-gutter-md cursor-pointer">
+              <div class="min-w-0">
+                <p class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Notifikasi Split Bill</p>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Info saat teman melunasi tagihan</p>
+              </div>
+              <input type="checkbox" checked class="prof-toggle rounded border-outline text-primary focus:ring-primary w-5 h-5 shrink-0">
+            </label>
+
+            <label class="py-gutter-sm last:pb-0 flex items-center justify-between gap-gutter-md cursor-pointer">
+              <div class="min-w-0">
+                <p class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Ringkasan Mingguan</p>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Laporan arus kas tiap Minggu malam</p>
+              </div>
+              <input type="checkbox" class="prof-toggle rounded border-outline text-primary focus:ring-primary w-5 h-5 shrink-0">
+            </label>
+          </div>
+        </article>
+      </section>
+
+      <!-- Section 3: Keamanan Akun -->
+      <section aria-label="Keamanan Akun">
+        <article class="bg-surface-card border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+          <header>
+            <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Keamanan Akun</h2>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Perbarui kata sandi akun kamu secara berkala.</p>
+          </header>
+
+          <form id="security-form" class="flex flex-col gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="cur-pw" class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Kata Sandi Saat Ini</label>
+              <input id="cur-pw" type="password" placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢" class="w-full px-gutter-md py-gutter-sm rounded-md bg-surface border border-outline-variant text-on-surface font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="new-pw" class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Kata Sandi Baru</label>
+              <input id="new-pw" type="password" placeholder="Minimal 8 karakter" class="w-full px-gutter-md py-gutter-sm rounded-md bg-surface border border-outline-variant text-on-surface font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
+            </div>
+            <button type="submit" class="w-full inline-flex items-center justify-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded-md bg-surface-card border border-outline-variant text-on-surface font-label text-label-md hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined" style="font-size: 16px;" aria-hidden="true">lock_reset</span>
+              <span data-design-text-token="label-md">Ubah Kata Sandi</span>
+            </button>
+          </form>
+        </article>
+      </section>
+
+      <!-- Section 4: Sesi & Tindakan Akun -->
+      <section aria-label="Sesi dan Tindakan Akun">
+        <article class="bg-surface-card border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+          <div>
+            <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Sesi &amp; Akun</h2>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Keluar dari perangkat ini atau kelola akun.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-gutter-sm">
+            <a href="../login-android/LoginAndroid.html" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md bg-surface-card border border-outline-variant text-on-surface font-label text-label-md hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined" style="font-size: 16px;" aria-hidden="true">logout</span>
+              <span data-design-text-token="label-md">Keluar</span>
+            </a>
+            <button id="delete-acc-btn" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md bg-surface-card border border-google-red text-on-tint-red font-label text-label-md hover:bg-tint-red transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined" style="font-size: 16px;" aria-hidden="true">delete</span>
+              <span data-design-text-token="label-md">Hapus Akun</span>
+            </button>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <!-- Android Material 3 Bottom Navigation Bar -->
+    <nav aria-label="Navigasi seluler" class="fixed bottom-0 inset-x-0 max-w-md mx-auto z-30 bg-surface-card border-t border-outline-variant px-1 py-1.5">
+      <div class="grid grid-cols-6 gap-0.5">
+        <a href="../dashboard-android/DashboardAndroid.html" class="flex flex-col items-center justify-center gap-0.5 py-0.5 text-on-surface-variant">
+          <span class="px-2.5 py-0.5 rounded-full flex items-center justify-center"><span class="material-symbols-outlined text-primary" style="font-size: 20px;" aria-hidden="true">dashboard</span></span>
+          <span class="font-label text-[10px] leading-tight">Dashboard</span>
+        </a>
+        <a href="../saldo-android/SaldoAndroid.html" class="flex flex-col items-center justify-center gap-0.5 py-0.5 text-on-surface-variant">
+          <span class="px-2.5 py-0.5 rounded-full flex items-center justify-center"><span class="material-symbols-outlined text-on-tint-green" style="font-size: 20px;" aria-hidden="true">account_balance_wallet</span></span>
+          <span class="font-label text-[10px] leading-tight">Saldo</span>
+        </a>
+        <a href="../transaksi-android/TransaksiAndroid.html" class="flex flex-col items-center justify-center gap-0.5 py-0.5 text-on-surface-variant">
+          <span class="px-2.5 py-0.5 rounded-full flex items-center justify-center"><span class="material-symbols-outlined text-on-tint-red" style="font-size: 20px;" aria-hidden="true">receipt_long</span></span>
+          <span class="font-label text-[10px] leading-tight">Transaksi</span>
+        </a>
+        <a href="../anggaran-android/AnggaranAndroid.html" class="flex flex-col items-center justify-center gap-0.5 py-0.5 text-on-surface-variant">
+          <span class="px-2.5 py-0.5 rounded-full flex items-center justify-center"><span class="material-symbols-outlined text-on-tint-yellow" style="font-size: 20px;" aria-hidden="true">pie_chart</span></span>
+          <span class="font-label text-[10px] leading-tight">Anggaran</span>
+        </a>
+        <a href="../split-bill-android/SplitBillAndroid.html" class="flex flex-col items-center justify-center gap-0.5 py-0.5 text-on-surface-variant">
+          <span class="px-2.5 py-0.5 rounded-full flex items-center justify-center"><span class="material-symbols-outlined text-primary" style="font-size: 20px;" aria-hidden="true">group</span></span>
+          <span class="font-label text-[10px] leading-tight">Split Bill</span>
+        </a>
+        <a href="../laporan-android/LaporanAndroid.html" class="flex flex-col items-center justify-center gap-0.5 py-0.5 text-on-surface-variant">
+          <span class="px-2.5 py-0.5 rounded-full flex items-center justify-center"><span class="material-symbols-outlined text-on-tint-blue" style="font-size: 20px;" aria-hidden="true">analytics</span></span>
+          <span class="font-label text-[10px] leading-tight">Laporan</span>
+        </a>
+      </div>
+    </nav>
+  </div>
+
+  <script>
+    (function () {
+      var toast = document.getElementById('profile-toast');
+      var toastText = document.getElementById('profile-toast-text');
+      var closeToast = document.getElementById('close-profile-toast');
+      var infoForm = document.getElementById('profile-info-form');
+      var secForm = document.getElementById('security-form');
+      var avatarBtn = document.getElementById('change-avatar-btn');
+      var deleteBtn = document.getElementById('delete-acc-btn');
+
+      function showToast(msg) {
+        if (toastText && toast) {
+          toastText.textContent = msg;
+          toast.hidden = false;
+        }
+      }
+
+      if (closeToast && toast) closeToast.addEventListener('click', function () { toast.hidden = true; });
+
+      if (infoForm) {
+        infoForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var name = document.getElementById('prof-name').value.trim() || 'Raka Mahendra';
+          var email = document.getElementById('prof-email').value.trim() || 'raka.m@ui.ac.id';
+          var campus = document.getElementById('prof-campus').value.trim() || 'Universitas Indonesia';
+          var sem = document.getElementById('prof-semester').value;
+          var dispName = document.getElementById('profile-display-name');
+          var dispMeta = document.getElementById('profile-display-meta');
+          if (dispName) dispName.textContent = name;
+          if (dispMeta) dispMeta.textContent = email + ' Â· ' + campus + ' Â· Sem ' + sem;
+          showToast('Informasi profil berhasil diperbarui.');
+        });
+      }
+
+      document.querySelectorAll('.prof-toggle').forEach(function (chk) {
+        chk.addEventListener('change', function () {
+          showToast('Preferensi notifikasi disimpan.');
+        });
+      });
+
+      if (secForm) {
+        secForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          document.getElementById('cur-pw').value = '';
+          document.getElementById('new-pw').value = '';
+          showToast('Kata sandi akun berhasil diperbarui.');
+        });
+      }
+
+      if (avatarBtn) {
+        avatarBtn.addEventListener('click', function () {
+          showToast('Pilih foto profil baru dari perangkat kamu.');
+        });
+      }
+
+      if (deleteBtn) {
+        deleteBtn.addEventListener('click', function () {
+          showToast('Konfirmasi penghapusan akun dikirim ke email terdaftar.');
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

@@ -79,6 +79,7 @@ class LedgerTransaction {
     required this.userId,
     required this.categoryId,
     this.accountId,
+    this.budgetId,
     required this.type,
     required this.amount,
     required this.transactionDate,
@@ -93,6 +94,7 @@ class LedgerTransaction {
   final String userId;
   final int categoryId;
   final int? accountId;
+  final int? budgetId;
   final TransactionType type;
   final double amount;
   final DateTime transactionDate;
@@ -108,6 +110,7 @@ class LedgerTransaction {
       userId: (map['user_id'] ?? '').toString(),
       categoryId: (map['category_id'] as num).toInt(),
       accountId: (map['account_id'] as num?)?.toInt(),
+      budgetId: (map['budget_id'] as num?)?.toInt(),
       type: TransactionType.fromDb((map['type'] ?? 'expense').toString()),
       amount: _parseDouble(map['amount']),
       transactionDate:
@@ -118,6 +121,40 @@ class LedgerTransaction {
       referenceId: map['reference_id']?.toString(),
       createdAt: DateTime.tryParse((map['created_at'] ?? '').toString()),
       updatedAt: DateTime.tryParse((map['updated_at'] ?? '').toString()),
+    );
+  }
+
+  LedgerTransaction copyWith({
+    int? id,
+    String? userId,
+    int? categoryId,
+    int? accountId,
+    bool clearAccountId = false,
+    int? budgetId,
+    bool clearBudgetId = false,
+    TransactionType? type,
+    double? amount,
+    DateTime? transactionDate,
+    String? description,
+    TransactionSource? source,
+    String? referenceId,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) {
+    return LedgerTransaction(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      categoryId: categoryId ?? this.categoryId,
+      accountId: clearAccountId ? null : (accountId ?? this.accountId),
+      budgetId: clearBudgetId ? null : (budgetId ?? this.budgetId),
+      type: type ?? this.type,
+      amount: amount ?? this.amount,
+      transactionDate: transactionDate ?? this.transactionDate,
+      description: description ?? this.description,
+      source: source ?? this.source,
+      referenceId: referenceId ?? this.referenceId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 
@@ -170,6 +207,7 @@ class TransactionCalculator {
     TransactionType? type,
     int? categoryId,
     int? accountId,
+    int? budgetId,
     String searchQuery = '',
     Map<int, TransactionCategory> categoriesById = const {},
     Map<int, CashAccount> accountsById = const {},
@@ -180,6 +218,7 @@ class TransactionCalculator {
       if (type != null && tx.type != type) return false;
       if (categoryId != null && tx.categoryId != categoryId) return false;
       if (accountId != null && tx.accountId != accountId) return false;
+      if (budgetId != null && tx.budgetId != budgetId) return false;
 
       if (query.isNotEmpty) {
         final desc = (tx.description ?? '').toLowerCase();

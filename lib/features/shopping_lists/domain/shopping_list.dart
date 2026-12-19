@@ -7,6 +7,7 @@ class ShoppingList {
     required this.userId,
     required this.categoryId,
     this.accountId,
+    this.budgetId,
     required this.title,
     this.createdAt,
     this.updatedAt,
@@ -16,6 +17,7 @@ class ShoppingList {
   final String userId;
   final int categoryId;
   final int? accountId;
+  final int? budgetId;
   final String title;
   final DateTime? createdAt;
   final DateTime? updatedAt;
@@ -26,6 +28,7 @@ class ShoppingList {
       userId: (map['user_id'] ?? '').toString(),
       categoryId: (map['category_id'] as num).toInt(),
       accountId: (map['account_id'] as num?)?.toInt(),
+      budgetId: (map['budget_id'] as num?)?.toInt(),
       title: (map['title'] ?? '').toString(),
       createdAt: DateTime.tryParse((map['created_at'] ?? '').toString()),
       updatedAt: DateTime.tryParse((map['updated_at'] ?? '').toString()),
@@ -38,6 +41,8 @@ class ShoppingList {
     int? categoryId,
     int? accountId,
     bool clearAccountId = false,
+    int? budgetId,
+    bool clearBudgetId = false,
     String? title,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -47,6 +52,7 @@ class ShoppingList {
       userId: userId ?? this.userId,
       categoryId: categoryId ?? this.categoryId,
       accountId: clearAccountId ? null : (accountId ?? this.accountId),
+      budgetId: clearBudgetId ? null : (budgetId ?? this.budgetId),
       title: title ?? this.title,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,

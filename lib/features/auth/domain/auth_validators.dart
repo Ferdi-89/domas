@@ -26,9 +26,6 @@ class AuthValidators {
   static String? validatePassword(String? value, {bool isSignUp = false}) {
     final raw = value ?? '';
     if (raw.isEmpty) return 'Kata sandi wajib diisi.';
-    if (isSignUp && raw.length < 6) {
-      return 'Kata sandi minimal 6 karakter.';
-    }
     return null;
   }
 

@@ -32,6 +32,7 @@ abstract interface class TransactionsRepository {
     required DateTime transactionDate,
     String? description,
     int? accountId,
+    int? budgetId,
   });
 
   Future<LedgerTransaction> updateTransaction({
@@ -42,6 +43,7 @@ abstract interface class TransactionsRepository {
     required DateTime transactionDate,
     String? description,
     int? accountId,
+    int? budgetId,
   });
 
   Future<void> deleteTransaction(int transactionId);

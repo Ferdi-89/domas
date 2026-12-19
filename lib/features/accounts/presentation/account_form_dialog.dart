@@ -1,12 +1,9 @@
-import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../../core/widgets/brutalist_button.dart';
-import '../../../core/widgets/brutalist_checkbox.dart';
-import '../../../core/widgets/brutalist_input.dart';
 import '../domain/cash_account.dart';
 
 class AccountFormData {
@@ -27,7 +24,7 @@ class AccountFormData {
   final bool isActive;
 }
 
-/// Dialog tambah/ubah sumber dana (`public.accounts`) dengan gaya Swiss-Brutalist 0px.
+/// Dialog tambah/ubah sumber dana (`public.accounts`) bergaya Minimalis Modern DOMAS.
 class AccountFormDialog extends StatefulWidget {
   const AccountFormDialog({super.key, this.existing});
 
@@ -96,10 +93,15 @@ class _AccountFormDialogState extends State<AccountFormDialog> {
     final isEdit = widget.existing != null;
 
     return Dialog(
+      backgroundColor: AppColors.surfaceLowest,
+      shape: RoundedRectangleBorder(
+        borderRadius: AppBorders.cardRadius,
+        side: const BorderSide(color: AppColors.border),
+      ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
+          padding: const EdgeInsets.all(24),
           child: Form(
             key: _formKey,
             child: Column(
@@ -107,26 +109,48 @@ class _AccountFormDialogState extends State<AccountFormDialog> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: AppColors.tintBlue,
+                        borderRadius: AppBorders.controlRadius,
+                      ),
+                      child: const Icon(
+                        Icons.account_balance_wallet_outlined,
+                        size: 18,
+                        color: AppColors.onTintBlue,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        isEdit ? 'UBAH SUMBER DANA' : 'TAMBAH SUMBER DANA',
+                        isEdit ? 'Ubah Sumber Dana' : 'Tambah Sumber Dana',
                         style: AppTypography.headlineSm(),
                       ),
                     ),
                     IconButton(
                       onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.close, size: 18),
+                      icon: const Icon(
+                        Icons.close,
+                        size: 20,
+                        color: AppColors.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),
-                const Divider(),
-                const SizedBox(height: AppSpacing.md),
-                BrutalistInput(
+                const SizedBox(height: 16),
+                const Divider(height: 1, color: AppColors.border),
+                const SizedBox(height: 16),
+                Text('Nama Rekening / Dompet', style: AppTypography.labelMd()),
+                const SizedBox(height: 6),
+                TextFormField(
                   controller: _nameController,
-                  label: 'Nama Rekening / Dompet',
-                  hintText: 'Contoh: BCA Tahapan Xpresi',
+                  style: AppTypography.bodyMd(),
+                  decoration: const InputDecoration(
+                    hintText: 'Contoh: BCA Tahapan Xpresi',
+                  ),
                   validator: (value) {
                     if ((value ?? '').trim().isEmpty) {
                       return 'Nama sumber dana wajib diisi.';
@@ -134,62 +158,73 @@ class _AccountFormDialogState extends State<AccountFormDialog> {
                     return null;
                   },
                 ),
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  'TIPE SUMBER DANA',
-                  style:
-                      AppTypography.labelSm(color: AppColors.onSurfaceVariant),
-                ),
-                const SizedBox(height: AppSpacing.xs),
+                const SizedBox(height: 16),
+                Text('Tipe Sumber Dana', style: AppTypography.labelMd()),
+                const SizedBox(height: 8),
                 Wrap(
-                  spacing: AppSpacing.xs,
-                  runSpacing: AppSpacing.xs,
+                  spacing: 8,
+                  runSpacing: 8,
                   children: AccountType.values.map((type) {
                     final selected = _selectedType == type;
-                    return InkWell(
-                      onTap: () => setState(() => _selectedType = type),
-                      borderRadius: AppBorders.zeroRadius,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: selected
-                              ? AppColors.primary
-                              : AppColors.surfaceLowest,
-                          border: Border.all(
-                            color: selected
-                                ? AppColors.primary
-                                : AppColors.border,
-                            width: 1,
+                    return Material(
+                      color: selected
+                          ? AppColors.tintBlue
+                          : AppColors.surfaceLowest,
+                      borderRadius: BorderRadius.circular(9999),
+                      child: InkWell(
+                        onTap: () => setState(() => _selectedType = type),
+                        borderRadius: BorderRadius.circular(9999),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
                           ),
-                        ),
-                        child: Text(
-                          type.label,
-                          style: AppTypography.labelSm(
-                            color: selected
-                                ? AppColors.onPrimary
-                                : AppColors.primary,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(9999),
+                            border: Border.all(
+                              color: selected
+                                  ? AppColors.googleBlue
+                                  : AppColors.border,
+                            ),
+                          ),
+                          child: Text(
+                            type.label,
+                            style: AppTypography.labelMd(
+                              color: selected
+                                  ? AppColors.onTintBlue
+                                  : AppColors.onSurfaceVariant,
+                            ),
                           ),
                         ),
                       ),
                     );
                   }).toList(growable: false),
                 ),
-                const SizedBox(height: AppSpacing.md),
-                BrutalistInput(
-                  controller: _numberController,
-                  label: 'Nomor Rekening / No. HP (Opsional)',
-                  hintText: '8820-4910-2391',
+                const SizedBox(height: 16),
+                Text(
+                  'Nomor Rekening / No. HP (Opsional)',
+                  style: AppTypography.labelMd(),
                 ),
-                const SizedBox(height: AppSpacing.md),
-                BrutalistInput(
+                const SizedBox(height: 6),
+                TextFormField(
+                  controller: _numberController,
+                  style: AppTypography.bodyMd(),
+                  decoration: const InputDecoration(
+                    hintText: '8820-4910-2391',
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text('Saldo Saat Ini', style: AppTypography.labelMd()),
+                const SizedBox(height: 6),
+                TextFormField(
                   controller: _balanceController,
-                  label: 'Saldo Saat Ini',
-                  prefixText: 'Rp',
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  style: AppTypography.bodyMd(),
+                  decoration: const InputDecoration(
+                    prefixText: 'Rp ',
+                    hintText: '0',
+                  ),
                   validator: (value) {
                     final parsed = double.tryParse((value ?? '').trim());
                     if (parsed == null || parsed < 0) {
@@ -198,13 +233,21 @@ class _AccountFormDialogState extends State<AccountFormDialog> {
                     return null;
                   },
                 ),
-                const SizedBox(height: AppSpacing.md),
-                BrutalistInput(
+                const SizedBox(height: 16),
+                Text(
+                  'Ambang Batas Minimum Darurat (Opsional)',
+                  style: AppTypography.labelMd(),
+                ),
+                const SizedBox(height: 6),
+                TextFormField(
                   controller: _thresholdController,
-                  label: 'Ambang Batas Minimum Darurat (Opsional)',
-                  prefixText: 'Rp',
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  style: AppTypography.bodyMd(),
+                  decoration: const InputDecoration(
+                    prefixText: 'Rp ',
+                    hintText: '0',
+                  ),
                   validator: (value) {
                     final parsed = double.tryParse((value ?? '').trim());
                     if (parsed == null || parsed < 0) {
@@ -213,37 +256,46 @@ class _AccountFormDialogState extends State<AccountFormDialog> {
                     return null;
                   },
                 ),
-                const SizedBox(height: AppSpacing.md),
-                Row(
-                  children: [
-                    BrutalistCheckbox(
-                      value: _isActive,
-                      onChanged: (next) => setState(() => _isActive = next),
+                const SizedBox(height: 12),
+                InkWell(
+                  onTap: () => setState(() => _isActive = !_isActive),
+                  borderRadius: AppBorders.controlRadius,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      children: [
+                        Checkbox(
+                          value: _isActive,
+                          onChanged: (next) =>
+                              setState(() => _isActive = next ?? true),
+                          activeColor: AppColors.primary,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            'Aktifkan akun untuk transaksi & transfer',
+                            style: AppTypography.bodyMd(),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: Text(
-                        'Aktifkan akun untuk transaksi & transfer',
-                        style: AppTypography.bodySm(color: AppColors.primary),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-                const SizedBox(height: AppSpacing.lg),
+                const SizedBox(height: 20),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    BrutalistButton(
-                      label: 'BATAL',
-                      variant: BrutalistButtonVariant.secondary,
-                      compact: true,
+                    OutlinedButton(
                       onPressed: () => Navigator.of(context).pop(),
+                      child: const Text('Batal'),
                     ),
-                    const SizedBox(width: AppSpacing.sm),
-                    BrutalistButton(
-                      label: isEdit ? 'SIMPAN' : 'TAMBAHKAN',
-                      compact: true,
+                    const SizedBox(width: 10),
+                    FilledButton(
                       onPressed: _submit,
+                      child: Text(isEdit ? 'Simpan' : 'Tambahkan'),
                     ),
                   ],
                 ),

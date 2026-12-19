@@ -47,7 +47,9 @@ final _readAlertIdsProvider =
 /// (anggaran menipis/habis, saldo akun rendah, dan langganan jatuh tempo).
 /// Saat panel dibuka, seluruh alert aktif otomatis ditandai sudah dibaca.
 class NotificationsButton extends ConsumerWidget {
-  const NotificationsButton({super.key});
+  const NotificationsButton({super.key, this.compact = false});
+
+  final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -55,41 +57,60 @@ class NotificationsButton extends ConsumerWidget {
     final readIds = ref.watch(_readAlertIdsProvider);
     final hasUnread = alerts.any((a) => !readIds.contains(a.id));
 
-    return IconButton(
-      tooltip: 'Notifikasi',
-      onPressed: () {
-        if (alerts.isNotEmpty) {
-          ref
-              .read(_readAlertIdsProvider.notifier)
-              .markAllRead(alerts.map((a) => a.id));
-        }
-        _showNotificationsPanel(context, alerts);
-      },
-      icon: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          const Icon(
-            Icons.notifications_none_rounded,
-            color: AppColors.onSurfaceVariant,
-          ),
-          if (hasUnread)
-            Positioned(
-              right: 0,
-              top: 0,
-              child: Container(
-                width: 9,
-                height: 9,
-                decoration: BoxDecoration(
-                  color: AppColors.googleRed,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: AppColors.surfaceLowest,
-                    width: 1.5,
-                  ),
-                ),
-              ),
+    final radius = BorderRadius.circular(compact ? 9999 : 12);
+    final size = compact ? 36.0 : 40.0;
+
+    return Tooltip(
+      message: hasUnread ? 'Notifikasi, ada yang belum dibaca' : 'Notifikasi',
+      child: Material(
+        color: AppColors.surfaceLowest,
+        borderRadius: radius,
+        child: InkWell(
+          borderRadius: radius,
+          onTap: () {
+            if (alerts.isNotEmpty) {
+              ref
+                  .read(_readAlertIdsProvider.notifier)
+                  .markAllRead(alerts.map((a) => a.id));
+            }
+            _showNotificationsPanel(context, alerts);
+          },
+          child: Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              border: compact ? null : Border.all(color: AppColors.border),
             ),
-        ],
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                const Icon(
+                  Icons.notifications_outlined,
+                  size: 20,
+                  color: AppColors.onSurface,
+                ),
+                if (hasUnread)
+                  Positioned(
+                    right: compact ? 6 : 8,
+                    top: compact ? 6 : 8,
+                    child: Container(
+                      width: compact ? 8 : 10,
+                      height: compact ? 8 : 10,
+                      decoration: BoxDecoration(
+                        color: AppColors.googleRed,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppColors.surfaceLowest,
+                          width: 1.5,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -103,14 +124,13 @@ class NotificationsButton extends ConsumerWidget {
     for (final eval in budgetSummary.alertEvaluations) {
       final pct = eval.percentageRounded;
       final isOver = eval.ratio >= 1.0;
-      final catName =
-          categoriesById[eval.budget.categoryId]?.name ?? 'Kategori';
+      final budgetName = eval.budget.displayName(categoriesById);
       items.add(
         _AlertItem(
           id: 'budget:${eval.budget.id}:$pct',
           title: isOver
-              ? 'Anggaran $catName terlampaui ($pct%)'
-              : 'Anggaran $catName menipis ($pct%)',
+              ? 'Anggaran $budgetName terlampaui ($pct%)'
+              : 'Anggaran $budgetName menipis ($pct%)',
           subtitle:
               'Terpakai ${CurrencyFormatter.formatIdr(eval.spentAmount)} dari ${CurrencyFormatter.formatIdr(eval.budget.limitAmount)}',
           icon: Icons.pie_chart_outline_rounded,
@@ -175,21 +195,31 @@ class NotificationsButton extends ConsumerWidget {
                 size: 20,
               ),
               const SizedBox(width: 8),
-              const Text(
-                'Notifikasi',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.onSurface,
+              const Expanded(
+                child: Text(
+                  'Notifikasi',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.onSurface,
+                  ),
                 ),
               ),
-              const Spacer(),
-              Text(
-                '${alerts.length} aktif',
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: AppColors.onSurfaceVariant,
-                  fontWeight: FontWeight.w500,
+              const SizedBox(width: 8),
+              Flexible(
+                fit: FlexFit.loose,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    '${alerts.length} aktif',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.onSurfaceVariant,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -222,7 +252,7 @@ class NotificationsButton extends ConsumerWidget {
                 : ListView.separated(
                     shrinkWrap: true,
                     itemCount: alerts.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (_, index) {
                       final item = alerts[index];
                       return InkWell(

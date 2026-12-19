@@ -1,21 +1,19 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/theme/ledger_visuals.dart';
 import '../../../core/utils/formatters.dart';
-import '../../../core/widgets/brutalist_badge.dart';
-import '../../../core/widgets/brutalist_button.dart';
-import '../../../core/widgets/brutalist_card.dart';
-import '../../../core/widgets/brutalist_input.dart';
-import '../../../core/widgets/mascot_widget.dart';
 import '../application/accounts_providers.dart';
 import '../domain/cash_account.dart';
 import 'account_form_dialog.dart';
 
-/// Halaman Saldo & Sumber Dana (`11_saldo_akun_kas`).
+/// Halaman Saldo & Akun Kas DOMAS mengikuti Google Stitch (`saldo.html`).
 class AccountsPage extends ConsumerStatefulWidget {
   const AccountsPage({super.key});
 
@@ -24,18 +22,6 @@ class AccountsPage extends ConsumerStatefulWidget {
 }
 
 class _AccountsPageState extends ConsumerState<AccountsPage> {
-  int? _fromAccountId;
-  int? _toAccountId;
-  final _transferAmountController = TextEditingController();
-  final _transferNoteController = TextEditingController();
-
-  @override
-  void dispose() {
-    _transferAmountController.dispose();
-    _transferNoteController.dispose();
-    super.dispose();
-  }
-
   Future<void> _openAccountDialog({CashAccount? existing}) async {
     final result = await showDialog<AccountFormData>(
       context: context,
@@ -58,23 +44,23 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('HAPUS SUMBER DANA?', style: AppTypography.headlineSm()),
+        title: Text('Hapus Akun Kas?', style: AppTypography.headlineSm()),
         content: Text(
-          'Hapus "${account.name}" dari daftar akun kas Anda?',
+          'Hapus "${account.name}" dari daftar sumber dana Anda?',
           style: AppTypography.bodyMd(color: AppColors.onSurfaceVariant),
         ),
         actions: [
-          BrutalistButton(
-            label: 'BATAL',
-            variant: BrutalistButtonVariant.secondary,
-            compact: true,
+          OutlinedButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Batal'),
           ),
-          BrutalistButton(
-            label: 'HAPUS',
-            variant: BrutalistButtonVariant.danger,
-            compact: true,
+          FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.dangerRed,
+              foregroundColor: AppColors.onPrimary,
+            ),
+            child: const Text('Hapus'),
           ),
         ],
       ),
@@ -87,33 +73,32 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
     }
   }
 
-  Future<void> _executeTransfer(List<CashAccount> activeAccounts) async {
-    final fromId = _fromAccountId ??
-        (activeAccounts.isNotEmpty ? activeAccounts.first.id : null);
-    final toId = _toAccountId ??
-        (activeAccounts.length > 1 ? activeAccounts[1].id : null);
-    final amount =
-        double.tryParse(_transferAmountController.text.trim()) ?? 0.0;
-
-    if (fromId == null || toId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Minimal dibutuhkan 2 akun aktif untuk transfer.'),
-        ),
-      );
-      return;
-    }
-
-    final ok = await ref.read(accountsControllerProvider.notifier).transfer(
-          fromAccountId: fromId,
-          toAccountId: toId,
-          amount: amount,
-          note: _transferNoteController.text,
-        );
-    if (ok) {
-      _transferAmountController.clear();
-      _transferNoteController.clear();
-    }
+  Future<void> _openTransferDialog(
+    List<CashAccount> activeAccounts,
+    List<AccountTransfer> transfers,
+    Map<int, CashAccount> accountsById,
+  ) async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => _TransferModalDialog(
+        activeAccounts: activeAccounts,
+        recentTransfers: transfers,
+        accountsById: accountsById,
+        onSubmitTransfer: ({
+          required int fromAccountId,
+          required int toAccountId,
+          required double amount,
+          String? note,
+        }) {
+          return ref.read(accountsControllerProvider.notifier).transfer(
+                fromAccountId: fromAccountId,
+                toAccountId: toAccountId,
+                amount: amount,
+                note: note,
+              );
+        },
+      ),
+    );
   }
 
   @override
@@ -126,1171 +111,1025 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
     final activeAccounts =
         state.accounts.where((a) => a.isActive).toList(growable: false);
 
-    if (activeAccounts.isNotEmpty &&
-        (_fromAccountId == null ||
-            !activeAccounts.any((a) => a.id == _fromAccountId))) {
-      _fromAccountId = activeAccounts.first.id;
-    }
-    if (activeAccounts.length > 1 &&
-        (_toAccountId == null ||
-            !activeAccounts.any((a) => a.id == _toAccountId))) {
-      _toAccountId = activeAccounts
-          .firstWhere(
-            (a) => a.id != _fromAccountId,
-            orElse: () => activeAccounts.last,
-          )
-          .id;
-    }
+    final bankAccounts = state.accounts
+        .where((a) => a.type == AccountType.bank)
+        .toList(growable: false);
+    final eWalletAccounts = state.accounts
+        .where((a) => a.type == AccountType.eWallet)
+        .toList(growable: false);
+    final cashAccounts = state.accounts
+        .where((a) => a.type == AccountType.cash)
+        .toList(growable: false);
+    final investmentAccounts = state.accounts
+        .where((a) => a.type == AccountType.investment)
+        .toList(growable: false);
 
     final width = MediaQuery.sizeOf(context).width;
     final isDesktop = width >= AppSpacing.desktopBreakpoint;
+    final isTabletOrDesktop = width >= AppSpacing.tabletBreakpoint;
 
     return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildSubHeader(state),
-          if (state.errorMessage != null)
-            _InlineAlert(
-              message: state.errorMessage!,
-              color: AppColors.dangerRed,
-              bgColor: AppColors.dangerRedTint,
-            ),
-          if (state.infoMessage != null)
-            _InlineAlert(
-              message: state.infoMessage!,
-              color: AppColors.safeGreen,
-              bgColor: AppColors.safeGreenTint,
-            ),
-          _buildKpiBar(summary, width),
-          _buildFilterBar(state, summary),
-          if (state.isLoading && state.accounts.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(AppSpacing.xl),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (isDesktop)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  flex: 7,
-                  child: Container(
-                    decoration: const BoxDecoration(
-                      border: Border(
-                        right: BorderSide(color: AppColors.border, width: 1),
-                      ),
-                    ),
-                    padding: const EdgeInsets.all(AppSpacing.lg),
-                    child: _buildAccountsGridSection(state, width),
-                  ),
-                ),
-                Expanded(
-                  flex: 5,
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.lg),
-                    child: _buildAllocationAndTransferPanel(
-                      state,
-                      summary,
-                      activeAccounts,
-                    ),
-                  ),
-                ),
-              ],
-            )
-          else ...[
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: _buildAccountsGridSection(state, width),
-            ),
-            const Divider(),
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: _buildAllocationAndTransferPanel(
-                state,
-                summary,
-                activeAccounts,
-              ),
-            ),
-          ],
-          const Divider(),
-          _buildTransferLogSection(state, accountsById),
-        ],
+      padding: EdgeInsets.fromLTRB(
+        isTabletOrDesktop ? 24 : 16,
+        isTabletOrDesktop ? 24 : 16,
+        isTabletOrDesktop ? 24 : 16,
+        isDesktop ? 88 : 104,
       ),
-    );
-  }
-
-  Widget _buildSubHeader(AccountsState state) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.md,
-      ),
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceLowest,
-        border: Border(
-          bottom: BorderSide(color: AppColors.border, width: 1),
-        ),
-      ),
-      child: Wrap(
-        spacing: AppSpacing.md,
-        runSpacing: AppSpacing.sm,
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'SUB-SYSTEM // ACC-04',
-                style: AppTypography.labelSm(color: AppColors.onSurfaceVariant),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                'SALDO & SUMBER DANA // LEDGER-ACC',
-                style: AppTypography.headlineMd(),
-              ),
-            ],
-          ),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.xs,
-            children: [
-              BrutalistButton(
-                label: 'REKONSILIASI',
-                icon: Icons.refresh,
-                variant: BrutalistButtonVariant.secondary,
-                compact: true,
-                onPressed: state.isLoading
-                    ? null
-                    : () => ref
-                        .read(accountsControllerProvider.notifier)
-                        .refresh(),
-              ),
-              BrutalistButton(
-                label: '+ TAMBAH SUMBER DANA',
-                compact: true,
-                onPressed: () => _openAccountDialog(),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildKpiBar(AccountLiquiditySummary summary, double width) {
-    final columns = width >= AppSpacing.desktopBreakpoint
-        ? 4
-        : (width >= AppSpacing.tabletBreakpoint ? 2 : 1);
-
-    final cards = [
-      _KpiTile(
-        label: 'TOTAL LIKUIDITAS KAS',
-        tag: 'KONSOLIDASI',
-        value: CurrencyFormatter.formatIdr(summary.totalLiquidity),
-        subtitle: '${summary.activeCount} Sumber Dana Aktif',
-        footerLabel: 'STATUS AUDIT',
-        footerValue: summary.lowBalanceAccounts.isEmpty
-            ? 'REKONSILIASI PENUH'
-            : '${summary.lowBalanceAccounts.length} DI BAWAH BATAS',
-        footerColor: summary.lowBalanceAccounts.isEmpty
-            ? AppColors.safeGreen
-            : AppColors.warningAmber,
-      ),
-      _KpiTile(
-        label: 'SALDO BANK TRANSFER',
-        tag: '${summary.bankCount} AKUN',
-        value: CurrencyFormatter.formatIdr(summary.bankTotal),
-        subtitle: 'Rekening Bank Mahasiswa',
-        footerLabel: 'PORSI KAS',
-        footerValue:
-            '${(summary.ratioFor(summary.bankTotal) * 100).toStringAsFixed(1)}% TOTAL',
-      ),
-      _KpiTile(
-        label: 'DOMPET DIGITAL / E-WALLET',
-        tag: '${summary.eWalletCount} AKUN',
-        value: CurrencyFormatter.formatIdr(summary.eWalletTotal),
-        subtitle: 'GoPay, OVO, ShopeePay, QRIS',
-        footerLabel: 'PORSI KAS',
-        footerValue:
-            '${(summary.ratioFor(summary.eWalletTotal) * 100).toStringAsFixed(1)}% TOTAL',
-      ),
-      _KpiTile(
-        label: 'KAS FISIK & CADANGAN',
-        tag: '${summary.cashAndInvestmentCount} AKUN',
-        value: CurrencyFormatter.formatIdr(summary.cashAndInvestmentTotal),
-        subtitle: 'Dompet Tunai & Instrumen Pasif',
-        footerLabel: 'PORSI KAS',
-        footerValue:
-            '${(summary.ratioFor(summary.cashAndInvestmentTotal) * 100).toStringAsFixed(1)}% TOTAL',
-      ),
-    ];
-
-    if (columns == 1) {
-      return Column(
-        children: cards
-            .map(
-              (c) => Container(
-                width: double.infinity,
-                decoration: const BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(color: AppColors.border, width: 1),
-                  ),
-                ),
-                child: c,
-              ),
-            )
-            .toList(growable: false),
-      );
-    }
-
-    if (columns == 2) {
-      return Column(
-        children: [
-          Container(
-            decoration: const BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: AppColors.border, width: 1),
-              ),
-            ),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(child: cards[0]),
-                  const VerticalDivider(width: 1),
-                  Expanded(child: cards[1]),
-                ],
-              ),
-            ),
-          ),
-          Container(
-            decoration: const BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: AppColors.border, width: 1),
-              ),
-            ),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(child: cards[2]),
-                  const VerticalDivider(width: 1),
-                  Expanded(child: cards[3]),
-                ],
-              ),
-            ),
-          ),
-        ],
-      );
-    }
-
-    return Container(
-      decoration: const BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: AppColors.border, width: 1),
-        ),
-      ),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(child: cards[0]),
-            const VerticalDivider(width: 1),
-            Expanded(child: cards[1]),
-            const VerticalDivider(width: 1),
-            Expanded(child: cards[2]),
-            const VerticalDivider(width: 1),
-            Expanded(child: cards[3]),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFilterBar(
-    AccountsState state,
-    AccountLiquiditySummary summary,
-  ) {
-    final tabs = [
-      (AccountFilterTab.all, 'SEMUA SUMBER DANA (${state.accounts.length})'),
-      (AccountFilterTab.bank, 'REKENING BANK (${summary.bankCount})'),
-      (AccountFilterTab.eWallet, 'E-WALLET (${summary.eWalletCount})'),
-      (
-        AccountFilterTab.cashAndInvestment,
-        'KAS TUNAI & INVESTASI (${summary.cashAndInvestmentCount})',
-      ),
-    ];
-
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.sm,
-      ),
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(
-          bottom: BorderSide(color: AppColors.border, width: 1),
-        ),
-      ),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: tabs.map((tab) {
-            final selected = state.selectedFilter == tab.$1;
-            return Padding(
-              padding: const EdgeInsets.only(right: AppSpacing.xs),
-              child: InkWell(
-                onTap: () => ref
-                    .read(accountsControllerProvider.notifier)
-                    .setFilter(tab.$1),
-                borderRadius: AppBorders.zeroRadius,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                    vertical: 6,
-                  ),
-                  color: selected ? AppColors.primary : Colors.transparent,
-                  child: Text(
-                    tab.$2,
-                    maxLines: 1,
-                    softWrap: false,
-                    style: AppTypography.labelSm(
-                      color:
-                          selected ? AppColors.onPrimary : AppColors.onSurface,
-                    ).copyWith(fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ),
-            );
-          }).toList(growable: false),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildAccountsGridSection(AccountsState state, double width) {
-    final accounts = state.filteredAccounts;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Container(
-          padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-          decoration: const BoxDecoration(
-            border: Border(
-              bottom: BorderSide(color: AppColors.border, width: 1),
-            ),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Flexible(
-                child: Text(
-                  'KOMPARTEMEN SALDO AKTIF [${accounts.length}]',
-                  style: AppTypography.labelLg(),
-                ),
-              ),
-              Text(
-                'AUTO-AUDIT: OK',
-                style: AppTypography.labelSm(color: AppColors.onSurfaceVariant),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        if (accounts.isEmpty)
-          BrutalistCard(
-            backgroundColor: AppColors.surface,
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              children: [
-                const MascotWidget(
-                  mascot: InisiatorMascot.pegangKoin,
-                  width: 64,
-                  height: 64,
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  'Belum ada sumber dana pada kategori ini',
-                  style: AppTypography.headlineSm(),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  'Tambahkan rekening bank, e-wallet, atau kas tunai agar saldo otomatis terpantau saat transaksi dicatat.',
-                  style: AppTypography.bodySm(),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                BrutalistButton(
-                  label: '+ TAMBAH SUMBER DANA',
-                  compact: true,
-                  onPressed: () => _openAccountDialog(),
-                ),
-              ],
-            ),
-          )
-        else
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final twoCols = constraints.maxWidth >= 520;
-              if (!twoCols) {
-                return Column(
-                  children: [
-                    for (var i = 0; i < accounts.length; i++) ...[
-                      _AccountCard(
-                        account: accounts[i],
-                        isPrimaryCard: i == 0,
-                        onEdit: () =>
-                            _openAccountDialog(existing: accounts[i]),
-                        onDelete: () => _confirmDeleteAccount(accounts[i]),
-                      ),
-                      if (i != accounts.length - 1)
-                        const SizedBox(height: AppSpacing.md),
-                    ],
-                  ],
-                );
-              }
-
-              final rows = <Widget>[];
-              for (var i = 0; i < accounts.length; i += 2) {
-                final first = accounts[i];
-                final second = i + 1 < accounts.length ? accounts[i + 1] : null;
-                rows.add(
-                  IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(
-                          child: _AccountCard(
-                            account: first,
-                            isPrimaryCard: i == 0,
-                            onEdit: () => _openAccountDialog(existing: first),
-                            onDelete: () => _confirmDeleteAccount(first),
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          child: second != null
-                              ? _AccountCard(
-                                  account: second,
-                                  isPrimaryCard: false,
-                                  onEdit: () =>
-                                      _openAccountDialog(existing: second),
-                                  onDelete: () =>
-                                      _confirmDeleteAccount(second),
-                                )
-                              : const SizedBox.shrink(),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-                if (i + 2 < accounts.length) {
-                  rows.add(const SizedBox(height: AppSpacing.md));
-                }
-              }
-              return Column(children: rows);
-            },
-          ),
-      ],
-    );
-  }
-
-  Widget _buildAllocationAndTransferPanel(
-    AccountsState state,
-    AccountLiquiditySummary summary,
-    List<CashAccount> activeAccounts,
-  ) {
-    final bankPct = summary.ratioFor(summary.bankTotal);
-    final eWalletPct = summary.ratioFor(summary.eWalletTotal);
-    final cashPct = summary.ratioFor(summary.cashTotal);
-    final invPct = summary.ratioFor(summary.investmentTotal);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        BrutalistCard(
-          padding: const EdgeInsets.all(AppSpacing.md),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 896),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      'DISTRIBUSI ALOKASI KAS',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.labelLg(),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.xs),
-                  Text(
-                    'RASIO AKTIF',
-                    style: AppTypography.labelSm(color: AppColors.inkMuted),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Container(
-                height: 22,
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceContainer,
-                  border: Border.all(color: AppColors.border, width: 1),
+              if (state.errorMessage != null) ...[
+                _FeedbackBanner(
+                  message: state.errorMessage!,
+                  isError: true,
+                  onDismiss: () => ref
+                      .read(accountsControllerProvider.notifier)
+                      .clearMessages(),
                 ),
-                child: summary.totalLiquidity <= 0
-                    ? Center(
-                        child: Text(
-                          'BELUM ADA SALDO',
-                          style: AppTypography.labelSm(
-                            color: AppColors.inkMuted,
-                          ),
-                        ),
-                      )
-                    : Row(
-                        children: [
-                          if (bankPct > 0)
-                            Expanded(
-                              flex: (bankPct * 1000).round().clamp(1, 1000),
-                              child: Container(color: AppColors.primary),
-                            ),
-                          if (eWalletPct > 0)
-                            Expanded(
-                              flex: (eWalletPct * 1000).round().clamp(1, 1000),
-                              child:
-                                  Container(color: AppColors.onSurfaceVariant),
-                            ),
-                          if (cashPct > 0)
-                            Expanded(
-                              flex: (cashPct * 1000).round().clamp(1, 1000),
-                              child: Container(color: AppColors.outline),
-                            ),
-                          if (invPct > 0)
-                            Expanded(
-                              flex: (invPct * 1000).round().clamp(1, 1000),
-                              child: Container(color: AppColors.outlineVariant),
-                            ),
-                        ],
-                      ),
+                const SizedBox(height: 16),
+              ] else if (state.infoMessage != null) ...[
+                _FeedbackBanner(
+                  message: state.infoMessage!,
+                  isError: false,
+                  onDismiss: () => ref
+                      .read(accountsControllerProvider.notifier)
+                      .clearMessages(),
+                ),
+                const SizedBox(height: 16),
+              ],
+
+              // Header Card: Total Saldo Sekarang + 2 tombol (+ Tambah Akun & Transfer)
+              _TotalBalanceHeaderCard(
+                totalBalance: summary.totalLiquidity,
+                activeCount: summary.activeCount,
+                isMobileText: !isDesktop,
+                onAddAccount: () => _openAccountDialog(),
+                onTransfer: () => _openTransferDialog(
+                  activeAccounts,
+                  state.transfers,
+                  accountsById,
+                ),
               ),
-              const SizedBox(height: AppSpacing.md),
-              _AllocationRow(
-                swatchColor: AppColors.primary,
-                label: 'Rekening Bank',
-                amount: summary.bankTotal,
-                ratio: bankPct,
-              ),
-              _AllocationRow(
-                swatchColor: AppColors.onSurfaceVariant,
-                label: 'Dompet Digital (E-Wallet)',
-                amount: summary.eWalletTotal,
-                ratio: eWalletPct,
-              ),
-              _AllocationRow(
-                swatchColor: AppColors.outline,
-                label: 'Kas Fisik & Tunai',
-                amount: summary.cashTotal,
-                ratio: cashPct,
-              ),
-              _AllocationRow(
-                swatchColor: AppColors.outlineVariant,
-                label: 'Cadangan & Investasi',
-                amount: summary.investmentTotal,
-                ratio: invPct,
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        BrutalistCard(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          backgroundColor: AppColors.surface,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'KESEHATAN SALDO & BATAS DARURAT',
-                style: AppTypography.labelLg(),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              if (summary.lowBalanceAccounts.isEmpty)
-                Text(
-                  activeAccounts.isEmpty
-                      ? 'Tambahkan sumber dana dan batas minimum untuk memantau ketahanan kas.'
-                      : 'Semua akun aktif berada di atas ambang batas darurat yang ditetapkan.',
-                  style: AppTypography.bodySm(
-                    color: activeAccounts.isEmpty
-                        ? AppColors.onSurfaceVariant
-                        : AppColors.safeGreen,
-                  ),
+              const SizedBox(height: 24),
+
+              if (state.isLoading && state.accounts.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 48),
+                  child: Center(child: CircularProgressIndicator()),
                 )
-              else
-                ...summary.lowBalanceAccounts.map(
-                  (acc) => Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                    child: Container(
-                      padding: const EdgeInsets.all(AppSpacing.sm),
-                      decoration: BoxDecoration(
-                        color: AppColors.warningAmberTint,
-                        border: Border.all(
-                          color: AppColors.warningAmber,
-                          width: 1,
+              else if (state.accounts.isEmpty)
+                Container(
+                  padding: const EdgeInsets.all(32),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceLowest,
+                    borderRadius: AppBorders.cardRadius,
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 52,
+                        height: 52,
+                        decoration: BoxDecoration(
+                          color: AppColors.tintBlue,
+                          borderRadius: AppBorders.cardRadius,
+                        ),
+                        child: const Icon(
+                          Icons.account_balance_wallet_outlined,
+                          size: 26,
+                          color: AppColors.onTintBlue,
                         ),
                       ),
-                      child: Text(
-                        '${acc.name}: saldo ${CurrencyFormatter.formatIdr(acc.balance)} di bawah batas minimum ${CurrencyFormatter.formatIdr(acc.minimumThreshold)}.',
-                        style: AppTypography.bodySm(
-                          color: AppColors.warningAmber,
-                        ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Belum ada akun kas',
+                        style: AppTypography.headlineSm(),
+                        textAlign: TextAlign.center,
                       ),
-                    ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Tambahkan rekening bank, e-wallet, atau dompet tunai untuk mulai memantau saldo Anda.',
+                        style: AppTypography.bodyMd(
+                          color: AppColors.onSurfaceVariant,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 20),
+                      FilledButton.icon(
+                        onPressed: () => _openAccountDialog(),
+                        icon: const Icon(Icons.add, size: 18),
+                        label: const Text('Tambah Akun'),
+                      ),
+                    ],
                   ),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-        BrutalistCard(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          borderColor: AppColors.primary,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      'PINDAH SALDO CEPAT',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.labelLg(),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.xs),
-                  Text(
-                    'ANTAR AKUN',
-                    style: AppTypography.labelSm(color: AppColors.safeGreen),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              if (activeAccounts.length < 2)
-                Text(
-                  'Tambahkan minimal 2 sumber dana aktif untuk melakukan transfer antar akun.',
-                  style: AppTypography.bodySm(),
                 )
               else ...[
-                _AccountDropdownField(
-                  label: 'DARI SUMBER',
-                  accounts: activeAccounts,
-                  selectedId: _fromAccountId,
-                  onChanged: (id) => setState(() => _fromAccountId = id),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                _AccountDropdownField(
-                  label: 'KE REKENING / WALLET',
-                  accounts: activeAccounts,
-                  selectedId: _toAccountId,
-                  onChanged: (id) => setState(() => _toAccountId = id),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                BrutalistInput(
-                  controller: _transferAmountController,
-                  label: 'Nominal Transfer (Rp)',
-                  hintText: '300000',
-                  prefixText: 'Rp',
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                BrutalistInput(
-                  controller: _transferNoteController,
-                  label: 'Catatan Transfer (Opsional)',
-                  hintText: 'Contoh: Top-up mingguan kantin',
-                ),
-                const SizedBox(height: AppSpacing.md),
-                BrutalistButton(
-                  label: 'EKSEKUSI PEMINDAHBUKUAN',
-                  expand: true,
-                  isLoading: state.isSubmitting,
-                  onPressed: () => _executeTransfer(activeAccounts),
-                ),
+                if (bankAccounts.isNotEmpty) ...[
+                  _AccountGroupSection(
+                    title: 'Bank',
+                    accounts: bankAccounts,
+                    onEdit: (acc) => _openAccountDialog(existing: acc),
+                    onDelete: _confirmDeleteAccount,
+                  ),
+                  const SizedBox(height: 20),
+                ],
+                if (eWalletAccounts.isNotEmpty) ...[
+                  _AccountGroupSection(
+                    title: 'E-Wallet',
+                    accounts: eWalletAccounts,
+                    onEdit: (acc) => _openAccountDialog(existing: acc),
+                    onDelete: _confirmDeleteAccount,
+                  ),
+                  const SizedBox(height: 20),
+                ],
+                if (cashAccounts.isNotEmpty) ...[
+                  _AccountGroupSection(
+                    title: 'Tunai',
+                    accounts: cashAccounts,
+                    onEdit: (acc) => _openAccountDialog(existing: acc),
+                    onDelete: _confirmDeleteAccount,
+                  ),
+                  const SizedBox(height: 20),
+                ],
+                if (investmentAccounts.isNotEmpty)
+                  _AccountGroupSection(
+                    title: 'Cadangan & Investasi',
+                    accounts: investmentAccounts,
+                    onEdit: (acc) => _openAccountDialog(existing: acc),
+                    onDelete: _confirmDeleteAccount,
+                  ),
               ],
             ],
           ),
         ),
-      ],
-    );
-  }
-
-  Widget _buildTransferLogSection(
-    AccountsState state,
-    Map<int, CashAccount> accountsById,
-  ) {
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  'LOG MUTASI & TRANSFER INTERNAL (INTER-LEDGER)',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.labelLg(),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              Text(
-                '${state.transfers.length} ENTRI',
-                style: AppTypography.labelSm(color: AppColors.inkMuted),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          if (state.transfers.isEmpty)
-            BrutalistCard(
-              backgroundColor: AppColors.surface,
-              child: Text(
-                'Belum ada riwayat pindah saldo antar akun.',
-                style: AppTypography.bodySm(),
-              ),
-            )
-          else
-            BrutalistCard(
-              padding: EdgeInsets.zero,
-              child: Column(
-                children: state.transfers.map((transfer) {
-                  final fromName =
-                      accountsById[transfer.fromAccountId]?.name ??
-                          'Akun #${transfer.fromAccountId}';
-                  final toName = accountsById[transfer.toAccountId]?.name ??
-                      'Akun #${transfer.toAccountId}';
-                  return Container(
-                    padding: const EdgeInsets.all(AppSpacing.md),
-                    decoration: const BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(color: AppColors.border, width: 1),
-                      ),
-                    ),
-                    child: Wrap(
-                      spacing: AppSpacing.md,
-                      runSpacing: AppSpacing.xs,
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '$fromName -> $toName',
-                              style: AppTypography.labelLg(),
-                            ),
-                            Text(
-                              '${DateFormatter.formatDateTimeWib(transfer.transferredAt.toLocal())}${transfer.note != null ? ' • ${transfer.note}' : ''}',
-                              style: AppTypography.bodySm(),
-                            ),
-                          ],
-                        ),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              CurrencyFormatter.formatIdr(transfer.amount),
-                              style: AppTypography.labelLg(),
-                            ),
-                            const SizedBox(width: AppSpacing.sm),
-                            const BrutalistBadge(
-                              label: 'SUKSES',
-                              tone: BrutalistBadgeTone.safe,
-                              compact: true,
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  );
-                }).toList(growable: false),
-              ),
-            ),
-        ],
       ),
     );
   }
 }
 
-class _KpiTile extends StatelessWidget {
-  const _KpiTile({
-    required this.label,
-    required this.tag,
-    required this.value,
-    required this.subtitle,
-    required this.footerLabel,
-    required this.footerValue,
-    this.footerColor = AppColors.primary,
+class _TotalBalanceHeaderCard extends StatelessWidget {
+  const _TotalBalanceHeaderCard({
+    required this.totalBalance,
+    required this.activeCount,
+    required this.isMobileText,
+    required this.onAddAccount,
+    required this.onTransfer,
   });
 
-  final String label;
-  final String tag;
-  final String value;
-  final String subtitle;
-  final String footerLabel;
-  final String footerValue;
-  final Color footerColor;
+  final double totalBalance;
+  final int activeCount;
+  final bool isMobileText;
+  final VoidCallback onAddAccount;
+  final VoidCallback onTransfer;
 
   @override
   Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final stackActions = width < 640;
+    final isCompactMobile = width < AppSpacing.tabletBreakpoint;
+
+    final balanceSection = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Text(
+                'Total Saldo Sekarang',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: isCompactMobile
+                    ? AppTypography.labelMd(color: AppColors.onTintBlue)
+                    : AppTypography.labelLg(color: AppColors.onTintBlue),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: EdgeInsets.symmetric(
+                horizontal: isCompactMobile ? 8 : 12,
+                vertical: 4,
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceLowest,
+                borderRadius: BorderRadius.circular(9999),
+              ),
+              child: Text(
+                '$activeCount Akun Aktif',
+                style: isCompactMobile
+                    ? AppTypography.labelSm(color: AppColors.onTintBlue)
+                    : AppTypography.labelMd(color: AppColors.onTintBlue),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            CurrencyFormatter.formatIdr(totalBalance),
+            style: isMobileText
+                ? AppTypography.displayLgMobile()
+                : AppTypography.displayLg(),
+          ),
+        ),
+      ],
+    );
+
+    final addButton = FilledButton(
+      onPressed: onAddAccount,
+      style: FilledButton.styleFrom(
+        backgroundColor: AppColors.primary,
+        foregroundColor: AppColors.onPrimary,
+        minimumSize: Size(0, isCompactMobile ? 42 : AppSpacing.buttonMinHeight),
+        padding: EdgeInsets.symmetric(
+          horizontal: isCompactMobile ? 12 : 20,
+          vertical: isCompactMobile ? 10 : 14,
+        ),
+        shape: AppBorders.controlShape,
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          '+ Tambah Akun',
+          maxLines: 1,
+          softWrap: false,
+          style: isCompactMobile
+              ? AppTypography.labelMd(color: AppColors.onPrimary)
+              : AppTypography.labelLg(color: AppColors.onPrimary),
+        ),
+      ),
+    );
+
+    final transferButton = OutlinedButton.icon(
+      onPressed: onTransfer,
+      icon: Icon(Icons.swap_horiz, size: isCompactMobile ? 16 : 18),
+      label: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          'Transfer',
+          maxLines: 1,
+          softWrap: false,
+          style: isCompactMobile
+              ? AppTypography.labelMd(color: AppColors.onSurface)
+              : AppTypography.labelLg(color: AppColors.onSurface),
+        ),
+      ),
+      style: OutlinedButton.styleFrom(
+        backgroundColor: AppColors.surfaceLowest,
+        foregroundColor: AppColors.onSurface,
+        minimumSize: Size(0, isCompactMobile ? 42 : AppSpacing.buttonMinHeight),
+        side: const BorderSide(color: AppColors.border),
+        padding: EdgeInsets.symmetric(
+          horizontal: isCompactMobile ? 12 : 20,
+          vertical: isCompactMobile ? 10 : 14,
+        ),
+        shape: AppBorders.controlShape,
+      ),
+    );
+
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      color: AppColors.surfaceLowest,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.labelSm(color: AppColors.onSurfaceVariant),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              BrutalistBadge(label: tag, compact: true),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            value,
-            style: AppTypography.headlineLg().copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            subtitle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.bodySm(),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Container(
-            padding: const EdgeInsets.only(top: AppSpacing.sm),
-            decoration: const BoxDecoration(
-              border: Border(
-                top: BorderSide(color: AppColors.surfaceContainer, width: 1),
-              ),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      padding: EdgeInsets.all(isCompactMobile ? 16 : 24),
+      decoration: BoxDecoration(
+        color: AppColors.tintBlue,
+        borderRadius: AppBorders.cardRadius,
+        border: Border.all(color: AppColors.googleBlue),
+      ),
+      child: stackActions
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Flexible(
-                  child: Text(
-                    footerLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.labelSm(
-                      color: AppColors.onSurfaceVariant,
-                    ),
-                  ),
+                balanceSection,
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(child: addButton),
+                    const SizedBox(width: 8),
+                    Expanded(child: transferButton),
+                  ],
                 ),
-                const SizedBox(width: AppSpacing.xs),
-                Flexible(
-                  child: Text(
-                    footerValue,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.right,
-                    style: AppTypography.labelSm(color: footerColor)
-                        .copyWith(fontWeight: FontWeight.w700),
-                  ),
+              ],
+            )
+          : Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(child: balanceSection),
+                const SizedBox(width: 20),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [addButton, transferButton],
                 ),
               ],
             ),
-          ),
-        ],
-      ),
     );
   }
 }
 
-class _AccountCard extends StatelessWidget {
-  const _AccountCard({
+class _AccountGroupSection extends StatelessWidget {
+  const _AccountGroupSection({
+    required this.title,
+    required this.accounts,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  final String title;
+  final List<CashAccount> accounts;
+  final ValueChanged<CashAccount> onEdit;
+  final ValueChanged<CashAccount> onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          title,
+          style: AppTypography.titleSm(color: AppColors.onSurfaceVariant),
+        ),
+        const SizedBox(height: 12),
+        Container(
+          decoration: BoxDecoration(
+            color: AppColors.surfaceLowest,
+            borderRadius: AppBorders.cardRadius,
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Column(
+            children: [
+              for (var i = 0; i < accounts.length; i++) ...[
+                _AccountRowTile(
+                  account: accounts[i],
+                  onEdit: () => onEdit(accounts[i]),
+                  onDelete: () => onDelete(accounts[i]),
+                ),
+                if (i != accounts.length - 1)
+                  const Divider(height: 1, thickness: 1, color: AppColors.border),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AccountRowTile extends StatefulWidget {
+  const _AccountRowTile({
     required this.account,
-    required this.isPrimaryCard,
     required this.onEdit,
     required this.onDelete,
   });
 
   final CashAccount account;
-  final bool isPrimaryCard;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   @override
+  State<_AccountRowTile> createState() => _AccountRowTileState();
+}
+
+class _AccountRowTileState extends State<_AccountRowTile> {
+  bool _copied = false;
+  Timer? _resetTimer;
+
+  @override
+  void dispose() {
+    _resetTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _copyNumber(String number) async {
+    _resetTimer?.cancel();
+    setState(() => _copied = true);
+    _resetTimer = Timer(const Duration(milliseconds: 1500), () {
+      if (mounted) {
+        setState(() => _copied = false);
+      }
+    });
+    try {
+      await Clipboard.setData(ClipboardData(text: number));
+    } catch (_) {
+      // Abaikan kegagalan platform clipboard bila tidak tersedia.
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return BrutalistCard(
-      backgroundColor: AppColors.surface,
-      borderColor:
-          account.isBelowThreshold ? AppColors.warningAmber : AppColors.outline,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      account.type.shortTag,
-                      style: AppTypography.labelSm(
-                        color: AppColors.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      account.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.headlineSm(),
-                    ),
-                    if (account.accountNumber != null &&
-                        account.accountNumber!.isNotEmpty)
-                      Text(
-                        account.accountNumber!,
-                        style: AppTypography.bodySm(),
-                      ),
-                  ],
-                ),
-              ),
-              if (isPrimaryCard)
-                const MascotWidget(
-                  mascot: InisiatorMascot.hitamPetak,
-                  width: 30,
-                  height: 30,
-                )
-              else if (!account.isActive)
-                const BrutalistBadge(
-                  label: 'NONAKTIF',
-                  tone: BrutalistBadgeTone.neutral,
-                  compact: true,
-                )
-              else if (account.isBelowThreshold)
-                const BrutalistBadge(
-                  label: 'RENDAH',
-                  tone: BrutalistBadgeTone.warning,
-                  compact: true,
-                ),
-            ],
+    final acc = widget.account;
+    final accNumber = (acc.accountNumber ?? '').trim();
+    final numberPrefix = acc.type == AccountType.eWallet ? 'No. HP: ' : 'No. Rek: ';
+    final subtitle = acc.minimumThreshold > 0
+        ? '${acc.type.label} · Batas min ${CurrencyFormatter.formatIdr(acc.minimumThreshold)}'
+        : acc.type.label;
+
+    final isCompact = MediaQuery.sizeOf(context).width < 520;
+
+    final statusBadges = <Widget>[
+      if (!acc.isActive)
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceSubtle,
+            borderRadius: BorderRadius.circular(9999),
           ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            'SALDO TERSEDIA',
+          child: Text(
+            'Nonaktif',
             style: AppTypography.labelSm(color: AppColors.onSurfaceVariant),
           ),
-          Text(
-            CurrencyFormatter.formatIdr(account.balance),
-            style: AppTypography.headlineMd().copyWith(
-              fontWeight: FontWeight.w700,
-            ),
+        ),
+      if (acc.isBelowThreshold)
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          decoration: BoxDecoration(
+            color: AppColors.tintYellow,
+            borderRadius: BorderRadius.circular(9999),
           ),
-          const SizedBox(height: AppSpacing.md),
-          Container(
-            padding: const EdgeInsets.only(top: AppSpacing.sm),
-            decoration: const BoxDecoration(
-              border: Border(
-                top: BorderSide(color: AppColors.border, width: 1),
+          child: Text(
+            'Saldo Rendah',
+            style: AppTypography.labelSm(color: AppColors.onTintYellow),
+          ),
+        ),
+    ];
+
+    final numberPill = accNumber.isEmpty
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceSubtle,
+                borderRadius: BorderRadius.circular(9999),
+                border: Border.all(color: AppColors.border),
               ),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                if (account.minimumThreshold > 0)
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
                   Flexible(
                     child: Text(
-                      'Min: ${CurrencyFormatter.formatIdr(account.minimumThreshold)}',
-                      maxLines: 1,
+                      '$numberPrefix$accNumber',
                       overflow: TextOverflow.ellipsis,
-                      style: AppTypography.labelSm(),
-                    ),
-                  )
-                else
-                  Text(
-                    account.isActive ? 'AKTIF' : 'NONAKTIF',
-                    style: AppTypography.labelSm(
-                      color: account.isActive
-                          ? AppColors.safeGreen
-                          : AppColors.inkMuted,
+                      style: AppTypography.monoMd(
+                        color: AppColors.onSurfaceVariant,
+                      ).copyWith(fontSize: 11),
                     ),
                   ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    InkWell(
-                      onTap: onEdit,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
+                  const SizedBox(width: 6),
+                  InkWell(
+                    onTap: () => _copyNumber(accNumber),
+                    borderRadius: BorderRadius.circular(9999),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          _copied ? Icons.check : Icons.content_copy,
+                          size: 14,
+                          color: _copied
+                              ? AppColors.onTintGreen
+                              : AppColors.onSurfaceVariant,
                         ),
-                        child: Text(
-                          'UBAH',
-                          style: AppTypography.labelSm(color: AppColors.primary)
-                              .copyWith(fontWeight: FontWeight.w700),
-                        ),
-                      ),
+                        if (_copied) ...[
+                          const SizedBox(width: 4),
+                          Text(
+                            'Tersalin',
+                            style: AppTypography.labelSm(
+                              color: AppColors.onTintGreen,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
-                    InkWell(
-                      onTap: onDelete,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        child: Text(
-                          'HAPUS',
-                          style:
-                              AppTypography.labelSm(color: AppColors.dangerRed)
-                                  .copyWith(fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          );
+
+    final menuButton = PopupMenuButton<String>(
+      tooltip: 'Aksi akun',
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+      color: AppColors.surfaceLowest,
+      shape: RoundedRectangleBorder(
+        borderRadius: AppBorders.controlRadius,
+        side: const BorderSide(color: AppColors.border),
       ),
-    );
-  }
-}
-
-class _AllocationRow extends StatelessWidget {
-  const _AllocationRow({
-    required this.swatchColor,
-    required this.label,
-    required this.amount,
-    required this.ratio,
-  });
-
-  final Color swatchColor;
-  final String label;
-  final double amount;
-  final double ratio;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Row(
-        children: [
-          Container(width: 10, height: 10, color: swatchColor),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTypography.bodySm(color: AppColors.onSurface),
-            ),
-          ),
-          Text(
-            '${CurrencyFormatter.formatIdr(amount)} (${(ratio * 100).toStringAsFixed(1)}%)',
-            style: AppTypography.labelSm(color: AppColors.primary),
-          ),
-        ],
+      icon: const Icon(
+        Icons.more_vert,
+        size: 18,
+        color: AppColors.onSurfaceVariant,
       ),
-    );
-  }
-}
-
-class _AccountDropdownField extends StatelessWidget {
-  const _AccountDropdownField({
-    required this.label,
-    required this.accounts,
-    required this.selectedId,
-    required this.onChanged,
-  });
-
-  final String label;
-  final List<CashAccount> accounts;
-  final int? selectedId;
-  final ValueChanged<int?> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: AppTypography.labelSm(color: AppColors.onSurfaceVariant),
+      onSelected: (value) {
+        if (value == 'edit') {
+          widget.onEdit();
+        } else if (value == 'delete') {
+          widget.onDelete();
+        }
+      },
+      itemBuilder: (context) => [
+        PopupMenuItem<String>(
+          value: 'edit',
+          child: Row(
+            children: [
+              const Icon(
+                Icons.edit_outlined,
+                size: 18,
+                color: AppColors.onSurface,
+              ),
+              const SizedBox(width: 8),
+              Text('Ubah Akun', style: AppTypography.bodyMd()),
+            ],
+          ),
         ),
-        const SizedBox(height: AppSpacing.xs),
-        DropdownButtonFormField<int>(
-          initialValue: selectedId,
-          isExpanded: true,
-          decoration: const InputDecoration(),
-          items: accounts
-              .map(
-                (acc) => DropdownMenuItem<int>(
-                  value: acc.id,
-                  child: Text(
-                    '${acc.name} (${CurrencyFormatter.formatIdr(acc.balance)})',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.bodySm(color: AppColors.primary),
-                  ),
-                ),
-              )
-              .toList(growable: false),
-          onChanged: onChanged,
+        PopupMenuItem<String>(
+          value: 'delete',
+          child: Row(
+            children: [
+              const Icon(
+                Icons.delete_outline,
+                size: 18,
+                color: AppColors.onTintRed,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Hapus Akun',
+                style: AppTypography.bodyMd(color: AppColors.onTintRed),
+              ),
+            ],
+          ),
         ),
       ],
     );
+
+    return Padding(
+      padding: EdgeInsets.all(isCompact ? 16 : 20),
+      child: Row(
+        crossAxisAlignment:
+            isCompact ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+        children: [
+          LedgerVisuals.accountBadge(acc, size: isCompact ? 40 : 44),
+          SizedBox(width: isCompact ? 12 : 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (isCompact)
+                  LayoutBuilder(
+                    builder: (context, innerConstraints) {
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              acc.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.titleMd(),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: innerConstraints.maxWidth * 0.65,
+                            ),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerRight,
+                              child: Text(
+                                CurrencyFormatter.formatIdr(acc.balance),
+                                style: AppTypography.titleSm(),
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  )
+                else
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(acc.name, style: AppTypography.titleMd()),
+                      ...statusBadges,
+                    ],
+                  ),
+                if (isCompact && statusBadges.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Wrap(spacing: 6, runSpacing: 4, children: statusBadges),
+                ],
+                const SizedBox(height: 2),
+                Text(subtitle, style: AppTypography.bodySm()),
+                numberPill,
+              ],
+            ),
+          ),
+          if (!isCompact) ...[
+            const SizedBox(width: 12),
+            Text(
+              CurrencyFormatter.formatIdr(acc.balance),
+              style: AppTypography.titleMd(),
+            ),
+          ],
+          const SizedBox(width: 4),
+          menuButton,
+        ],
+      ),
+    );
   }
 }
 
-class _InlineAlert extends StatelessWidget {
-  const _InlineAlert({
-    required this.message,
-    required this.color,
-    required this.bgColor,
+class _TransferModalDialog extends StatefulWidget {
+  const _TransferModalDialog({
+    required this.activeAccounts,
+    required this.recentTransfers,
+    required this.accountsById,
+    required this.onSubmitTransfer,
   });
 
-  final String message;
-  final Color color;
-  final Color bgColor;
+  final List<CashAccount> activeAccounts;
+  final List<AccountTransfer> recentTransfers;
+  final Map<int, CashAccount> accountsById;
+  final Future<bool> Function({
+    required int fromAccountId,
+    required int toAccountId,
+    required double amount,
+    String? note,
+  }) onSubmitTransfer;
+
+  @override
+  State<_TransferModalDialog> createState() => _TransferModalDialogState();
+}
+
+class _TransferModalDialogState extends State<_TransferModalDialog> {
+  final _amountController = TextEditingController();
+  final _noteController = TextEditingController();
+  int? _fromId;
+  int? _toId;
+  String? _localError;
+  bool _submitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.activeAccounts.isNotEmpty) {
+      _fromId = widget.activeAccounts.first.id;
+    }
+    if (widget.activeAccounts.length > 1) {
+      _toId = widget.activeAccounts[1].id;
+    }
+  }
+
+  @override
+  void dispose() {
+    _amountController.dispose();
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_fromId == null || _toId == null) {
+      setState(() => _localError = 'Minimal 2 akun aktif untuk transfer.');
+      return;
+    }
+    if (_fromId == _toId) {
+      setState(() => _localError = 'Akun asal dan tujuan tidak boleh sama.');
+      return;
+    }
+    final amount = double.tryParse(_amountController.text.trim()) ?? 0;
+    if (amount <= 0) {
+      setState(() => _localError = 'Nominal transfer harus lebih dari Rp 0.');
+      return;
+    }
+    final fromAccount = widget.accountsById[_fromId!];
+    if (fromAccount != null && amount > fromAccount.balance) {
+      setState(
+        () => _localError =
+            'Saldo ${fromAccount.name} tidak mencukupi (${CurrencyFormatter.formatIdr(fromAccount.balance)}).',
+      );
+      return;
+    }
+
+    setState(() {
+      _localError = null;
+      _submitting = true;
+    });
+
+    final ok = await widget.onSubmitTransfer(
+      fromAccountId: _fromId!,
+      toAccountId: _toId!,
+      amount: amount,
+      note: _noteController.text,
+    );
+
+    if (!mounted) return;
+    setState(() => _submitting = false);
+    if (ok) {
+      Navigator.of(context).pop();
+    } else {
+      setState(() {
+        _localError =
+            'Transfer gagal diproses. Pastikan saldo mencukupi dan akun berbeda.';
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.sm,
-      ),
-      decoration: BoxDecoration(
-        color: bgColor,
-        border: Border(
-          bottom: BorderSide(color: color, width: 1),
+    final canTransfer = widget.activeAccounts.length >= 2;
+
+    return Dialog(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: AppColors.tintBlue,
+                      borderRadius: AppBorders.controlRadius,
+                    ),
+                    child: const Icon(
+                      Icons.swap_horiz,
+                      size: 20,
+                      color: AppColors.onTintBlue,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Transfer Antar Akun',
+                      style: AppTypography.titleMd(),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close, size: 20),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              const Divider(height: 1, color: AppColors.border),
+              const SizedBox(height: 16),
+              if (!canTransfer)
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppColors.tintYellow,
+                    borderRadius: AppBorders.controlRadius,
+                  ),
+                  child: Text(
+                    'Tambahkan minimal 2 akun kas aktif untuk memindahkan saldo antar akun.',
+                    style: AppTypography.bodyMd(color: AppColors.onTintYellow),
+                  ),
+                )
+              else ...[
+                Text(
+                  'Dari Akun',
+                  style: AppTypography.labelMd(
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                DropdownButtonFormField<int>(
+                  initialValue: _fromId,
+                  isExpanded: true,
+                  items: [
+                    for (final acc in widget.activeAccounts)
+                      DropdownMenuItem<int>(
+                        value: acc.id,
+                        child: Text(
+                          '${acc.name} (${CurrencyFormatter.formatIdr(acc.balance)})',
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.bodyMd(),
+                        ),
+                      ),
+                  ],
+                  onChanged: (v) => setState(() => _fromId = v),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Ke Akun',
+                  style: AppTypography.labelMd(
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                DropdownButtonFormField<int>(
+                  initialValue: _toId,
+                  isExpanded: true,
+                  items: [
+                    for (final acc in widget.activeAccounts)
+                      DropdownMenuItem<int>(
+                        value: acc.id,
+                        child: Text(
+                          '${acc.name} (${CurrencyFormatter.formatIdr(acc.balance)})',
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.bodyMd(),
+                        ),
+                      ),
+                  ],
+                  onChanged: (v) => setState(() => _toId = v),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Nominal',
+                  style: AppTypography.labelMd(
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: _amountController,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  style: AppTypography.bodyMd(),
+                  decoration: const InputDecoration(
+                    prefixText: 'Rp ',
+                    hintText: '50000',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Catatan (Opsional)',
+                  style: AppTypography.labelMd(
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: _noteController,
+                  style: AppTypography.bodyMd(),
+                  decoration: const InputDecoration(
+                    hintText: 'Contoh: Top up GoPay mingguan',
+                  ),
+                ),
+              ],
+              if (_localError != null) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.tintRed,
+                    borderRadius: AppBorders.controlRadius,
+                  ),
+                  child: Text(
+                    _localError!,
+                    style: AppTypography.bodySm(color: AppColors.onTintRed),
+                  ),
+                ),
+              ],
+              if (widget.recentTransfers.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Text(
+                  'Riwayat Transfer Terakhir',
+                  style: AppTypography.labelMd(
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  constraints: const BoxConstraints(maxHeight: 140),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: AppBorders.controlRadius,
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.all(10),
+                    itemCount: widget.recentTransfers.take(5).length,
+                    separatorBuilder: (_, _) =>
+                        const Divider(height: 12, color: AppColors.border),
+                    itemBuilder: (_, idx) {
+                      final tr = widget.recentTransfers[idx];
+                      final fromName =
+                          widget.accountsById[tr.fromAccountId]?.name ?? 'Akun';
+                      final toName =
+                          widget.accountsById[tr.toAccountId]?.name ?? 'Akun';
+                      return Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '$fromName → $toName',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.bodySm(
+                                color: AppColors.onSurface,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            CurrencyFormatter.formatIdr(tr.amount),
+                            style: AppTypography.labelMd(
+                              color: AppColors.onSurface,
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ],
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed:
+                          _submitting ? null : () => Navigator.of(context).pop(),
+                      child: const Text('Batal'),
+                    ),
+                  ),
+                  if (canTransfer) ...[
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 2,
+                      child: FilledButton(
+                        onPressed: _submitting ? null : _submit,
+                        child: _submitting
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: AppColors.onPrimary,
+                                ),
+                              )
+                            : const Text('Proses Transfer'),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
         ),
       ),
-      child: Text(message, style: AppTypography.bodySm(color: color)),
+    );
+  }
+}
+
+class _FeedbackBanner extends StatelessWidget {
+  const _FeedbackBanner({
+    required this.message,
+    required this.isError,
+    required this.onDismiss,
+  });
+
+  final String message;
+  final bool isError;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = isError ? AppColors.tintRed : AppColors.tintGreen;
+    final border = isError ? AppColors.googleRed : AppColors.googleGreen;
+    final fg = isError ? AppColors.onTintRed : AppColors.onTintGreen;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: AppBorders.controlRadius,
+        border: Border.all(color: border),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            isError ? Icons.error_outline : Icons.check_circle_outline,
+            size: 18,
+            color: fg,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: AppTypography.bodyMd(color: fg),
+            ),
+          ),
+          IconButton(
+            onPressed: onDismiss,
+            visualDensity: VisualDensity.compact,
+            icon: Icon(Icons.close, size: 16, color: fg),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -20,10 +20,11 @@ void main() {
       );
     });
 
-    test('sums matching expense transactions by category and period only', () {
+    test('sums matching expense transactions by budgetId and period only', () {
       const budget = Budget(
         id: 1,
         userId: 'u1',
+        name: 'Makan Harian',
         categoryId: 1,
         limitAmount: 1000000,
         month: 11,
@@ -35,33 +36,46 @@ void main() {
           id: 1,
           userId: 'u1',
           categoryId: 1,
+          budgetId: 1,
           type: TransactionType.expense,
           amount: 799000,
           transactionDate: DateTime(2026, 11, 10),
         ),
-        // Income on same month should be ignored
+        // Same categoryId WITHOUT selecting budgetId should NOT be counted
         LedgerTransaction(
           id: 2,
           userId: 'u1',
           categoryId: 1,
+          type: TransactionType.expense,
+          amount: 250000,
+          transactionDate: DateTime(2026, 11, 11),
+        ),
+        // Income even with budgetId on same month should be ignored
+        LedgerTransaction(
+          id: 3,
+          userId: 'u1',
+          categoryId: 1,
+          budgetId: 1,
           type: TransactionType.income,
           amount: 500000,
           transactionDate: DateTime(2026, 11, 12),
         ),
-        // Different category should be ignored
+        // Different budgetId should be ignored
         LedgerTransaction(
-          id: 3,
+          id: 4,
           userId: 'u1',
           categoryId: 2,
+          budgetId: 2,
           type: TransactionType.expense,
           amount: 300000,
           transactionDate: DateTime(2026, 11, 14),
         ),
         // Different month should be ignored
         LedgerTransaction(
-          id: 4,
+          id: 5,
           userId: 'u1',
           categoryId: 1,
+          budgetId: 1,
           type: TransactionType.expense,
           amount: 500000,
           transactionDate: DateTime(2026, 10, 28),
@@ -71,22 +85,40 @@ void main() {
       final evalSafe = BudgetAlertEvaluator.evaluateBudget(budget, txs);
       expect(evalSafe.spentAmount, 799000);
       expect(evalSafe.remainingAmount, 201000);
+      expect(evalSafe.transactionCount, 1);
       expect(evalSafe.status, BudgetStatus.safe);
 
-      // Add Rp 1.000 -> reaches exact 80.0%
+      // Transaction with different categoryId but explicitly linked to budget 1 counts!
       final evalWarning = BudgetAlertEvaluator.evaluateBudget(budget, [
         ...txs,
         LedgerTransaction(
-          id: 5,
+          id: 6,
           userId: 'u1',
-          categoryId: 1,
+          categoryId: 2,
+          budgetId: 1,
           type: TransactionType.expense,
           amount: 1000,
           transactionDate: DateTime(2026, 11, 15),
         ),
       ]);
       expect(evalWarning.spentAmount, 800000);
+      expect(evalWarning.transactionCount, 2);
       expect(evalWarning.status, BudgetStatus.warning);
+
+      // transactionsForBudget returns only matching transactions sorted newest first
+      final listed = BudgetAlertEvaluator.transactionsForBudget(budget, [
+        ...txs,
+        LedgerTransaction(
+          id: 6,
+          userId: 'u1',
+          categoryId: 2,
+          budgetId: 1,
+          type: TransactionType.expense,
+          amount: 1000,
+          transactionDate: DateTime(2026, 11, 15),
+        ),
+      ]);
+      expect(listed.map((t) => t.id).toList(), [6, 1]);
     });
 
     test('evaluateAll aggregates summary and alerts', () {
@@ -94,6 +126,7 @@ void main() {
         const Budget(
           id: 1,
           userId: 'u1',
+          name: 'Makan',
           categoryId: 1,
           limitAmount: 1000000,
           month: 11,
@@ -102,6 +135,7 @@ void main() {
         const Budget(
           id: 2,
           userId: 'u1',
+          name: 'Transport',
           categoryId: 2,
           limitAmount: 300000,
           month: 11,
@@ -114,6 +148,7 @@ void main() {
           id: 1,
           userId: 'u1',
           categoryId: 1,
+          budgetId: 1,
           type: TransactionType.expense,
           amount: 500000,
           transactionDate: DateTime(2026, 11, 5),
@@ -122,6 +157,7 @@ void main() {
           id: 2,
           userId: 'u1',
           categoryId: 2,
+          budgetId: 2,
           type: TransactionType.expense,
           amount: 330000,
           transactionDate: DateTime(2026, 11, 6),
@@ -132,7 +168,7 @@ void main() {
       expect(summary.totalLimit, 1300000);
       expect(summary.totalSpent, 830000);
       expect(summary.totalRemaining, 470000);
-      expect(summary.evaluations.first.budget.categoryId, 2);
+      expect(summary.evaluations.first.budget.id, 2);
       expect(summary.alertEvaluations.length, 1);
       expect(summary.overbudgetEvaluations.length, 1);
     });
@@ -141,6 +177,7 @@ void main() {
       const budget = Budget(
         id: 1,
         userId: 'u1',
+        name: 'Makan',
         categoryId: 1,
         limitAmount: 500000,
         month: 11,
@@ -151,16 +188,27 @@ void main() {
         id: 10,
         userId: 'u1',
         categoryId: 1,
+        budgetId: 1,
         type: TransactionType.expense,
         amount: 400000,
         transactionDate: DateTime(2026, 11, 10),
       );
 
+      // Unbudgeted (budgetId == null) returns null impact
+      final unbudgetedImpact = BudgetAlertEvaluator.previewExpenseImpact(
+        budgets: const [budget],
+        transactions: [existingTx],
+        budgetId: null,
+        newAmount: 150000,
+        transactionDate: DateTime(2026, 11, 16),
+      );
+      expect(unbudgetedImpact, isNull);
+
       // Adding new 150.000 -> 550.000 (110%) triggers overbudget warning
       final newImpact = BudgetAlertEvaluator.previewExpenseImpact(
         budgets: const [budget],
         transactions: [existingTx],
-        categoryId: 1,
+        budgetId: 1,
         newAmount: 150000,
         transactionDate: DateTime(2026, 11, 16),
       );
@@ -174,7 +222,7 @@ void main() {
       final editImpact = BudgetAlertEvaluator.previewExpenseImpact(
         budgets: const [budget],
         transactions: [existingTx],
-        categoryId: 1,
+        budgetId: 1,
         newAmount: 450000,
         transactionDate: DateTime(2026, 11, 10),
         editingExisting: existingTx,

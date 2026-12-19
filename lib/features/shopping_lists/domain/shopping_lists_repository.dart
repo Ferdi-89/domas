@@ -10,6 +10,7 @@ abstract interface class ShoppingListsRepository {
     required String title,
     required int categoryId,
     int? accountId,
+    int? budgetId,
   });
 
   Future<ShoppingList> updateList({
@@ -17,6 +18,7 @@ abstract interface class ShoppingListsRepository {
     required String title,
     required int categoryId,
     int? accountId,
+    int? budgetId,
   });
 
   Future<void> deleteList(int id);
@@ -40,5 +42,8 @@ abstract interface class ShoppingListsRepository {
     required int itemId,
     double? actualPrice,
     int? accountId,
+    int? budgetId,
+    bool overrideAccount = false,
+    bool overrideBudget = false,
   });
 }

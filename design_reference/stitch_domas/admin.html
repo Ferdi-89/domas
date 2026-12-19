@@ -1,0 +1,644 @@
+﻿<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin â€” DOMAS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="569d760d0d360a6f===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'google-blue': '#4285F4',
+        'google-green': '#34A853',
+        'google-red': '#EA4335',
+        'google-yellow': '#FBBC04',
+        'tint-blue': '#E8F0FE',
+        'on-tint-blue': '#174EA6',
+        'tint-green': '#E6F4EA',
+        'on-tint-green': '#137333',
+        'tint-red': '#FCE8E6',
+        'on-tint-red': '#C5221F',
+        'tint-yellow': '#FEF7E0',
+        'on-tint-yellow': '#AB5E00',
+        'surface': '#F8F9FA',
+        'surface-card': '#FFFFFF',
+        'surface-subtle': '#F1F3F4',
+        'on-surface': '#202124',
+        'on-surface-variant': '#5F6368',
+        'outline': '#DADCE0',
+        'outline-variant': '#E8EAED',
+        'primary': '#1A73E8',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E8F0FE',
+        'on-primary-container': '#174EA6',
+        'secondary': '#137333',
+        'on-secondary': '#FFFFFF',
+        'error': '#D93025',
+        'on-error': '#FFFFFF',
+        'success': '#137333',
+        'on-success': '#FFFFFF',
+        'warning': '#B06000',
+        'on-warning': '#FFFFFF',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'gutter-2xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Rubik"', 'sans-serif'],
+        'headline': ['"Rubik"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Geist Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg-mobile': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Rubik:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col md:flex-row">
+    <!-- Desktop Side Panel -->
+    <aside aria-label="Navigasi samping" class="hidden md:flex md:w-64 md:shrink-0 md:flex-col md:justify-between bg-surface-card border-r border-outline-variant min-h-screen p-gutter-xl">
+      <div class="flex flex-col gap-gutter-2xl">
+        <!-- Brand Logo -->
+        <a href="../dashboard/Dashboard.html" class="flex items-center gap-gutter-sm px-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md">
+          <span class="w-9 h-9 rounded-md bg-primary text-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined" style="font-size: 20px; font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">account_balance_wallet</span>
+          </span>
+          <div class="flex flex-col">
+            <span class="font-headline text-title-lg text-on-surface tracking-tight" data-design-text-token="title-lg">DOMAS</span>
+            <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Keuangan Mahasiswa</span>
+          </div>
+        </a>
+
+        <!-- Side Navigation -->
+        <nav aria-label="Navigasi utama" class="flex flex-col gap-gutter-xs">
+          <a href="../dashboard/Dashboard.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-md rounded-md text-on-surface-variant hover:bg-surface-subtle hover:text-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-primary" style="font-size: 20px;" aria-hidden="true">dashboard</span>
+            <span data-design-text-token="label-lg">Dashboard</span>
+          </a>
+          <a href="../saldo/Saldo.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-md rounded-md text-on-surface-variant hover:bg-surface-subtle hover:text-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-on-tint-green" style="font-size: 20px;" aria-hidden="true">account_balance_wallet</span>
+            <span data-design-text-token="label-lg">Saldo</span>
+          </a>
+          <a href="../transaksi/Transaksi.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-md rounded-md text-on-surface-variant hover:bg-surface-subtle hover:text-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-on-tint-red" style="font-size: 20px;" aria-hidden="true">receipt_long</span>
+            <span data-design-text-token="label-lg">Transaksi</span>
+          </a>
+          <a href="../anggaran/Anggaran.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-md rounded-md text-on-surface-variant hover:bg-surface-subtle hover:text-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-on-tint-yellow" style="font-size: 20px;" aria-hidden="true">pie_chart</span>
+            <span data-design-text-token="label-lg">Anggaran</span>
+          </a>
+          <a href="../split-bill/SplitBill.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-md rounded-md text-on-surface-variant hover:bg-surface-subtle hover:text-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-primary" style="font-size: 20px;" aria-hidden="true">group</span>
+            <span data-design-text-token="label-lg">Split Bill</span>
+          </a>
+          <a href="../laporan/Laporan.html" class="flex items-center gap-gutter-md px-gutter-md py-gutter-md rounded-md text-on-surface-variant hover:bg-surface-subtle hover:text-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-on-tint-blue" style="font-size: 20px;" aria-hidden="true">analytics</span>
+            <span data-design-text-token="label-lg">Laporan</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Sidebar Footer Info -->
+      <div class="p-gutter-md rounded-md bg-surface border border-outline-variant flex items-center gap-gutter-md">
+        <span class="w-9 h-9 rounded-full bg-tint-blue text-on-tint-blue flex items-center justify-center font-label text-label-md shrink-0" data-design-text-token="label-md">RM</span>
+        <div class="min-w-0">
+          <p class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Raka Mahendra</p>
+          <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Admin DOMAS</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Content Shell -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Top Bar -->
+      <header class="sticky top-0 z-30 bg-surface-card border-b border-outline-variant">
+        <div class="max-w-6xl mx-auto px-gutter-lg md:px-page-margin h-16 flex items-center justify-between gap-gutter-lg">
+          <a href="../dashboard/Dashboard.html" class="md:hidden flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md">
+            <span class="w-9 h-9 rounded-md bg-primary text-on-primary flex items-center justify-center">
+              <span class="material-symbols-outlined" style="font-size: 20px; font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">account_balance_wallet</span>
+            </span>
+            <span class="font-headline text-title-lg text-on-surface tracking-tight" data-design-text-token="title-lg">DOMAS</span>
+          </a>
+
+          <div class="hidden md:flex items-center gap-gutter-sm">
+            <span class="font-label text-label-lg text-on-surface-variant" data-design-text-token="label-lg">Panel Admin</span>
+            <span class="inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-tint-blue text-on-tint-blue font-label text-label-sm" data-design-text-token="label-sm">Super Admin</span>
+          </div>
+
+          <div class="flex items-center gap-gutter-sm">
+            <!-- COMPONENT: chip-with-icon -->
+            <button data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" type="button" class="inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md bg-surface-card border border-outline-variant text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <span class="material-symbols-outlined text-on-surface-variant" style="font-size: 16px;" aria-hidden="true">calendar_today</span>
+              <span data-design-text-token="label-md" class="tabular-nums">Des 2026</span>
+              <span class="material-symbols-outlined text-on-surface-variant" style="font-size: 16px;" aria-hidden="true">expand_more</span>
+            </button>
+
+            <!-- COMPONENT: button-icon -->
+            <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Notifikasi, 1 belum dibaca" class="relative inline-flex items-center justify-center w-10 h-10 rounded-md bg-surface-card border border-outline-variant text-on-surface transition-colors duration-state-change ease-state-change hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">notifications</span>
+              <!-- COMPONENT: badge-dot -->
+              <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-hidden="true" class="absolute top-2 right-2 inline-block w-2.5 h-2.5 rounded-full bg-google-red ring-2 ring-surface-card"></span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="flex-1 w-full max-w-6xl mx-auto px-gutter-lg md:px-page-margin py-gutter-2xl pb-24 md:pb-section flex flex-col gap-gutter-xl">
+        <!-- Page Header -->
+        <section aria-label="Ringkasan Admin" class="flex flex-col gap-gutter-lg">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+            <div>
+              <h1 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface" data-design-text-token="headline-lg">Ringkasan Sistem &amp; Pengguna</h1>
+              <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Pantau aktivitas mahasiswa, kategori default, dan status layanan DOMAS.</p>
+            </div>
+            <!-- COMPONENT: button-with-icon -->
+            <button id="export-log-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-md rounded-md bg-primary text-on-primary font-label text-label-lg transition-colors duration-state-change ease-state-change hover:opacity-95 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">download</span>
+              <span data-design-text-token="label-lg">Unduh Laporan</span>
+            </button>
+          </div>
+
+          <!-- Feedback Banner -->
+          <div id="admin-toast" hidden role="status" class="bg-tint-green border border-google-green rounded-md px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-on-tint-green" style="font-size: 18px;" aria-hidden="true">check_circle</span>
+              <span id="admin-toast-text" class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Perubahan berhasil disimpan.</span>
+            </div>
+            <button type="button" id="close-admin-toast" aria-label="Tutup notifikasi" class="text-on-tint-green hover:opacity-75">
+              <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">close</span>
+            </button>
+          </div>
+
+          <!-- 4 Top KPI Bento Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">
+            <article data-component-id="card-filled-users" data-component-type="card" data-component-variant="filled" class="bg-tint-blue border border-outline-variant rounded-lg p-gutter-xl flex flex-col justify-between gap-gutter-md h-full">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span class="w-9 h-9 rounded-md bg-surface-card text-on-tint-blue flex items-center justify-center">
+                  <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">group</span>
+                </span>
+                <span class="inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-surface-card text-on-tint-blue font-label text-label-sm tabular-nums" data-design-text-token="label-sm">+12%</span>
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md text-on-tint-blue" data-design-text-token="label-md">Total Mahasiswa</span>
+                <p class="font-headline text-headline-md text-on-surface tabular-nums" data-design-text-token="headline-md">1.284</p>
+              </div>
+            </article>
+
+            <article data-component-id="card-filled-active" data-component-type="card" data-component-variant="filled" class="bg-tint-green border border-outline-variant rounded-lg p-gutter-xl flex flex-col justify-between gap-gutter-md h-full">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span class="w-9 h-9 rounded-md bg-surface-card text-on-tint-green flex items-center justify-center">
+                  <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">verified_user</span>
+                </span>
+                <span class="inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-surface-card text-on-tint-green font-label text-label-sm tabular-nums" data-design-text-token="label-sm">65%</span>
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md text-on-tint-green" data-design-text-token="label-md">Aktif Harian</span>
+                <p class="font-headline text-headline-md text-on-surface tabular-nums" data-design-text-token="headline-md">842</p>
+              </div>
+            </article>
+
+            <article data-component-id="card-filled-tx" data-component-type="card" data-component-variant="filled" class="bg-tint-yellow border border-outline-variant rounded-lg p-gutter-xl flex flex-col justify-between gap-gutter-md h-full">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span class="w-9 h-9 rounded-md bg-surface-card text-on-tint-yellow flex items-center justify-center">
+                  <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">receipt_long</span>
+                </span>
+                <span class="inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-surface-card text-on-tint-yellow font-label text-label-sm" data-design-text-token="label-sm">Des 2026</span>
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md text-on-tint-yellow" data-design-text-token="label-md">Transaksi Tercatat</span>
+                <p class="font-headline text-headline-md text-on-surface tabular-nums" data-design-text-token="headline-md">18.420</p>
+              </div>
+            </article>
+
+            <article data-component-id="card-filled-alerts" data-component-type="card" data-component-variant="filled" class="bg-tint-red border border-outline-variant rounded-lg p-gutter-xl flex flex-col justify-between gap-gutter-md h-full">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span class="w-9 h-9 rounded-md bg-surface-card text-on-tint-red flex items-center justify-center">
+                  <span class="material-symbols-outlined" style="font-size: 20px;" aria-hidden="true">report</span>
+                </span>
+                <span class="inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-surface-card text-on-tint-red font-label text-label-sm" data-design-text-token="label-sm">Tinjauan</span>
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md text-on-tint-red" data-design-text-token="label-md">Laporan Masuk</span>
+                <p class="font-headline text-headline-md text-on-surface tabular-nums" data-design-text-token="headline-md">3 Tiket</p>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- Main Bento Grid: User Management Table (Left) + System Controls & Categories (Right) -->
+        <section aria-label="Manajemen Pengguna dan Sistem" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+          <!-- Left Column: User Table -->
+          <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="lg:col-span-8 bg-surface-card border border-outline-variant rounded-lg p-gutter-2xl flex flex-col gap-gutter-lg">
+            <header class="flex flex-wrap items-center justify-between gap-gutter-md">
+              <div>
+                <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Daftar Pengguna</h2>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Kelola akses akun mahasiswa dan status keaktifan</p>
+              </div>
+
+              <!-- Status Filter Pills -->
+              <div role="tablist" aria-label="Filter status pengguna" class="flex items-center gap-gutter-xs">
+                <button type="button" role="tab" aria-selected="true" data-user-filter="all" class="user-filter-btn px-gutter-md py-gutter-xs rounded-full bg-tint-blue text-on-tint-blue font-label text-label-md transition-colors duration-state-change ease-state-change">
+                  <span data-design-text-token="label-md">Semua</span>
+                </button>
+                <button type="button" role="tab" aria-selected="false" data-user-filter="aktif" class="user-filter-btn px-gutter-md py-gutter-xs rounded-full bg-surface-card border border-outline-variant text-on-surface-variant hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change ease-state-change">
+                  <span data-design-text-token="label-md">Aktif</span>
+                </button>
+                <button type="button" role="tab" aria-selected="false" data-user-filter="nonaktif" class="user-filter-btn px-gutter-md py-gutter-xs rounded-full bg-surface-card border border-outline-variant text-on-surface-variant hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change ease-state-change">
+                  <span data-design-text-token="label-md">Ditangguhkan</span>
+                </button>
+              </div>
+            </header>
+
+            <!-- Search Bar -->
+            <div class="relative">
+              <span class="material-symbols-outlined text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" style="font-size: 18px;" aria-hidden="true">search</span>
+              <label for="admin-user-search" class="sr-only">Cari nama atau email mahasiswa</label>
+              <input id="admin-user-search" type="search" placeholder="Cari nama, kampus, atau email mahasiswa..." class="w-full pl-10 pr-gutter-md py-gutter-sm rounded-md bg-surface border border-outline-variant text-on-surface font-body text-body-md placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary">
+            </div>
+
+            <!-- Responsive Table -->
+            <div class="overflow-x-auto -mx-gutter-sm px-gutter-sm">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-outline-variant text-on-surface-variant font-label text-label-md">
+                    <th scope="col" class="py-gutter-sm pr-gutter-md">Mahasiswa</th>
+                    <th scope="col" class="py-gutter-sm px-gutter-md">Kampus</th>
+                    <th scope="col" class="py-gutter-sm px-gutter-md">Transaksi</th>
+                    <th scope="col" class="py-gutter-sm px-gutter-md">Status</th>
+                    <th scope="col" class="py-gutter-sm pl-gutter-md text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-user-tbody" class="divide-y divide-outline-variant">
+                  <tr class="admin-user-row" data-status="aktif" data-search="raka mahendra raka.m@ui.ac.id universitas indonesia">
+                    <td class="py-gutter-md pr-gutter-md">
+                      <div class="flex items-center gap-gutter-sm">
+                        <span class="w-9 h-9 rounded-full bg-tint-blue text-on-tint-blue flex items-center justify-center font-label text-label-md shrink-0" data-design-text-token="label-md">RM</span>
+                        <div class="min-w-0">
+                          <p class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Raka Mahendra</p>
+                          <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">raka.m@ui.ac.id</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="py-gutter-md px-gutter-md font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">UI Â· Sem 5</td>
+                    <td class="py-gutter-md px-gutter-md font-body text-body-md text-on-surface tabular-nums" data-design-text-token="body-md">142</td>
+                    <td class="py-gutter-md px-gutter-md">
+                      <span class="status-pill inline-flex items-center px-gutter-md py-gutter-xs rounded-full bg-tint-green text-on-tint-green font-label text-label-sm" data-design-text-token="label-sm">Aktif</span>
+                    </td>
+                    <td class="py-gutter-md pl-gutter-md text-right">
+                      <button type="button" class="toggle-user-btn px-gutter-md py-gutter-xs rounded-md bg-surface-card border border-outline-variant text-on-surface-variant hover:bg-surface-subtle font-label text-label-sm transition-colors duration-state-change ease-state-change">Tangguhkan</button>
+                    </td>
+                  </tr>
+
+                  <tr class="admin-user-row" data-status="aktif" data-search="siti nurhaliza siti.n@itb.ac.id institut teknologi bandung">
+                    <td class="py-gutter-md pr-gutter-md">
+                      <div class="flex items-center gap-gutter-sm">
+                        <span class="w-9 h-9 rounded-full bg-tint-green text-on-tint-green flex items-center justify-center font-label text-label-md shrink-0" data-design-text-token="label-md">SN</span>
+                        <div class="min-w-0">
+                          <p class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Siti Nurhaliza</p>
+                          <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">siti.n@itb.ac.id</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="py-gutter-md px-gutter-md font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">ITB Â· Sem 3</td>
+                    <td class="py-gutter-md px-gutter-md font-body text-body-md text-on-surface tabular-nums" data-design-text-token="body-md">98</td>
+                    <td class="py-gutter-md px-gutter-md">
+                      <span class="status-pill inline-flex items-center px-gutter-md py-gutter-xs rounded-full bg-tint-green text-on-tint-green font-label text-label-sm" data-design-text-token="label-sm">Aktif</span>
+                    </td>
+                    <td class="py-gutter-md pl-gutter-md text-right">
+                      <button type="button" class="toggle-user-btn px-gutter-md py-gutter-xs rounded-md bg-surface-card border border-outline-variant text-on-surface-variant hover:bg-surface-subtle font-label text-label-sm transition-colors duration-state-change ease-state-change">Tangguhkan</button>
+                    </td>
+                  </tr>
+
+                  <tr class="admin-user-row" data-status="aktif" data-search="budi santoso budi.s@ugm.ac.id universitas gadjah mada">
+                    <td class="py-gutter-md pr-gutter-md">
+                      <div class="flex items-center gap-gutter-sm">
+                        <span class="w-9 h-9 rounded-full bg-tint-yellow text-on-tint-yellow flex items-center justify-center font-label text-label-md shrink-0" data-design-text-token="label-md">BS</span>
+                        <div class="min-w-0">
+                          <p class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Budi Santoso</p>
+                          <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">budi.s@ugm.ac.id</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="py-gutter-md px-gutter-md font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">UGM Â· Sem 7</td>
+                    <td class="py-gutter-md px-gutter-md font-body text-body-md text-on-surface tabular-nums" data-design-text-token="body-md">215</td>
+                    <td class="py-gutter-md px-gutter-md">
+                      <span class="status-pill inline-flex items-center px-gutter-md py-gutter-xs rounded-full bg-tint-green text-on-tint-green font-label text-label-sm" data-design-text-token="label-sm">Aktif</span>
+                    </td>
+                    <td class="py-gutter-md pl-gutter-md text-right">
+                      <button type="button" class="toggle-user-btn px-gutter-md py-gutter-xs rounded-md bg-surface-card border border-outline-variant text-on-surface-variant hover:bg-surface-subtle font-label text-label-sm transition-colors duration-state-change ease-state-change">Tangguhkan</button>
+                    </td>
+                  </tr>
+
+                  <tr class="admin-user-row" data-status="nonaktif" data-search="dina kartika dina.k@its.ac.id its">
+                    <td class="py-gutter-md pr-gutter-md">
+                      <div class="flex items-center gap-gutter-sm">
+                        <span class="w-9 h-9 rounded-full bg-tint-red text-on-tint-red flex items-center justify-center font-label text-label-md shrink-0" data-design-text-token="label-md">DK</span>
+                        <div class="min-w-0">
+                          <p class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Dina Kartika</p>
+                          <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">dina.k@its.ac.id</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="py-gutter-md px-gutter-md font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">ITS Â· Sem 5</td>
+                    <td class="py-gutter-md px-gutter-md font-body text-body-md text-on-surface tabular-nums" data-design-text-token="body-md">34</td>
+                    <td class="py-gutter-md px-gutter-md">
+                      <span class="status-pill inline-flex items-center px-gutter-md py-gutter-xs rounded-full bg-tint-red text-on-tint-red font-label text-label-sm" data-design-text-token="label-sm">Ditangguhkan</span>
+                    </td>
+                    <td class="py-gutter-md pl-gutter-md text-right">
+                      <button type="button" class="toggle-user-btn px-gutter-md py-gutter-xs rounded-md bg-tint-blue text-on-tint-blue font-label text-label-sm transition-colors duration-state-change ease-state-change">Aktifkan</button>
+                    </td>
+                  </tr>
+
+                  <tr class="admin-user-row" data-status="aktif" data-search="andi pratama andi.p@unpad.ac.id unpad">
+                    <td class="py-gutter-md pr-gutter-md">
+                      <div class="flex items-center gap-gutter-sm">
+                        <span class="w-9 h-9 rounded-full bg-tint-blue text-on-tint-blue flex items-center justify-center font-label text-label-md shrink-0" data-design-text-token="label-md">AP</span>
+                        <div class="min-w-0">
+                          <p class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Andi Pratama</p>
+                          <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">andi.p@unpad.ac.id</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="py-gutter-md px-gutter-md font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">UNPAD Â· Sem 1</td>
+                    <td class="py-gutter-md px-gutter-md font-body text-body-md text-on-surface tabular-nums" data-design-text-token="body-md">61</td>
+                    <td class="py-gutter-md px-gutter-md">
+                      <span class="status-pill inline-flex items-center px-gutter-md py-gutter-xs rounded-full bg-tint-green text-on-tint-green font-label text-label-sm" data-design-text-token="label-sm">Aktif</span>
+                    </td>
+                    <td class="py-gutter-md pl-gutter-md text-right">
+                      <button type="button" class="toggle-user-btn px-gutter-md py-gutter-xs rounded-md bg-surface-card border border-outline-variant text-on-surface-variant hover:bg-surface-subtle font-label text-label-sm transition-colors duration-state-change ease-state-change">Tangguhkan</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <!-- Right Column: System Toggles, Default Categories & Audit Log -->
+          <div class="lg:col-span-4 flex flex-col gap-gutter-xl">
+            <!-- Feature Flags -->
+            <article class="bg-surface-card border border-outline-variant rounded-lg p-gutter-2xl flex flex-col gap-gutter-lg">
+              <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Kontrol Fitur</h2>
+              <div class="flex flex-col gap-gutter-md">
+                <label class="flex items-center justify-between gap-gutter-md cursor-pointer">
+                  <div class="min-w-0">
+                    <p class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Catat Otomatis QRIS</p>
+                    <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Sinkronisasi notifikasi e-wallet</p>
+                  </div>
+                  <input type="checkbox" checked class="admin-toggle rounded border-outline text-primary focus:ring-primary w-5 h-5">
+                </label>
+
+                <label class="flex items-center justify-between gap-gutter-md cursor-pointer">
+                  <div class="min-w-0">
+                    <p class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Tagih Split Bill WA</p>
+                    <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Tautan pengingat otomatis</p>
+                  </div>
+                  <input type="checkbox" checked class="admin-toggle rounded border-outline text-primary focus:ring-primary w-5 h-5">
+                </label>
+
+                <label class="flex items-center justify-between gap-gutter-md cursor-pointer">
+                  <div class="min-w-0">
+                    <p class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Mode Pemeliharaan</p>
+                    <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Batasi akses saat pembaruan</p>
+                  </div>
+                  <input type="checkbox" class="admin-toggle rounded border-outline text-primary focus:ring-primary w-5 h-5">
+                </label>
+              </div>
+            </article>
+
+            <!-- Default Categories -->
+            <article class="bg-surface-card border border-outline-variant rounded-lg p-gutter-2xl flex flex-col gap-gutter-md">
+              <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Kategori Default</h2>
+              <div id="admin-cat-list" class="flex flex-wrap gap-1.5">
+                <span class="inline-flex items-center px-gutter-md py-1 rounded-full bg-tint-green text-on-tint-green font-label text-label-md" data-design-text-token="label-md">Makan</span>
+                <span class="inline-flex items-center px-gutter-md py-1 rounded-full bg-tint-yellow text-on-tint-yellow font-label text-label-md" data-design-text-token="label-md">Transport</span>
+                <span class="inline-flex items-center px-gutter-md py-1 rounded-full bg-tint-blue text-on-tint-blue font-label text-label-md" data-design-text-token="label-md">Kos</span>
+                <span class="inline-flex items-center px-gutter-md py-1 rounded-full bg-tint-red text-on-tint-red font-label text-label-md" data-design-text-token="label-md">Hiburan</span>
+                <span class="inline-flex items-center px-gutter-md py-1 rounded-full bg-surface-subtle text-on-surface-variant font-label text-label-md" data-design-text-token="label-md">Kopi &amp; Jajan</span>
+              </div>
+              <div class="flex items-center gap-gutter-sm pt-gutter-xs">
+                <label for="new-admin-cat" class="sr-only">Nama kategori baru</label>
+                <input id="new-admin-cat" type="text" placeholder="Tambah kategori..." class="flex-1 min-w-0 px-gutter-md py-gutter-sm rounded-md bg-surface border border-outline-variant text-on-surface font-body text-body-sm placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary">
+                <button id="add-admin-cat-btn" type="button" class="px-gutter-md py-gutter-sm rounded-md bg-primary text-on-primary font-label text-label-sm hover:opacity-95 shrink-0 transition-colors duration-state-change ease-state-change">Tambah</button>
+              </div>
+            </article>
+
+            <!-- Audit Log -->
+            <article class="bg-surface-card border border-outline-variant rounded-lg p-gutter-2xl flex flex-col gap-gutter-md">
+              <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Log Aktivitas</h2>
+              <ul class="flex flex-col gap-gutter-sm">
+                <li class="p-gutter-md rounded-md bg-surface border border-outline-variant flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-sm text-on-surface-variant tabular-nums" data-design-text-token="label-sm">13 Des Â· 17:10</span>
+                  <p class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Admin memperbarui batas kategori default Kos.</p>
+                </li>
+                <li class="p-gutter-md rounded-md bg-surface border border-outline-variant flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-sm text-on-surface-variant tabular-nums" data-design-text-token="label-sm">13 Des Â· 15:40</span>
+                  <p class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Akun Dina Kartika ditangguhkan sementara.</p>
+                </li>
+                <li class="p-gutter-md rounded-md bg-surface border border-outline-variant flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-sm text-on-surface-variant tabular-nums" data-design-text-token="label-sm">12 Des Â· 20:15</span>
+                  <p class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Cadangan data harian selesai tanpa galat.</p>
+                </li>
+              </ul>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav aria-label="Navigasi seluler" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-surface-card border-t border-outline-variant px-1 py-gutter-xs">
+      <div class="grid grid-cols-6 gap-0.5">
+        <a href="../dashboard/Dashboard.html" class="flex flex-col items-center justify-center py-gutter-xs rounded-md text-on-surface-variant">
+          <span class="material-symbols-outlined text-primary" style="font-size: 20px;" aria-hidden="true">dashboard</span>
+          <span class="font-label text-[10px] leading-tight">Dashboard</span>
+        </a>
+        <a href="../saldo/Saldo.html" class="flex flex-col items-center justify-center py-gutter-xs rounded-md text-on-surface-variant">
+          <span class="material-symbols-outlined text-on-tint-green" style="font-size: 20px;" aria-hidden="true">account_balance_wallet</span>
+          <span class="font-label text-[10px] leading-tight">Saldo</span>
+        </a>
+        <a href="../transaksi/Transaksi.html" class="flex flex-col items-center justify-center py-gutter-xs rounded-md text-on-surface-variant">
+          <span class="material-symbols-outlined text-on-tint-red" style="font-size: 20px;" aria-hidden="true">receipt_long</span>
+          <span class="font-label text-[10px] leading-tight">Transaksi</span>
+        </a>
+        <a href="../anggaran/Anggaran.html" class="flex flex-col items-center justify-center py-gutter-xs rounded-md text-on-surface-variant">
+          <span class="material-symbols-outlined text-on-tint-yellow" style="font-size: 20px;" aria-hidden="true">pie_chart</span>
+          <span class="font-label text-[10px] leading-tight">Anggaran</span>
+        </a>
+        <a href="../split-bill/SplitBill.html" class="flex flex-col items-center justify-center py-gutter-xs rounded-md text-on-surface-variant">
+          <span class="material-symbols-outlined text-primary" style="font-size: 20px;" aria-hidden="true">group</span>
+          <span class="font-label text-[10px] leading-tight">Split Bill</span>
+        </a>
+        <a href="../laporan/Laporan.html" class="flex flex-col items-center justify-center py-gutter-xs rounded-md text-on-surface-variant">
+          <span class="material-symbols-outlined text-on-tint-blue" style="font-size: 20px;" aria-hidden="true">analytics</span>
+          <span class="font-label text-[10px] leading-tight">Laporan</span>
+        </a>
+      </div>
+    </nav>
+  </div>
+
+  <script>
+    (function () {
+      var filterBtns = document.querySelectorAll('.user-filter-btn');
+      var searchInput = document.getElementById('admin-user-search');
+      var rows = document.querySelectorAll('.admin-user-row');
+      var toast = document.getElementById('admin-toast');
+      var toastText = document.getElementById('admin-toast-text');
+      var closeToast = document.getElementById('close-admin-toast');
+      var exportBtn = document.getElementById('export-log-btn');
+      var addCatBtn = document.getElementById('add-admin-cat-btn');
+      var newCatInput = document.getElementById('new-admin-cat');
+      var catList = document.getElementById('admin-cat-list');
+      var activeFilter = 'all';
+
+      function showToast(msg) {
+        if (toastText && toast) {
+          toastText.textContent = msg;
+          toast.hidden = false;
+        }
+      }
+
+      if (closeToast && toast) {
+        closeToast.addEventListener('click', function () { toast.hidden = true; });
+      }
+      if (exportBtn) {
+        exportBtn.addEventListener('click', function () { showToast('Laporan admin Desember 2026 siap diunduh.'); });
+      }
+
+      function applyUserFilter() {
+        var q = (searchInput && searchInput.value ? searchInput.value : '').trim().toLowerCase();
+        rows.forEach(function (row) {
+          var status = row.getAttribute('data-status');
+          var text = (row.getAttribute('data-search') || '').toLowerCase();
+          var matchStatus = activeFilter === 'all' || activeFilter === status;
+          var matchQuery = !q || text.indexOf(q) !== -1;
+          row.hidden = !(matchStatus && matchQuery);
+        });
+      }
+
+      filterBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          activeFilter = btn.getAttribute('data-user-filter') || 'all';
+          filterBtns.forEach(function (b) {
+            var active = b === btn;
+            b.setAttribute('aria-selected', active ? 'true' : 'false');
+            b.className = active
+              ? 'user-filter-btn px-gutter-md py-gutter-xs rounded-full bg-tint-blue text-on-tint-blue font-label text-label-md transition-colors duration-state-change ease-state-change'
+              : 'user-filter-btn px-gutter-md py-gutter-xs rounded-full bg-surface-card border border-outline-variant text-on-surface-variant hover:bg-surface-subtle font-label text-label-md transition-colors duration-state-change ease-state-change';
+          });
+          applyUserFilter();
+        });
+      });
+
+      if (searchInput) searchInput.addEventListener('input', applyUserFilter);
+
+      document.querySelectorAll('.toggle-user-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var row = btn.closest('.admin-user-row');
+          if (!row) return;
+          var isAktif = row.getAttribute('data-status') === 'aktif';
+          var nextStatus = isAktif ? 'nonaktif' : 'aktif';
+          row.setAttribute('data-status', nextStatus);
+          var pill = row.querySelector('.status-pill');
+          if (pill) {
+            pill.textContent = nextStatus === 'aktif' ? 'Aktif' : 'Ditangguhkan';
+            pill.className = nextStatus === 'aktif'
+              ? 'status-pill inline-flex items-center px-gutter-md py-gutter-xs rounded-full bg-tint-green text-on-tint-green font-label text-label-sm'
+              : 'status-pill inline-flex items-center px-gutter-md py-gutter-xs rounded-full bg-tint-red text-on-tint-red font-label text-label-sm';
+          }
+          btn.textContent = nextStatus === 'aktif' ? 'Tangguhkan' : 'Aktifkan';
+          btn.className = nextStatus === 'aktif'
+            ? 'toggle-user-btn px-gutter-md py-gutter-xs rounded-md bg-surface-card border border-outline-variant text-on-surface-variant hover:bg-surface-subtle font-label text-label-sm transition-colors duration-state-change ease-state-change'
+            : 'toggle-user-btn px-gutter-md py-gutter-xs rounded-md bg-tint-blue text-on-tint-blue font-label text-label-sm transition-colors duration-state-change ease-state-change';
+          applyUserFilter();
+          showToast('Status pengguna diperbarui.');
+        });
+      });
+
+      document.querySelectorAll('.admin-toggle').forEach(function (chk) {
+        chk.addEventListener('change', function () {
+          showToast('Pengaturan fitur diperbarui.');
+        });
+      });
+
+      if (addCatBtn && newCatInput && catList) {
+        addCatBtn.addEventListener('click', function () {
+          var val = newCatInput.value.trim();
+          if (!val) { newCatInput.focus(); return; }
+          var span = document.createElement('span');
+          span.className = 'inline-flex items-center px-gutter-md py-1 rounded-full bg-tint-blue text-on-tint-blue font-label text-label-md';
+          span.setAttribute('data-design-text-token', 'label-md');
+          span.textContent = val;
+          catList.appendChild(span);
+          newCatInput.value = '';
+          showToast('Kategori default "' + val + '" ditambahkan.');
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

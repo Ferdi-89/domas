@@ -16,6 +16,7 @@ class TransactionsState {
     this.typeFilter,
     this.categoryFilterId,
     this.accountFilterId,
+    this.budgetFilterId,
     this.searchQuery = '',
     this.isLoading = false,
     this.isSubmitting = false,
@@ -28,6 +29,7 @@ class TransactionsState {
   final TransactionType? typeFilter;
   final int? categoryFilterId;
   final int? accountFilterId;
+  final int? budgetFilterId;
   final String searchQuery;
   final bool isLoading;
   final bool isSubmitting;
@@ -52,6 +54,7 @@ class TransactionsState {
       type: typeFilter,
       categoryId: categoryFilterId,
       accountId: accountFilterId,
+      budgetId: budgetFilterId,
       searchQuery: searchQuery,
       categoriesById: categoriesById,
       accountsById: accountsById,
@@ -67,6 +70,8 @@ class TransactionsState {
     bool clearCategoryFilter = false,
     int? accountFilterId,
     bool clearAccountFilter = false,
+    int? budgetFilterId,
+    bool clearBudgetFilter = false,
     String? searchQuery,
     bool? isLoading,
     bool? isSubmitting,
@@ -84,6 +89,8 @@ class TransactionsState {
           : (categoryFilterId ?? this.categoryFilterId),
       accountFilterId:
           clearAccountFilter ? null : (accountFilterId ?? this.accountFilterId),
+      budgetFilterId:
+          clearBudgetFilter ? null : (budgetFilterId ?? this.budgetFilterId),
       searchQuery: searchQuery ?? this.searchQuery,
       isLoading: isLoading ?? this.isLoading,
       isSubmitting: isSubmitting ?? this.isSubmitting,
@@ -138,6 +145,13 @@ class TransactionsController extends Notifier<TransactionsState> {
     );
   }
 
+  void setBudgetFilter(int? budgetId) {
+    state = state.copyWith(
+      budgetFilterId: budgetId,
+      clearBudgetFilter: budgetId == null,
+    );
+  }
+
   void setSearchQuery(String query) {
     state = state.copyWith(searchQuery: query);
   }
@@ -147,6 +161,7 @@ class TransactionsController extends Notifier<TransactionsState> {
       clearTypeFilter: true,
       clearCategoryFilter: true,
       clearAccountFilter: true,
+      clearBudgetFilter: true,
       searchQuery: '',
     );
   }
@@ -192,6 +207,7 @@ class TransactionsController extends Notifier<TransactionsState> {
     required DateTime transactionDate,
     String? description,
     int? accountId,
+    int? budgetId,
   }) async {
     final category = state.categoriesById[categoryId];
     final accounts = ref.read(accountsControllerProvider).accounts;
@@ -210,6 +226,8 @@ class TransactionsController extends Notifier<TransactionsState> {
       return false;
     }
 
+    final effectiveBudgetId = type == TransactionType.expense ? budgetId : null;
+
     state = state.copyWith(
       isSubmitting: true,
       clearError: true,
@@ -225,6 +243,7 @@ class TransactionsController extends Notifier<TransactionsState> {
           transactionDate: transactionDate,
           description: description,
           accountId: accountId,
+          budgetId: effectiveBudgetId,
         );
       } else {
         await _repository.updateTransaction(
@@ -235,6 +254,7 @@ class TransactionsController extends Notifier<TransactionsState> {
           transactionDate: transactionDate,
           description: description,
           accountId: accountId,
+          budgetId: effectiveBudgetId,
         );
       }
 

@@ -18,18 +18,26 @@ class AppColors {
   static const Color googleBlue = Color(0xFF4285F4);
   static const Color googleBlueDark = Color(0xFF1A73E8);
   static const Color googleBlueTint = Color(0xFFE8F0FE);
+  static const Color tintBlue = googleBlueTint;
+  static const Color onTintBlue = Color(0xFF174EA6);
 
   static const Color googleGreen = Color(0xFF34A853);
   static const Color googleGreenDark = Color(0xFF137333);
   static const Color googleGreenTint = Color(0xFFE6F4EA);
+  static const Color tintGreen = googleGreenTint;
+  static const Color onTintGreen = Color(0xFF137333);
 
   static const Color googleRed = Color(0xFFEA4335);
   static const Color googleRedDark = Color(0xFFD93025);
   static const Color googleRedTint = Color(0xFFFCE8E6);
+  static const Color tintRed = googleRedTint;
+  static const Color onTintRed = Color(0xFFC5221F);
 
   static const Color googleYellow = Color(0xFFFBBC04);
   static const Color googleYellowDark = Color(0xFFAB5E00);
   static const Color googleYellowTint = Color(0xFFFEF7E0);
+  static const Color tintYellow = googleYellowTint;
+  static const Color onTintYellow = Color(0xFFAB5E00);
 
   // Ink & Brand Hierarchy
   static const Color primary = googleBlueDark;

@@ -141,6 +141,7 @@ class ShoppingListsController extends Notifier<ShoppingListsState> {
     required String title,
     required int categoryId,
     int? accountId,
+    int? budgetId,
   }) async {
     if (title.trim().isEmpty) {
       state = state.copyWith(errorMessage: 'Judul daftar belanja wajib diisi.');
@@ -155,6 +156,7 @@ class ShoppingListsController extends Notifier<ShoppingListsState> {
           title: title,
           categoryId: categoryId,
           accountId: accountId,
+          budgetId: budgetId,
         );
       } else {
         saved = await _repository.updateList(
@@ -162,6 +164,7 @@ class ShoppingListsController extends Notifier<ShoppingListsState> {
           title: title,
           categoryId: categoryId,
           accountId: accountId,
+          budgetId: budgetId,
         );
       }
       final lists = await _repository.fetchLists();
@@ -299,7 +302,11 @@ class ShoppingListsController extends Notifier<ShoppingListsState> {
     required ShoppingItem item,
     double? actualPrice,
     int? accountId,
+    int? budgetId,
+    bool overrideAccount = false,
+    bool overrideBudget = false,
     String? categoryName,
+    String? budgetName,
   }) async {
     if (item.isPurchased) {
       return PurchaseItemResult(alreadyPurchased: true, item: item);
@@ -324,6 +331,9 @@ class ShoppingListsController extends Notifier<ShoppingListsState> {
         itemId: item.id,
         actualPrice: effectivePrice,
         accountId: accountId,
+        budgetId: budgetId,
+        overrideAccount: overrideAccount,
+        overrideBudget: overrideBudget,
       );
 
       final items = await _repository.fetchAllItems();
@@ -335,13 +345,16 @@ class ShoppingListsController extends Notifier<ShoppingListsState> {
         ]);
       }
 
-      final catLabel = categoryName ?? 'kategori terkait';
+      final linkedBudgetId = result.transaction?.budgetId;
+      final targetLabel = budgetName ?? categoryName ?? 'kategori terkait';
       state = state.copyWith(
         items: items,
         isSubmitting: false,
         purchaseToastMessage: result.alreadyPurchased
             ? '${item.name} sudah tercatat sebelumnya (idempoten).'
-            : '${item.name} dicatat sebagai pengeluaran & memotong budget $catLabel (${CurrencyFormatter.formatIdr(-result.item.effectivePrice)}).',
+            : linkedBudgetId != null
+                ? '${item.name} dicatat sebagai pengeluaran & memotong anggaran $targetLabel (${CurrencyFormatter.formatIdr(-result.item.effectivePrice)}).'
+                : '${item.name} dicatat sebagai pengeluaran (${CurrencyFormatter.formatIdr(-result.item.effectivePrice)}).',
       );
       return result;
     } catch (error) {

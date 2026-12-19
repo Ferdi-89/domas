@@ -3,8 +3,11 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'app_colors.dart';
 
-/// Sistem tipografi INISIATOR: Space Grotesk (headline & hero currency) +
-/// JetBrains Mono (UI, tabel, struk, metadata) dengan tabular-nums.
+/// Sistem tipografi DOMAS sesuai DESIGN.md:
+/// - Rubik: display & headline (angka hero, heading)
+/// - Plus Jakarta Sans: title, body, label (UI, navigasi, konten)
+/// - Geist Mono: nomor rekening / kode numerik ringkas
+/// Semua angka menggunakan tabular-nums (`tabularFigures`).
 class AppTypography {
   const AppTypography._();
 
@@ -12,97 +15,162 @@ class AppTypography {
     FontFeature.tabularFigures(),
   ];
 
-  static TextStyle displayLg({Color color = AppColors.primary}) =>
-      GoogleFonts.spaceGrotesk(
+  static TextStyle displayLg({Color color = AppColors.onSurface}) =>
+      GoogleFonts.rubik(
         fontSize: 36,
         fontWeight: FontWeight.w700,
-        height: 40 / 36,
-        letterSpacing: -0.72,
+        height: 44 / 36,
+        letterSpacing: -0.75,
         color: color,
         fontFeatures: tabularFigures,
       );
 
-  static TextStyle displayLgMobile({Color color = AppColors.primary}) =>
-      GoogleFonts.spaceGrotesk(
+  static TextStyle displayLgMobile({Color color = AppColors.onSurface}) =>
+      GoogleFonts.rubik(
         fontSize: 28,
         fontWeight: FontWeight.w700,
-        height: 32 / 28,
-        letterSpacing: -0.56,
+        height: 36 / 28,
+        letterSpacing: -0.5,
         color: color,
         fontFeatures: tabularFigures,
       );
 
-  static TextStyle headlineLg({Color color = AppColors.primary}) =>
-      GoogleFonts.spaceGrotesk(
-        fontSize: 24,
+  static TextStyle headlineLg({Color color = AppColors.onSurface}) =>
+      GoogleFonts.rubik(
+        fontSize: 28,
         fontWeight: FontWeight.w600,
-        height: 32 / 24,
-        letterSpacing: -0.24,
+        height: 36 / 28,
+        letterSpacing: -0.4,
         color: color,
         fontFeatures: tabularFigures,
       );
 
-  static TextStyle headlineMd({Color color = AppColors.primary}) =>
-      GoogleFonts.spaceGrotesk(
-        fontSize: 20,
+  static TextStyle headlineLgMobile({Color color = AppColors.onSurface}) =>
+      GoogleFonts.rubik(
+        fontSize: 22,
         fontWeight: FontWeight.w600,
-        height: 28 / 20,
+        height: 28 / 22,
+        letterSpacing: -0.25,
         color: color,
         fontFeatures: tabularFigures,
       );
 
-  static TextStyle headlineSm({Color color = AppColors.primary}) =>
-      GoogleFonts.spaceGrotesk(
+  static TextStyle headlineMd({Color color = AppColors.onSurface}) =>
+      GoogleFonts.rubik(
+        fontSize: 22,
+        fontWeight: FontWeight.w600,
+        height: 28 / 22,
+        letterSpacing: -0.2,
+        color: color,
+        fontFeatures: tabularFigures,
+      );
+
+  static TextStyle headlineSm({Color color = AppColors.onSurface}) =>
+      GoogleFonts.rubik(
+        fontSize: 18,
+        fontWeight: FontWeight.w600,
+        height: 24 / 18,
+        letterSpacing: -0.1,
+        color: color,
+        fontFeatures: tabularFigures,
+      );
+
+  static TextStyle titleLg({Color color = AppColors.onSurface}) =>
+      GoogleFonts.plusJakartaSans(
+        fontSize: 18,
+        fontWeight: FontWeight.w600,
+        height: 24 / 18,
+        letterSpacing: 0,
+        color: color,
+        fontFeatures: tabularFigures,
+      );
+
+  static TextStyle titleMd({Color color = AppColors.onSurface}) =>
+      GoogleFonts.plusJakartaSans(
         fontSize: 16,
         fontWeight: FontWeight.w600,
-        height: 24 / 16,
+        height: 22 / 16,
+        letterSpacing: 0,
+        color: color,
+        fontFeatures: tabularFigures,
+      );
+
+  static TextStyle titleSm({Color color = AppColors.onSurface}) =>
+      GoogleFonts.plusJakartaSans(
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        height: 20 / 14,
+        letterSpacing: 0,
         color: color,
         fontFeatures: tabularFigures,
       );
 
   static TextStyle bodyLg({Color color = AppColors.onSurface}) =>
-      GoogleFonts.jetBrainsMono(
-        fontSize: 15,
+      GoogleFonts.plusJakartaSans(
+        fontSize: 16,
         fontWeight: FontWeight.w400,
-        height: 22 / 15,
+        height: 24 / 16,
+        letterSpacing: 0,
         color: color,
         fontFeatures: tabularFigures,
       );
 
   static TextStyle bodyMd({Color color = AppColors.onSurface}) =>
-      GoogleFonts.jetBrainsMono(
-        fontSize: 13,
+      GoogleFonts.plusJakartaSans(
+        fontSize: 14,
         fontWeight: FontWeight.w400,
-        height: 20 / 13,
+        height: 20 / 14,
+        letterSpacing: 0,
         color: color,
         fontFeatures: tabularFigures,
       );
 
   static TextStyle bodySm({Color color = AppColors.onSurfaceVariant}) =>
-      GoogleFonts.jetBrainsMono(
+      GoogleFonts.plusJakartaSans(
         fontSize: 12,
         fontWeight: FontWeight.w400,
-        height: 18 / 12,
+        height: 16 / 12,
+        letterSpacing: 0.1,
         color: color,
         fontFeatures: tabularFigures,
       );
 
-  static TextStyle labelLg({Color color = AppColors.primary}) =>
-      GoogleFonts.jetBrainsMono(
-        fontSize: 13,
+  static TextStyle labelLg({Color color = AppColors.onSurface}) =>
+      GoogleFonts.plusJakartaSans(
+        fontSize: 14,
         fontWeight: FontWeight.w600,
-        height: 16 / 13,
-        letterSpacing: 0.26,
+        height: 20 / 14,
+        letterSpacing: 0.1,
         color: color,
         fontFeatures: tabularFigures,
       );
 
-  static TextStyle labelSm({Color color = AppColors.inkMuted}) =>
-      GoogleFonts.jetBrainsMono(
+  static TextStyle labelMd({Color color = AppColors.onSurfaceVariant}) =>
+      GoogleFonts.plusJakartaSans(
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        height: 16 / 12,
+        letterSpacing: 0.2,
+        color: color,
+        fontFeatures: tabularFigures,
+      );
+
+  static TextStyle labelSm({Color color = AppColors.onSurfaceVariant}) =>
+      GoogleFonts.plusJakartaSans(
         fontSize: 11,
+        fontWeight: FontWeight.w600,
+        height: 16 / 11,
+        letterSpacing: 0.3,
+        color: color,
+        fontFeatures: tabularFigures,
+      );
+
+  static TextStyle monoMd({Color color = AppColors.onSurfaceVariant}) =>
+      GoogleFonts.geistMono(
+        fontSize: 13,
         fontWeight: FontWeight.w500,
-        height: 14 / 11,
-        letterSpacing: 0.44,
+        height: 18 / 13,
+        letterSpacing: 0,
         color: color,
         fontFeatures: tabularFigures,
       );

@@ -12,8 +12,9 @@ class AppSpacing {
   static const double xl = 32.0;
 
   // Shell & Breakpoints
-  static const double sidebarWidth = 240.0;
+  static const double sidebarWidth = 256.0;
   static const double topbarHeight = 64.0;
+  static const double mobileTopbarHeight = 56.0;
   static const double tabletBreakpoint = 768.0;
   static const double desktopBreakpoint = 1024.0;
 

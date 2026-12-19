@@ -216,6 +216,31 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
+  Future<bool> resetPasswordForEmail(String email) async {
+    state = state.copyWith(
+      isSubmitting: true,
+      clearError: true,
+      clearInfo: true,
+    );
+
+    try {
+      await _repository.resetPasswordForEmail(email: email);
+      state = state.copyWith(
+        isSubmitting: false,
+        infoMessage:
+            'Tautan atur ulang kata sandi telah dikirim ke ${email.trim().toLowerCase()}.',
+      );
+      return true;
+    } catch (error) {
+      final failure = FailureMapper.fromException(error);
+      state = state.copyWith(
+        isSubmitting: false,
+        errorMessage: failure.message,
+      );
+      return false;
+    }
+  }
+
   Future<void> signOut() async {
     state = state.copyWith(
       isSubmitting: true,
@@ -226,7 +251,7 @@ class AuthController extends Notifier<AuthState> {
     try {
       await _repository.signOut();
       state = const AuthState.unauthenticated(
-        infoMessage: 'Anda telah keluar dari sesi INISIATOR.',
+        infoMessage: 'Anda telah keluar dari sesi DOMAS.',
       );
     } catch (error) {
       final failure = FailureMapper.fromException(error);

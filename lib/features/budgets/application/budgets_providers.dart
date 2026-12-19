@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/providers/period_provider.dart';
 import '../../auth/application/auth_providers.dart';
+import '../../shopping_lists/application/shopping_lists_providers.dart';
 import '../../transactions/application/transactions_providers.dart';
 import '../data/supabase_budgets_repository.dart';
 import '../domain/budget.dart';
@@ -96,18 +97,41 @@ class BudgetsController extends Notifier<BudgetsState> {
         year: activePeriod.year,
         month: activePeriod.month,
       );
-      state = state.copyWith(budgets: list, isLoading: false);
+      final keepFilter = state.categoryFilterId != null &&
+          list.any((b) => b.categoryId == state.categoryFilterId);
+      state = state.copyWith(
+        budgets: list,
+        clearCategoryFilter: !keepFilter,
+        isLoading: false,
+      );
     } catch (error) {
       final failure = FailureMapper.fromException(error);
       state = state.copyWith(isLoading: false, errorMessage: failure.message);
     }
   }
 
+  Future<List<Budget>> fetchBudgetsForPeriod(int year, int month) {
+    final activePeriod = ref.read(ledgerPeriodProvider);
+    if (activePeriod.year == year && activePeriod.month == month) {
+      return Future<List<Budget>>.value(state.budgets);
+    }
+    return _repository.fetchBudgets(year: year, month: month);
+  }
+
   Future<bool> saveBudget({
     int? editingId,
-    required int categoryId,
+    required String name,
+    int? categoryId,
     required double limitAmount,
   }) async {
+    final trimmedName = name.trim();
+    if (trimmedName.isEmpty) {
+      state = state.copyWith(
+        errorMessage: 'Nama anggaran wajib diisi.',
+      );
+      return false;
+    }
+
     if (limitAmount <= 0) {
       state = state.copyWith(
         errorMessage: 'Plafon budget harus lebih besar dari Rp 0.',
@@ -116,18 +140,6 @@ class BudgetsController extends Notifier<BudgetsState> {
     }
 
     final activePeriod = ref.read<LedgerPeriod>(ledgerPeriodProvider);
-
-    if (editingId == null &&
-        state.budgets.any((b) =>
-            b.categoryId == categoryId &&
-            b.month == activePeriod.month &&
-            b.year == activePeriod.year)) {
-      state = state.copyWith(
-        errorMessage:
-            'Budget untuk kategori tersebut pada periode ini sudah ada. Ubah budget yang sudah ada.',
-      );
-      return false;
-    }
 
     state = state.copyWith(
       isSubmitting: true,
@@ -138,6 +150,7 @@ class BudgetsController extends Notifier<BudgetsState> {
     try {
       if (editingId == null) {
         await _repository.createBudget(
+          name: trimmedName,
           categoryId: categoryId,
           limitAmount: limitAmount,
           month: activePeriod.month,
@@ -146,6 +159,8 @@ class BudgetsController extends Notifier<BudgetsState> {
       } else {
         await _repository.updateBudget(
           id: editingId,
+          name: trimmedName,
+          categoryId: categoryId,
           limitAmount: limitAmount,
         );
       }
@@ -154,12 +169,15 @@ class BudgetsController extends Notifier<BudgetsState> {
         year: activePeriod.year,
         month: activePeriod.month,
       );
+      final keepFilter = state.categoryFilterId != null &&
+          updated.any((b) => b.categoryId == state.categoryFilterId);
       state = state.copyWith(
         budgets: updated,
+        clearCategoryFilter: !keepFilter,
         isSubmitting: false,
         infoMessage: editingId == null
-            ? 'Budget bulanan berhasil dibuat.'
-            : 'Budget bulanan berhasil diperbarui.',
+            ? 'Anggaran "$trimmedName" berhasil dibuat.'
+            : 'Anggaran "$trimmedName" berhasil diperbarui.',
       );
       return true;
     } catch (error) {
@@ -185,8 +203,20 @@ class BudgetsController extends Notifier<BudgetsState> {
         year: activePeriod.year,
         month: activePeriod.month,
       );
+      if (ref.read(transactionsControllerProvider).budgetFilterId == id) {
+        ref.read(transactionsControllerProvider.notifier).setBudgetFilter(null);
+      }
+      await Future.wait([
+        ref
+            .read(transactionsControllerProvider.notifier)
+            .refresh(period: activePeriod),
+        ref.read(shoppingListsControllerProvider.notifier).refresh(),
+      ]);
+      final keepFilter = state.categoryFilterId != null &&
+          updated.any((b) => b.categoryId == state.categoryFilterId);
       state = state.copyWith(
         budgets: updated,
+        clearCategoryFilter: !keepFilter,
         isSubmitting: false,
         infoMessage: 'Budget berhasil dihapus.',
       );

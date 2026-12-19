@@ -62,17 +62,20 @@ class SupabaseShoppingListsRepository implements ShoppingListsRepository {
     required String title,
     required int categoryId,
     int? accountId,
+    int? budgetId,
   }) async {
     try {
       final userId = _requireUserId();
+      final payload = <String, dynamic>{
+        'user_id': userId,
+        'title': title.trim(),
+        'category_id': categoryId,
+        'account_id': accountId,
+        'budget_id': ?budgetId,
+      };
       final row = await _client
           .from('shopping_lists')
-          .insert(<String, dynamic>{
-            'user_id': userId,
-            'title': title.trim(),
-            'category_id': categoryId,
-            'account_id': accountId,
-          })
+          .insert(payload)
           .select()
           .single();
 
@@ -88,22 +91,41 @@ class SupabaseShoppingListsRepository implements ShoppingListsRepository {
     required String title,
     required int categoryId,
     int? accountId,
+    int? budgetId,
   }) async {
     try {
       final userId = _requireUserId();
-      final row = await _client
-          .from('shopping_lists')
-          .update(<String, dynamic>{
-            'title': title.trim(),
-            'category_id': categoryId,
-            'account_id': accountId,
-          })
-          .eq('id', id)
-          .eq('user_id', userId)
-          .select()
-          .single();
+      final payload = <String, dynamic>{
+        'title': title.trim(),
+        'category_id': categoryId,
+        'account_id': accountId,
+        'budget_id': budgetId,
+      };
+      try {
+        final row = await _client
+            .from('shopping_lists')
+            .update(payload)
+            .eq('id', id)
+            .eq('user_id', userId)
+            .select()
+            .single();
 
-      return ShoppingList.fromMap(Map<String, dynamic>.from(row));
+        return ShoppingList.fromMap(Map<String, dynamic>.from(row));
+      } on PostgrestException catch (colError) {
+        if (budgetId == null &&
+            (colError.code == '42703' || colError.code == 'PGRST204')) {
+          payload.remove('budget_id');
+          final row = await _client
+              .from('shopping_lists')
+              .update(payload)
+              .eq('id', id)
+              .eq('user_id', userId)
+              .select()
+              .single();
+          return ShoppingList.fromMap(Map<String, dynamic>.from(row));
+        }
+        rethrow;
+      }
     } catch (error) {
       throw FailureMapper.fromException(error);
     }
@@ -183,16 +205,63 @@ class SupabaseShoppingListsRepository implements ShoppingListsRepository {
     required int itemId,
     double? actualPrice,
     int? accountId,
+    int? budgetId,
+    bool overrideAccount = false,
+    bool overrideBudget = false,
   }) async {
+    final baseParams = <String, dynamic>{
+      'p_item_id': itemId,
+      'p_actual_price': actualPrice,
+      'p_account_id': accountId,
+    };
+    final fullParams = <String, dynamic>{
+      ...baseParams,
+      'p_budget_id': budgetId,
+      'p_override_account': overrideAccount,
+      'p_override_budget': overrideBudget,
+    };
+
     try {
-      final result = await _client.rpc(
-        'mark_shopping_item_purchased',
-        params: <String, dynamic>{
-          'p_item_id': itemId,
-          'p_actual_price': actualPrice,
-          'p_account_id': accountId,
-        },
-      );
+      dynamic result;
+      try {
+        result = await _client.rpc(
+          'mark_shopping_item_purchased',
+          params: fullParams,
+        );
+      } on PostgrestException catch (error) {
+        if (error.code == 'PGRST202') {
+          result = await _client.rpc(
+            'mark_shopping_item_purchased',
+            params: baseParams,
+          );
+          final data = Map<String, dynamic>.from(result as Map);
+          final txRaw = data['transaction'];
+          if (txRaw is Map && (budgetId != null || overrideBudget)) {
+            final txId = (txRaw['id'] as num?)?.toInt();
+            if (txId != null) {
+              try {
+                final userId = _requireUserId();
+                final updatedTxRow = await _client
+                    .from('transactions')
+                    .update(<String, dynamic>{'budget_id': budgetId})
+                    .eq('id', txId)
+                    .eq('user_id', userId)
+                    .select()
+                    .single();
+                data['transaction'] = updatedTxRow;
+                result = data;
+              } on PostgrestException catch (colError) {
+                if (budgetId != null ||
+                    (colError.code != '42703' && colError.code != 'PGRST204')) {
+                  rethrow;
+                }
+              }
+            }
+          }
+        } else {
+          rethrow;
+        }
+      }
 
       final data = Map<String, dynamic>.from(result as Map);
       final item = ShoppingItem.fromMap(
@@ -230,6 +299,7 @@ class UnconfiguredShoppingListsRepository implements ShoppingListsRepository {
     required String title,
     required int categoryId,
     int? accountId,
+    int? budgetId,
   }) async {
     throw const AuthFailure('Konfigurasi Supabase belum aktif.');
   }
@@ -240,6 +310,7 @@ class UnconfiguredShoppingListsRepository implements ShoppingListsRepository {
     required String title,
     required int categoryId,
     int? accountId,
+    int? budgetId,
   }) async {
     throw const AuthFailure('Konfigurasi Supabase belum aktif.');
   }
@@ -277,6 +348,9 @@ class UnconfiguredShoppingListsRepository implements ShoppingListsRepository {
     required int itemId,
     double? actualPrice,
     int? accountId,
+    int? budgetId,
+    bool overrideAccount = false,
+    bool overrideBudget = false,
   }) async {
     throw const AuthFailure('Konfigurasi Supabase belum aktif.');
   }

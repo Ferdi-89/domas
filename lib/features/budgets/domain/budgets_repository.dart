@@ -8,7 +8,8 @@ abstract interface class BudgetsRepository {
   });
 
   Future<Budget> createBudget({
-    required int categoryId,
+    required String name,
+    int? categoryId,
     required double limitAmount,
     required int month,
     required int year,
@@ -16,6 +17,8 @@ abstract interface class BudgetsRepository {
 
   Future<Budget> updateBudget({
     required int id,
+    required String name,
+    int? categoryId,
     required double limitAmount,
   });
 

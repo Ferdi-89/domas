@@ -1,3 +1,5 @@
+import '../../transactions/domain/ledger_transaction.dart';
+
 /// Status ambang batas pemakaian anggaran (`UC-13`, `UC-14`).
 enum BudgetStatus {
   safe('AMAN'),
@@ -9,12 +11,13 @@ enum BudgetStatus {
   final String label;
 }
 
-/// Entitas pagu anggaran bulanan per kategori (`public.budgets`).
+/// Entitas pagu anggaran bulanan (`public.budgets`).
 class Budget {
   const Budget({
     required this.id,
     required this.userId,
-    required this.categoryId,
+    this.name = '',
+    this.categoryId,
     required this.limitAmount,
     required this.month,
     required this.year,
@@ -24,18 +27,29 @@ class Budget {
 
   final int id;
   final String userId;
-  final int categoryId;
+  final String name;
+  final int? categoryId;
   final double limitAmount;
   final int month;
   final int year;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
+  String displayName(Map<int, TransactionCategory> categoriesById) {
+    final trimmed = name.trim();
+    if (trimmed.isNotEmpty) return trimmed;
+    if (categoryId != null) {
+      return categoriesById[categoryId!]?.name ?? 'Kategori #$categoryId';
+    }
+    return 'Anggaran #$id';
+  }
+
   factory Budget.fromMap(Map<String, dynamic> map) {
     return Budget(
       id: (map['id'] as num).toInt(),
       userId: (map['user_id'] ?? '').toString(),
-      categoryId: (map['category_id'] as num).toInt(),
+      name: (map['name'] ?? '').toString(),
+      categoryId: (map['category_id'] as num?)?.toInt(),
       limitAmount: _parseDouble(map['limit_amount']),
       month: (map['month'] as num).toInt(),
       year: (map['year'] as num).toInt(),
@@ -47,7 +61,9 @@ class Budget {
   Budget copyWith({
     int? id,
     String? userId,
+    String? name,
     int? categoryId,
+    bool clearCategoryId = false,
     double? limitAmount,
     int? month,
     int? year,
@@ -57,7 +73,8 @@ class Budget {
     return Budget(
       id: id ?? this.id,
       userId: userId ?? this.userId,
-      categoryId: categoryId ?? this.categoryId,
+      name: name ?? this.name,
+      categoryId: clearCategoryId ? null : (categoryId ?? this.categoryId),
       limitAmount: limitAmount ?? this.limitAmount,
       month: month ?? this.month,
       year: year ?? this.year,
@@ -80,6 +97,7 @@ class BudgetEvaluation {
     required this.ratio,
     required this.remainingAmount,
     required this.status,
+    this.transactionCount = 0,
   });
 
   final Budget budget;
@@ -87,6 +105,7 @@ class BudgetEvaluation {
   final double ratio;
   final double remainingAmount;
   final BudgetStatus status;
+  final int transactionCount;
 
   int get percentageRounded => (ratio * 100).round();
 

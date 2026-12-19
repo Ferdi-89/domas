@@ -103,6 +103,12 @@ class DateFormatter {
     return '${_fullMonthsUpper[month - 1]} $year';
   }
 
+  /// Menghasilkan format bulan-tahun singkat, mis. `Des 2026`.
+  static String formatMonthYearShort(int year, int month) {
+    assert(month >= 1 && month <= 12);
+    return '${_shortMonths[month - 1]} $year';
+  }
+
   /// Menghasilkan format tanggal & jam WIB untuk detail transaksi/struk,
   /// mis. `16 Nov 2026 • 13:45 WIB`.
   static String formatDateTimeWib(DateTime date) {

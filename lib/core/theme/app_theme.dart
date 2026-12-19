@@ -1,29 +1,54 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'app_colors.dart';
 import 'app_spacing.dart';
 import 'app_typography.dart';
 
 /// Tema Material global DOMAS dengan gaya Minimalis Modern:
-/// rounded 16px untuk kartu, 12px untuk kontrol, surface bersih, dan border halus.
+/// rounded 16px untuk kartu, 12px untuk kontrol, surface bersih, dan border #E8EAED.
 class AppTheme {
   const AppTheme._();
 
   static ThemeData get light {
-    final colorScheme = const ColorScheme.light(
+    final buttonLabelStyle = GoogleFonts.plusJakartaSans(
+      fontSize: 14,
+      fontWeight: FontWeight.w600,
+      height: 20 / 14,
+      letterSpacing: 0.1,
+      fontFeatures: AppTypography.tabularFigures,
+    );
+
+    const colorScheme = ColorScheme.light(
       primary: AppColors.primary,
       onPrimary: AppColors.onPrimary,
       primaryContainer: AppColors.primaryContainer,
-      onPrimaryContainer: AppColors.onPrimary,
-      secondary: AppColors.inkMuted,
+      onPrimaryContainer: AppColors.onTintBlue,
+      secondary: AppColors.googleGreenDark,
       onSecondary: AppColors.onPrimary,
       surface: AppColors.surface,
       onSurface: AppColors.onSurface,
       onSurfaceVariant: AppColors.onSurfaceVariant,
       error: AppColors.dangerRed,
       onError: AppColors.onPrimary,
-      outline: AppColors.outline,
+      outline: AppColors.outlineVariant,
       outlineVariant: AppColors.border,
+    );
+
+    final baseTextTheme = TextTheme(
+      displayLarge: AppTypography.displayLg(),
+      headlineLarge: AppTypography.headlineLg(),
+      headlineMedium: AppTypography.headlineMd(),
+      headlineSmall: AppTypography.headlineSm(),
+      titleLarge: AppTypography.titleLg(),
+      titleMedium: AppTypography.titleMd(),
+      titleSmall: AppTypography.titleSm(),
+      bodyLarge: AppTypography.bodyLg(),
+      bodyMedium: AppTypography.bodyMd(),
+      bodySmall: AppTypography.bodySm(),
+      labelLarge: AppTypography.labelLg(),
+      labelMedium: AppTypography.labelMd(),
+      labelSmall: AppTypography.labelSm(),
     );
 
     return ThemeData(
@@ -33,26 +58,16 @@ class AppTheme {
       canvasColor: AppColors.surface,
       dividerColor: AppColors.border,
       splashFactory: NoSplash.splashFactory,
-      highlightColor: AppColors.surfaceContainer,
+      highlightColor: AppColors.surfaceSubtle,
       hoverColor: AppColors.surfaceSubtle,
-      textTheme: TextTheme(
-        displayLarge: AppTypography.displayLg(),
-        headlineLarge: AppTypography.headlineLg(),
-        headlineMedium: AppTypography.headlineMd(),
-        headlineSmall: AppTypography.headlineSm(),
-        bodyLarge: AppTypography.bodyLg(),
-        bodyMedium: AppTypography.bodyMd(),
-        bodySmall: AppTypography.bodySm(),
-        labelLarge: AppTypography.labelLg(),
-        labelSmall: AppTypography.labelSm(),
-      ),
+      textTheme: baseTextTheme,
       appBarTheme: AppBarTheme(
         elevation: 0,
         scrolledUnderElevation: 0,
         backgroundColor: AppColors.surfaceLowest,
-        foregroundColor: AppColors.primary,
+        foregroundColor: AppColors.onSurface,
         surfaceTintColor: Colors.transparent,
-        titleTextStyle: AppTypography.headlineSm(),
+        titleTextStyle: AppTypography.titleLg(),
         shape: const Border(
           bottom: BorderSide(color: AppColors.border, width: 1),
         ),
@@ -79,9 +94,20 @@ class AppTheme {
           backgroundColor: AppColors.primary,
           foregroundColor: AppColors.onPrimary,
           minimumSize: const Size(0, AppSpacing.buttonMinHeight),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           shape: AppBorders.controlShape,
-          textStyle: AppTypography.labelLg(color: AppColors.onPrimary),
+          textStyle: buttonLabelStyle,
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          elevation: 0,
+          shadowColor: Colors.transparent,
+          backgroundColor: AppColors.primary,
+          foregroundColor: AppColors.onPrimary,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          shape: AppBorders.controlShape,
+          textStyle: buttonLabelStyle,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -89,12 +115,12 @@ class AppTheme {
           elevation: 0,
           shadowColor: Colors.transparent,
           backgroundColor: AppColors.surfaceLowest,
-          foregroundColor: AppColors.primary,
+          foregroundColor: AppColors.onSurface,
           minimumSize: const Size(0, AppSpacing.buttonMinHeight),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           side: const BorderSide(color: AppColors.border, width: 1),
           shape: AppBorders.controlShape,
-          textStyle: AppTypography.labelLg(color: AppColors.primary),
+          textStyle: buttonLabelStyle,
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -102,38 +128,38 @@ class AppTheme {
         fillColor: AppColors.surfaceLowest,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
-          vertical: 14,
+          vertical: 12,
         ),
-        hintStyle: AppTypography.bodyMd(color: AppColors.inkMuted),
-        labelStyle: AppTypography.labelSm(color: AppColors.onSurfaceVariant),
-        border: const OutlineInputBorder(
-          borderRadius: AppBorders.zeroRadius,
-          borderSide: BorderSide(color: AppColors.border, width: 1),
+        hintStyle: AppTypography.bodyMd(color: AppColors.onSurfaceVariant),
+        labelStyle: AppTypography.labelMd(color: AppColors.onSurfaceVariant),
+        border: OutlineInputBorder(
+          borderRadius: AppBorders.controlRadius,
+          borderSide: const BorderSide(color: AppColors.border, width: 1),
         ),
-        enabledBorder: const OutlineInputBorder(
-          borderRadius: AppBorders.zeroRadius,
-          borderSide: BorderSide(color: AppColors.border, width: 1),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: AppBorders.controlRadius,
+          borderSide: const BorderSide(color: AppColors.border, width: 1),
         ),
-        focusedBorder: const OutlineInputBorder(
-          borderRadius: AppBorders.zeroRadius,
-          borderSide: BorderSide(color: AppColors.primary, width: 1),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: AppBorders.controlRadius,
+          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
         ),
-        errorBorder: const OutlineInputBorder(
-          borderRadius: AppBorders.zeroRadius,
-          borderSide: BorderSide(color: AppColors.dangerRed, width: 1),
+        errorBorder: OutlineInputBorder(
+          borderRadius: AppBorders.controlRadius,
+          borderSide: const BorderSide(color: AppColors.dangerRed, width: 1),
         ),
-        focusedErrorBorder: const OutlineInputBorder(
-          borderRadius: AppBorders.zeroRadius,
-          borderSide: BorderSide(color: AppColors.dangerRed, width: 1),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: AppBorders.controlRadius,
+          borderSide: const BorderSide(color: AppColors.dangerRed, width: 1.5),
         ),
       ),
-      dialogTheme: const DialogThemeData(
+      dialogTheme: DialogThemeData(
         elevation: 0,
         backgroundColor: AppColors.surfaceLowest,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: AppBorders.zeroRadius,
-          side: BorderSide(color: AppColors.primary, width: 1),
+          borderRadius: AppBorders.cardRadius,
+          side: const BorderSide(color: AppColors.border, width: 1),
         ),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
@@ -141,15 +167,15 @@ class AppTheme {
         backgroundColor: AppColors.surfaceLowest,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: AppBorders.zeroRadius,
-          side: BorderSide(color: AppColors.primary, width: 1),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          side: BorderSide(color: AppColors.border, width: 1),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
         elevation: 0,
-        backgroundColor: AppColors.primary,
+        backgroundColor: AppColors.onSurface,
         contentTextStyle: AppTypography.bodySm(color: AppColors.onPrimary),
-        shape: AppBorders.zeroShape,
+        shape: AppBorders.controlShape,
         behavior: SnackBarBehavior.floating,
       ),
     );

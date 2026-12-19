@@ -107,7 +107,8 @@ class FakeBudgetsRepository implements BudgetsRepository {
 
   @override
   Future<Budget> createBudget({
-    required int categoryId,
+    required String name,
+    int? categoryId,
     required double limitAmount,
     required int month,
     required int year,
@@ -115,6 +116,7 @@ class FakeBudgetsRepository implements BudgetsRepository {
     final created = Budget(
       id: store._nextBudgetId++,
       userId: 'u1',
+      name: name.trim(),
       categoryId: categoryId,
       limitAmount: limitAmount,
       month: month,
@@ -127,11 +129,18 @@ class FakeBudgetsRepository implements BudgetsRepository {
   @override
   Future<Budget> updateBudget({
     required int id,
+    required String name,
+    int? categoryId,
     required double limitAmount,
   }) async {
     final idx = store.budgets.indexWhere((b) => b.id == id);
     if (idx == -1) throw const NotFoundFailure();
-    final updated = store.budgets[idx].copyWith(limitAmount: limitAmount);
+    final updated = store.budgets[idx].copyWith(
+      name: name.trim(),
+      categoryId: categoryId,
+      clearCategoryId: categoryId == null,
+      limitAmount: limitAmount,
+    );
     store.budgets[idx] = updated;
     return updated;
   }
@@ -139,6 +148,18 @@ class FakeBudgetsRepository implements BudgetsRepository {
   @override
   Future<void> deleteBudget(int id) async {
     store.budgets.removeWhere((b) => b.id == id);
+    for (var i = 0; i < store.transactions.length; i++) {
+      if (store.transactions[i].budgetId == id) {
+        store.transactions[i] =
+            store.transactions[i].copyWith(clearBudgetId: true);
+      }
+    }
+    for (var i = 0; i < store.shoppingLists.length; i++) {
+      if (store.shoppingLists[i].budgetId == id) {
+        store.shoppingLists[i] =
+            store.shoppingLists[i].copyWith(clearBudgetId: true);
+      }
+    }
   }
 }
 
@@ -327,6 +348,7 @@ class FakeTransactionsRepository implements TransactionsRepository {
     required DateTime transactionDate,
     String? description,
     int? accountId,
+    int? budgetId,
   }) async {
     final delta = type == TransactionType.income ? amount : -amount;
     _applyAccountDelta(accountId, delta);
@@ -336,6 +358,7 @@ class FakeTransactionsRepository implements TransactionsRepository {
       userId: 'u1',
       categoryId: categoryId,
       accountId: accountId,
+      budgetId: type == TransactionType.expense ? budgetId : null,
       type: type,
       amount: amount,
       transactionDate: transactionDate,
@@ -354,6 +377,7 @@ class FakeTransactionsRepository implements TransactionsRepository {
     required DateTime transactionDate,
     String? description,
     int? accountId,
+    int? budgetId,
   }) async {
     final idx = store.transactions.indexWhere((t) => t.id == transactionId);
     if (idx == -1) throw const NotFoundFailure();
@@ -371,6 +395,7 @@ class FakeTransactionsRepository implements TransactionsRepository {
       userId: old.userId,
       categoryId: categoryId,
       accountId: accountId,
+      budgetId: type == TransactionType.expense ? budgetId : null,
       type: type,
       amount: amount,
       transactionDate: transactionDate,
@@ -411,12 +436,14 @@ class FakeShoppingListsRepository implements ShoppingListsRepository {
     required String title,
     required int categoryId,
     int? accountId,
+    int? budgetId,
   }) async {
     final created = ShoppingList(
       id: store._nextListId++,
       userId: 'u1',
       categoryId: categoryId,
       accountId: accountId,
+      budgetId: budgetId,
       title: title.trim(),
     );
     store.shoppingLists.insert(0, created);
@@ -429,6 +456,7 @@ class FakeShoppingListsRepository implements ShoppingListsRepository {
     required String title,
     required int categoryId,
     int? accountId,
+    int? budgetId,
   }) async {
     final idx = store.shoppingLists.indexWhere((l) => l.id == id);
     if (idx == -1) throw const NotFoundFailure();
@@ -437,6 +465,8 @@ class FakeShoppingListsRepository implements ShoppingListsRepository {
       categoryId: categoryId,
       accountId: accountId,
       clearAccountId: accountId == null,
+      budgetId: budgetId,
+      clearBudgetId: budgetId == null,
     );
     store.shoppingLists[idx] = updated;
     return updated;
@@ -490,6 +520,9 @@ class FakeShoppingListsRepository implements ShoppingListsRepository {
     required int itemId,
     double? actualPrice,
     int? accountId,
+    int? budgetId,
+    bool overrideAccount = false,
+    bool overrideBudget = false,
   }) async {
     final idx = store.shoppingItems.indexWhere((i) => i.id == itemId);
     if (idx == -1) throw const NotFoundFailure();
@@ -512,7 +545,8 @@ class FakeShoppingListsRepository implements ShoppingListsRepository {
       throw const ValidationFailure('Harga aktual harus lebih besar dari 0.');
     }
 
-    final effectiveAccountId = accountId ?? list.accountId;
+    final effectiveAccountId =
+        overrideAccount ? accountId : (accountId ?? list.accountId);
     double? updatedBalance;
     if (effectiveAccountId != null) {
       final accIdx =
@@ -535,11 +569,14 @@ class FakeShoppingListsRepository implements ShoppingListsRepository {
     );
     store.shoppingItems[idx] = updatedItem;
 
+    final effectiveBudgetId =
+        overrideBudget ? budgetId : (budgetId ?? list.budgetId);
     final tx = LedgerTransaction(
       id: store._nextTxId++,
       userId: 'u1',
       categoryId: list.categoryId,
       accountId: effectiveAccountId,
+      budgetId: effectiveBudgetId,
       type: TransactionType.expense,
       amount: effectivePrice,
       transactionDate: now,

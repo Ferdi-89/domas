@@ -1,19 +1,17 @@
 import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/theme/ledger_visuals.dart';
 import '../../../core/utils/formatters.dart';
-import '../../../core/widgets/brutalist_badge.dart';
-import '../../../core/widgets/brutalist_button.dart';
-import '../../../core/widgets/brutalist_card.dart';
-import '../../../core/widgets/mascot_widget.dart';
 import '../../accounts/application/accounts_providers.dart';
+import '../../accounts/domain/cash_account.dart';
 import '../../subscriptions/application/subscriptions_providers.dart';
 import '../../subscriptions/domain/subscription.dart';
 import '../../subscriptions/presentation/pay_subscription_dialog.dart';
@@ -25,15 +23,17 @@ import '../data/csv_export_helper.dart';
 import '../domain/financial_report_calculator.dart';
 
 enum LanggananLaporanTab {
-  combined('TAMPILAN GABUNGAN'),
-  subscriptions('LANGGANAN BERKALA'),
-  reports('LAPORAN & ANALITIK');
+  combined('Semua'),
+  reports('Laporan'),
+  subscriptions('Langganan');
 
   const LanggananLaporanTab(this.label);
   final String label;
 }
 
-/// Halaman Langganan Berkala (H-3) & Laporan Keuangan (`05_langganan_laporan`, `UC-28` - `UC-35`).
+enum _TrendChartMode { monthlyLine, weeklyBar }
+
+/// Halaman Laporan Keuangan & Langganan Berkala DOMAS mengikuti Google Stitch (`laporan.html`).
 class LanggananLaporanPage extends ConsumerStatefulWidget {
   const LanggananLaporanPage({
     super.key,
@@ -49,13 +49,30 @@ class LanggananLaporanPage extends ConsumerStatefulWidget {
 
 class _LanggananLaporanPageState extends ConsumerState<LanggananLaporanPage> {
   late LanggananLaporanTab _activeTab;
+  _TrendChartMode _trendMode = _TrendChartMode.monthlyLine;
 
-  static const List<Color> _stackedPalette = <Color>[
+  static const List<Color> _googleCategoryPalette = <Color>[
+    AppColors.googleBlue,
+    AppColors.googleGreen,
+    AppColors.googleYellow,
+    AppColors.googleRed,
     AppColors.primary,
-    Color(0xFF5D5E66),
-    AppColors.outline,
-    AppColors.outlineVariant,
-    AppColors.surfaceDim,
+  ];
+
+  static const List<Color> _googleCategoryTintPalette = <Color>[
+    AppColors.tintBlue,
+    AppColors.tintGreen,
+    AppColors.tintYellow,
+    AppColors.tintRed,
+    AppColors.tintBlue,
+  ];
+
+  static const List<Color> _googleCategoryOnTintPalette = <Color>[
+    AppColors.onTintBlue,
+    AppColors.onTintGreen,
+    AppColors.onTintYellow,
+    AppColors.onTintRed,
+    AppColors.onTintBlue,
   ];
 
   @override
@@ -102,7 +119,7 @@ class _LanggananLaporanPageState extends ConsumerState<LanggananLaporanPage> {
 
     final startTag =
         '${report.startDate.year}${report.startDate.month.toString().padLeft(2, '0')}${report.startDate.day.toString().padLeft(2, '0')}';
-    final fileName = 'inisiator_laporan_$startTag.csv';
+    final fileName = 'domas_laporan_$startTag.csv';
     final result = await exportCsvFile(fileName: fileName, csvContent: csv);
 
     if (!mounted) return;
@@ -114,54 +131,56 @@ class _LanggananLaporanPageState extends ConsumerState<LanggananLaporanPage> {
     }
 
     Clipboard.setData(ClipboardData(text: csv)).ignore();
+    if (!mounted) return;
+
     await showDialog<void>(
       context: context,
       builder: (ctx) => Dialog(
+        backgroundColor: AppColors.surfaceLowest,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppBorders.cardRadius,
+          side: const BorderSide(color: AppColors.border),
+        ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520, maxHeight: 540),
           child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
+            padding: const EdgeInsets.all(24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  'EKSPOR CSV LAPORAN',
-                  style: AppTypography.headlineSm(),
-                ),
-                const SizedBox(height: AppSpacing.xs),
+                Text('Ekspor CSV Laporan', style: AppTypography.headlineSm()),
+                const SizedBox(height: 6),
                 Text(
                   result.savedFilePath != null
-                      ? 'CSV disimpan ke: ${result.savedFilePath} (juga disalin ke clipboard).'
+                      ? 'CSV disimpan ke: ${result.savedFilePath} (dan disalin ke clipboard).'
                       : 'CSV disalin ke clipboard.',
-                  style: AppTypography.bodySm(color: AppColors.safeGreen),
+                  style: AppTypography.bodySm(color: AppColors.onTintGreen),
                 ),
-                const SizedBox(height: AppSpacing.md),
+                const SizedBox(height: 14),
                 Flexible(
                   child: Container(
-                    padding: const EdgeInsets.all(AppSpacing.sm),
+                    padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: AppColors.surface,
-                      border: Border.all(color: AppColors.border, width: 1),
+                      borderRadius: AppBorders.controlRadius,
+                      border: Border.all(color: AppColors.border),
                     ),
                     child: SingleChildScrollView(
                       child: SelectableText(
                         csv,
-                        style: AppTypography.labelSm(color: AppColors.primary),
+                        style: AppTypography.monoMd().copyWith(fontSize: 12),
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(height: AppSpacing.md),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    BrutalistButton(
-                      label: 'TUTUP',
-                      compact: true,
-                      onPressed: () => Navigator.of(ctx).pop(),
-                    ),
-                  ],
+                const SizedBox(height: 18),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: FilledButton(
+                    onPressed: () => Navigator.of(ctx).pop(),
+                    child: const Text('Tutup'),
+                  ),
                 ),
               ],
             ),
@@ -174,44 +193,26 @@ class _LanggananLaporanPageState extends ConsumerState<LanggananLaporanPage> {
   Future<void> _confirmDeleteSub(Subscription sub) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => Dialog(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('HAPUS LANGGANAN?', style: AppTypography.headlineSm()),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  'Layanan "${sub.serviceName}" akan dihapus dari pengingat berkala.',
-                  style: AppTypography.bodySm(),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    BrutalistButton(
-                      label: 'BATAL',
-                      variant: BrutalistButtonVariant.secondary,
-                      compact: true,
-                      onPressed: () => Navigator.of(ctx).pop(false),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    BrutalistButton(
-                      label: 'HAPUS',
-                      variant: BrutalistButtonVariant.danger,
-                      compact: true,
-                      onPressed: () => Navigator.of(ctx).pop(true),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
+      builder: (ctx) => AlertDialog(
+        title: Text('Hapus Langganan?', style: AppTypography.headlineSm()),
+        content: Text(
+          'Layanan "${sub.serviceName}" akan dihapus dari pengingat berkala.',
+          style: AppTypography.bodyMd(color: AppColors.onSurfaceVariant),
         ),
+        actions: [
+          OutlinedButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.dangerRed,
+              foregroundColor: AppColors.onPrimary,
+            ),
+            child: const Text('Hapus'),
+          ),
+        ],
       ),
     );
 
@@ -228,135 +229,1201 @@ class _LanggananLaporanPageState extends ConsumerState<LanggananLaporanPage> {
     final categoriesById = ref.watch(
       transactionsControllerProvider.select((s) => s.categoriesById),
     );
+    final accountsState = ref.watch(accountsControllerProvider);
     final range = ref.watch(reportDateRangeProvider);
     final reportAsync = ref.watch(financialReportDataProvider);
+    final trendAsync = ref.watch(sixMonthTrendProvider);
     final width = MediaQuery.sizeOf(context).width;
+    final isDesktop = width >= AppSpacing.desktopBreakpoint;
+    final isTabletOrDesktop = width >= AppSpacing.tabletBreakpoint;
 
-    final showSubs = _activeTab == LanggananLaporanTab.combined ||
-        _activeTab == LanggananLaporanTab.subscriptions;
     final showReports = _activeTab == LanggananLaporanTab.combined ||
         _activeTab == LanggananLaporanTab.reports;
+    final showSubs = _activeTab == LanggananLaporanTab.combined ||
+        _activeTab == LanggananLaporanTab.subscriptions;
 
     return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (subsState.errorMessage != null)
-            _FeedbackBar(
-              message: subsState.errorMessage!,
-              color: AppColors.dangerRed,
-              bgColor: AppColors.dangerRedTint,
-              onClose: () => ref
-                  .read(subscriptionsControllerProvider.notifier)
-                  .clearFeedback(),
-            ),
-          if (subsState.infoMessage != null)
-            _FeedbackBar(
-              message: subsState.infoMessage!,
-              color: AppColors.safeGreen,
-              bgColor: AppColors.safeGreenTint,
-              onClose: () => ref
-                  .read(subscriptionsControllerProvider.notifier)
-                  .clearFeedback(),
+      padding: EdgeInsets.fromLTRB(
+        isTabletOrDesktop ? 24 : 16,
+        isTabletOrDesktop ? 24 : 16,
+        isTabletOrDesktop ? 24 : 16,
+        isDesktop ? 88 : 104,
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1152),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (subsState.errorMessage != null) ...[
+                _FeedbackBar(
+                  message: subsState.errorMessage!,
+                  isError: true,
+                  onClose: () => ref
+                      .read(subscriptionsControllerProvider.notifier)
+                      .clearFeedback(),
+                ),
+                const SizedBox(height: 16),
+              ] else if (subsState.infoMessage != null) ...[
+                _FeedbackBar(
+                  message: subsState.infoMessage!,
+                  isError: false,
+                  onClose: () => ref
+                      .read(subscriptionsControllerProvider.notifier)
+                      .clearFeedback(),
+                ),
+                const SizedBox(height: 16),
+              ],
+
+              // 1. Top Segmented Tabs + Period Controls
+              _buildTopControls(range: range, report: reportAsync.value),
+              const SizedBox(height: 20),
+
+              if (showReports) ...[
+                _buildReportsSection(
+                  range: range,
+                  reportAsync: reportAsync,
+                  trendAsync: trendAsync,
+                  accounts: accountsState.accounts
+                      .where((a) => a.isActive)
+                      .toList(growable: false),
+                  width: width,
+                ),
+                if (showSubs) const SizedBox(height: 32),
+              ],
+
+              if (showSubs)
+                _buildSubscriptionsSection(
+                  subsState: subsState,
+                  categoriesById: categoriesById,
+                  width: width,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTopControls({
+    required ReportDateRange range,
+    required FinancialReportData? report,
+  }) {
+    final rangeText =
+        '${DateFormatter.formatShort(range.startDate)} – ${DateFormatter.formatShort(range.endDate)}';
+
+    // 6-month horizontal strip around selected startDate
+    final monthOptions = <DateTime>[
+      for (var i = -4; i <= 1; i++)
+        DateTime(range.startDate.year, range.startDate.month + i, 1),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            // Section Tabs (Semua, Laporan, Langganan)
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: LanggananLaporanTab.values.map((tab) {
+                final selected = _activeTab == tab;
+                return _PillChoiceButton(
+                  label: tab.label,
+                  selected: selected,
+                  onTap: () => setState(() => _activeTab = tab),
+                );
+              }).toList(growable: false),
             ),
 
-          // Top Segmented Master Tab Bar (Stitch 05_langganan_laporan)
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.lg,
-              vertical: AppSpacing.sm,
-            ),
-            decoration: const BoxDecoration(
-              color: AppColors.surfaceLowest,
-              border: Border(
-                bottom: BorderSide(color: AppColors.border, width: 1),
-              ),
-            ),
-            child: Wrap(
-              spacing: AppSpacing.md,
-              runSpacing: AppSpacing.sm,
-              alignment: WrapAlignment.spaceBetween,
+            // Date Range Picker + Export CSV
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Container(
-                  padding: const EdgeInsets.all(2),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceLow,
-                    border: Border.all(color: AppColors.primary, width: 1),
-                  ),
-                  child: Wrap(
-                    spacing: 2,
-                    runSpacing: 2,
-                    children: LanggananLaporanTab.values.map((tab) {
-                      final isSelected = _activeTab == tab;
-                      return InkWell(
-                        onTap: () => setState(() => _activeTab = tab),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.md,
-                            vertical: 10,
+                Material(
+                  color: AppColors.surfaceLowest,
+                  borderRadius: AppBorders.controlRadius,
+                  child: InkWell(
+                    onTap: () => _pickCustomRange(range),
+                    borderRadius: AppBorders.controlRadius,
+                    child: Container(
+                      height: 40,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
+                        borderRadius: AppBorders.controlRadius,
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.date_range_outlined,
+                            size: 16,
+                            color: AppColors.onSurfaceVariant,
                           ),
-                          color: isSelected
-                              ? AppColors.primary
-                              : Colors.transparent,
-                          child: Text(
-                            tab.label,
-                            style: AppTypography.labelSm(
-                              color: isSelected
-                                  ? AppColors.onPrimary
-                                  : AppColors.onSurface,
-                            ).copyWith(fontWeight: FontWeight.w700),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              rangeText,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.labelMd(
+                                color: AppColors.onSurface,
+                              ),
+                            ),
                           ),
-                        ),
-                      );
-                    }).toList(growable: false),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      color: AppColors.safeGreen,
+                OutlinedButton.icon(
+                  onPressed: report != null ? () => _exportCsv(report) : null,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 40),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
                     ),
-                    const SizedBox(width: AppSpacing.xs),
-                    Flexible(
+                  ),
+                  icon: const Icon(Icons.download_outlined, size: 18),
+                  label: const Text('Ekspor CSV'),
+                ),
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+
+        // Horizontal Scrollable Month Strip
+        Row(
+          children: [
+            _CircleArrowButton(
+              icon: Icons.chevron_left,
+              tooltip: 'Bulan sebelumnya',
+              onTap: () =>
+                  ref.read(reportDateRangeProvider.notifier).shiftMonth(-1),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: monthOptions.map((dt) {
+                    final selected = dt.year == range.startDate.year &&
+                        dt.month == range.startDate.month;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: _PillChoiceButton(
+                        label: DateFormatter.formatMonthYearShort(
+                          dt.year,
+                          dt.month,
+                        ),
+                        selected: selected,
+                        compact: true,
+                        onTap: () => ref
+                            .read(reportDateRangeProvider.notifier)
+                            .setMonth(dt.year, dt.month),
+                      ),
+                    );
+                  }).toList(growable: false),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            _CircleArrowButton(
+              icon: Icons.chevron_right,
+              tooltip: 'Bulan berikutnya',
+              onTap: () =>
+                  ref.read(reportDateRangeProvider.notifier).shiftMonth(1),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildReportsSection({
+    required ReportDateRange range,
+    required AsyncValue<FinancialReportData> reportAsync,
+    required AsyncValue<List<MonthlyTrendPoint>> trendAsync,
+    required List<CashAccount> accounts,
+    required double width,
+  }) {
+    final isDesktop = width >= AppSpacing.desktopBreakpoint;
+    final isTabletOrDesktop = width >= AppSpacing.tabletBreakpoint;
+
+    return reportAsync.when(
+      loading: () => const Padding(
+        padding: EdgeInsets.symmetric(vertical: 48),
+        child: Center(child: CircularProgressIndicator()),
+      ),
+      error: (err, _) => Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: AppColors.tintRed,
+          borderRadius: AppBorders.cardRadius,
+          border: Border.all(color: AppColors.googleRed),
+        ),
+        child: Text(
+          'Gagal memuat laporan: $err',
+          style: AppTypography.bodyMd(color: AppColors.onTintRed),
+        ),
+      ),
+      data: (report) {
+        final savingsPct = (report.savingsRatio * 100).round();
+        final incomeCount = report.transactionsInRange
+            .where((t) => t.type == TransactionType.income)
+            .length;
+        final expenseCount = report.transactionsInRange
+            .where((t) => t.type == TransactionType.expense)
+            .length;
+        final netAmountText = CurrencyFormatter.formatIdr(
+          report.netSurplus,
+          showSign: true,
+        );
+        final netBadgeText =
+            report.netSurplus >= 0 ? 'Hemat $savingsPct%' : 'Defisit';
+
+        final summaryCards = [
+          _ReportSummaryCard(
+            title: 'Total Pemasukan',
+            amount: CurrencyFormatter.formatIdr(report.totalIncome),
+            badgeText: '$incomeCount transaksi',
+            icon: Icons.arrow_downward_rounded,
+            tintColor: AppColors.tintGreen,
+            borderColor: AppColors.googleGreen,
+            onTintColor: AppColors.onTintGreen,
+          ),
+          _ReportSummaryCard(
+            title: 'Total Pengeluaran',
+            amount: CurrencyFormatter.formatIdr(report.totalExpense),
+            badgeText: '$expenseCount transaksi',
+            icon: Icons.arrow_upward_rounded,
+            tintColor: AppColors.tintRed,
+            borderColor: AppColors.googleRed,
+            onTintColor: AppColors.onTintRed,
+          ),
+          _ReportSummaryCard(
+            title: 'Arus Kas Bersih',
+            amount: netAmountText,
+            badgeText: netBadgeText,
+            icon: Icons.savings_outlined,
+            tintColor: AppColors.tintBlue,
+            borderColor: AppColors.googleBlue,
+            onTintColor: AppColors.onTintBlue,
+          ),
+        ];
+
+        final categoryCard = _buildCategoryBreakdownCard(report, width);
+        final balanceCard = _buildAccountDistributionCard(accounts, width);
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // 1. 3 Kartu Ringkasan (Desktop: 3 col; Android/Mobile: 2 col + Net full-width)
+            if (isTabletOrDesktop)
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: summaryCards[0]),
+                    const SizedBox(width: 16),
+                    Expanded(child: summaryCards[1]),
+                    const SizedBox(width: 16),
+                    Expanded(child: summaryCards[2]),
+                  ],
+                ),
+              )
+            else ...[
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: _CompactMobileReportCard(
+                        title: 'Total Pemasukan',
+                        amount: CurrencyFormatter.formatIdr(report.totalIncome),
+                        badgeText: '$incomeCount transaksi',
+                        tintColor: AppColors.tintGreen,
+                        borderColor: AppColors.googleGreen,
+                        onTintColor: AppColors.onTintGreen,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _CompactMobileReportCard(
+                        title: 'Total Pengeluaran',
+                        amount: CurrencyFormatter.formatIdr(report.totalExpense),
+                        badgeText: '$expenseCount transaksi',
+                        tintColor: AppColors.tintRed,
+                        borderColor: AppColors.googleRed,
+                        onTintColor: AppColors.onTintRed,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppColors.tintBlue,
+                  borderRadius: AppBorders.cardRadius,
+                  border: Border.all(color: AppColors.googleBlue),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Arus Kas Bersih',
+                            style: AppTypography.labelSm(
+                              color: AppColors.onTintBlue,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              netAmountText,
+                              style: AppTypography.titleLg(),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceLowest,
+                        borderRadius: BorderRadius.circular(9999),
+                      ),
                       child: Text(
-                        'MODUL KEUANGAN // LANGGANAN & NERACA',
+                        netBadgeText,
                         style: AppTypography.labelSm(
-                          color: AppColors.onSurfaceVariant,
+                          color: AppColors.onTintBlue,
                         ),
                       ),
                     ),
                   ],
                 ),
-              ],
-            ),
-          ),
+              ),
+            ],
+            SizedBox(height: isTabletOrDesktop ? 20 : 16),
 
-          Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (showSubs) ...[
-                  _buildSubscriptionsSection(
-                    subsState: subsState,
-                    categoriesById: categoriesById,
-                    width: width,
-                  ),
-                  if (showReports) const SizedBox(height: AppSpacing.xl),
+            // 2. Grafik Tren Bulanan / Mingguan (fl_chart)
+            _buildTrendChartCard(
+              report: report,
+              trendAsync: trendAsync,
+              range: range,
+              isCompactMobile: !isTabletOrDesktop,
+            ),
+            SizedBox(height: isTabletOrDesktop ? 20 : 16),
+
+            // 3. Bottom Grid: Rincian Pengeluaran + Distribusi Saldo Akun
+            if (isDesktop)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(flex: 7, child: categoryCard),
+                  const SizedBox(width: 20),
+                  Expanded(flex: 5, child: balanceCard),
                 ],
-                if (showReports)
-                  _buildAnalyticsSection(
-                    range: range,
-                    reportAsync: reportAsync,
-                    width: width,
+              )
+            else ...[
+              categoryCard,
+              SizedBox(height: isTabletOrDesktop ? 20 : 16),
+              balanceCard,
+            ],
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildTrendChartCard({
+    required FinancialReportData report,
+    required AsyncValue<List<MonthlyTrendPoint>> trendAsync,
+    required ReportDateRange range,
+    bool isCompactMobile = false,
+  }) {
+    final isLineMode = _trendMode == _TrendChartMode.monthlyLine;
+    final periodLabel = DateFormatter.formatMonthYearShort(
+      range.startDate.year,
+      range.startDate.month,
+    );
+
+    return Container(
+      padding: EdgeInsets.all(isCompactMobile ? 16 : 24),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceLowest,
+        borderRadius: AppBorders.cardRadius,
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isLineMode
+                        ? 'Tren Pemasukan & Pengeluaran'
+                        : 'Arus Kas Mingguan ($periodLabel)',
+                    style: AppTypography.titleMd(),
                   ),
-              ],
+                  const SizedBox(height: 2),
+                  Text(
+                    isLineMode
+                        ? 'Perbandingan 6 bulan terakhir'
+                        : 'Rata-rata keluar/minggu: ${CurrencyFormatter.formatIdr(report.averageWeeklyExpense)}',
+                    style: AppTypography.bodySm(),
+                  ),
+                ],
+              ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _PillChoiceButton(
+                    label: 'Tren 6 Bulan',
+                    selected: isLineMode,
+                    compact: true,
+                    onTap: () =>
+                        setState(() => _trendMode = _TrendChartMode.monthlyLine),
+                  ),
+                  _PillChoiceButton(
+                    label: 'Mingguan (M1–M4)',
+                    selected: !isLineMode,
+                    compact: true,
+                    onTap: () =>
+                        setState(() => _trendMode = _TrendChartMode.weeklyBar),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 16,
+            runSpacing: 8,
+            children: const [
+              _LegendDot(color: AppColors.googleGreen, label: 'Pemasukan'),
+              _LegendDot(color: AppColors.googleRed, label: 'Pengeluaran'),
+            ],
+          ),
+          const SizedBox(height: 18),
+          if (isLineMode)
+            trendAsync.when(
+              loading: () => Padding(
+                padding: const EdgeInsets.symmetric(vertical: 36),
+                child: Center(
+                  child: Text(
+                    'Memuat tren bulanan...',
+                    style: AppTypography.bodySm(),
+                  ),
+                ),
+              ),
+              error: (err, _) => Padding(
+                padding: const EdgeInsets.symmetric(vertical: 24),
+                child: Center(
+                  child: Text(
+                    'Gagal memuat grafik tren bulanan: $err',
+                    style: AppTypography.bodySm(color: AppColors.onTintRed),
+                  ),
+                ),
+              ),
+              data: _buildMonthlyLineChart,
+            )
+          else
+            _buildWeeklyBarChart(report),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMonthlyLineChart(List<MonthlyTrendPoint> points) {
+    if (points.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 36),
+        child: Center(
+          child: Text(
+            'Memuat tren bulanan...',
+            style: AppTypography.bodySm(),
+          ),
+        ),
+      );
+    }
+
+    final maxVal = points.fold<double>(
+      0.0,
+      (m, p) => math.max(m, math.max(p.income, p.expense)),
+    );
+    final maxY = maxVal > 0 ? maxVal * 1.2 : 100000.0;
+    final stepY = maxY / 3;
+    const shortMonths = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agu',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
+    ];
+
+    return SizedBox(
+      height: 220,
+      child: LineChart(
+        LineChartData(
+          minX: 0,
+          maxX: (points.length - 1).toDouble(),
+          minY: 0,
+          maxY: maxY,
+          gridData: FlGridData(
+            show: true,
+            drawVerticalLine: false,
+            horizontalInterval: stepY,
+            getDrawingHorizontalLine: (value) => FlLine(
+              color: AppColors.border,
+              strokeWidth: 1,
+              dashArray: value == 0 ? null : const [4, 4],
             ),
           ),
+          borderData: FlBorderData(
+            show: true,
+            border: const Border(
+              bottom: BorderSide(color: AppColors.border, width: 1),
+            ),
+          ),
+          titlesData: FlTitlesData(
+            topTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            rightTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            leftTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 68,
+                interval: stepY,
+                getTitlesWidget: (value, _) {
+                  if (value > maxY * 0.99) return const SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Text(
+                      value <= 0
+                          ? 'Rp 0'
+                          : CurrencyFormatter.formatCompactIdr(value),
+                      textAlign: TextAlign.right,
+                      style: AppTypography.monoMd().copyWith(fontSize: 11),
+                    ),
+                  );
+                },
+              ),
+            ),
+            bottomTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 28,
+                interval: 1,
+                getTitlesWidget: (value, _) {
+                  final idx = value.round();
+                  if ((value - idx).abs() > 0.01 ||
+                      idx < 0 ||
+                      idx >= points.length) {
+                    return const SizedBox.shrink();
+                  }
+                  final p = points[idx];
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      shortMonths[p.month - 1],
+                      style: AppTypography.labelMd(
+                        color: idx == points.length - 1
+                            ? AppColors.onSurface
+                            : AppColors.onSurfaceVariant,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+          lineTouchData: LineTouchData(
+            touchTooltipData: LineTouchTooltipData(
+              getTooltipColor: (_) => AppColors.onSurface,
+              getTooltipItems: (spots) {
+                return spots.map((s) {
+                  final idx = s.x.round().clamp(0, points.length - 1);
+                  final p = points[idx];
+                  final isIncome = s.barIndex == 0;
+                  return LineTooltipItem(
+                    '${shortMonths[p.month - 1]} · ${isIncome ? 'Masuk' : 'Keluar'}\n${CurrencyFormatter.formatIdr(s.y)}',
+                    AppTypography.labelSm(color: AppColors.onPrimary),
+                  );
+                }).toList();
+              },
+            ),
+          ),
+          lineBarsData: [
+            LineChartBarData(
+              spots: [
+                for (var i = 0; i < points.length; i++)
+                  FlSpot(i.toDouble(), points[i].income),
+              ],
+              isCurved: true,
+              preventCurveOverShooting: true,
+              color: AppColors.googleGreen,
+              barWidth: 3,
+              isStrokeCapRound: true,
+              belowBarData: BarAreaData(
+                show: true,
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    AppColors.googleGreen.withValues(alpha: 0.22),
+                    AppColors.googleGreen.withValues(alpha: 0.01),
+                  ],
+                ),
+              ),
+              dotData: FlDotData(
+                show: true,
+                getDotPainter: (_, _, _, _) => FlDotCirclePainter(
+                  radius: 4,
+                  color: AppColors.googleGreen,
+                  strokeWidth: 2,
+                  strokeColor: AppColors.surfaceLowest,
+                ),
+              ),
+            ),
+            LineChartBarData(
+              spots: [
+                for (var i = 0; i < points.length; i++)
+                  FlSpot(i.toDouble(), points[i].expense),
+              ],
+              isCurved: true,
+              preventCurveOverShooting: true,
+              color: AppColors.googleRed,
+              barWidth: 3,
+              isStrokeCapRound: true,
+              belowBarData: BarAreaData(
+                show: true,
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    AppColors.googleRed.withValues(alpha: 0.16),
+                    AppColors.googleRed.withValues(alpha: 0.01),
+                  ],
+                ),
+              ),
+              dotData: FlDotData(
+                show: true,
+                getDotPainter: (_, _, _, _) => FlDotCirclePainter(
+                  radius: 4,
+                  color: AppColors.googleRed,
+                  strokeWidth: 2,
+                  strokeColor: AppColors.surfaceLowest,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWeeklyBarChart(FinancialReportData report) {
+    final maxBucketValue = report.weeklyBuckets.fold<double>(
+      0.0,
+      (m, b) => math.max(m, math.max(b.income, b.expense)),
+    );
+    final maxY = maxBucketValue > 0 ? maxBucketValue * 1.2 : 100000.0;
+    final stepY = maxY / 3;
+
+    return SizedBox(
+      height: 220,
+      child: BarChart(
+        BarChartData(
+          maxY: maxY,
+          minY: 0,
+          gridData: FlGridData(
+            show: true,
+            drawVerticalLine: false,
+            horizontalInterval: stepY,
+            getDrawingHorizontalLine: (value) => FlLine(
+              color: AppColors.border,
+              strokeWidth: 1,
+              dashArray: value == 0 ? null : const [4, 4],
+            ),
+          ),
+          borderData: FlBorderData(
+            show: true,
+            border: const Border(
+              bottom: BorderSide(color: AppColors.border, width: 1),
+            ),
+          ),
+          titlesData: FlTitlesData(
+            topTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            rightTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            leftTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 68,
+                interval: stepY,
+                getTitlesWidget: (value, _) {
+                  if (value > maxY * 0.99) return const SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Text(
+                      value <= 0
+                          ? 'Rp 0'
+                          : CurrencyFormatter.formatCompactIdr(value),
+                      style: AppTypography.monoMd().copyWith(fontSize: 11),
+                      textAlign: TextAlign.right,
+                    ),
+                  );
+                },
+              ),
+            ),
+            bottomTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 28,
+                getTitlesWidget: (value, _) {
+                  final idx = value.toInt();
+                  if (idx < 0 || idx >= report.weeklyBuckets.length) {
+                    return const SizedBox.shrink();
+                  }
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      report.weeklyBuckets[idx].label,
+                      style: AppTypography.labelMd(color: AppColors.onSurface),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+          barGroups: report.weeklyBuckets.asMap().entries.map((entry) {
+            final i = entry.key;
+            final b = entry.value;
+            return BarChartGroupData(
+              x: i,
+              barsSpace: 6,
+              barRods: [
+                BarChartRodData(
+                  toY: b.income,
+                  color: AppColors.googleGreen,
+                  width: 16,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(6),
+                  ),
+                ),
+                BarChartRodData(
+                  toY: b.expense,
+                  color: AppColors.googleRed,
+                  width: 16,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(6),
+                  ),
+                ),
+              ],
+            );
+          }).toList(growable: false),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCategoryBreakdownCard(FinancialReportData report, double width) {
+    final rows = report.categoryBreakdowns;
+    final topRow = rows.firstOrNull;
+    final isWideInner = width >= 540;
+    final isCompactMobile = width < AppSpacing.tabletBreakpoint;
+
+    return Container(
+      padding: EdgeInsets.all(isCompactMobile ? 16 : 24),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceLowest,
+        borderRadius: AppBorders.cardRadius,
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: 10,
+            runSpacing: 6,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Rincian Pengeluaran', style: AppTypography.titleMd()),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Kategori terbesar periode terpilih',
+                    style: AppTypography.bodySm(),
+                  ),
+                ],
+              ),
+              Text(
+                'Total ${CurrencyFormatter.formatIdr(report.totalExpense)}',
+                style: AppTypography.labelMd(),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          if (rows.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 32),
+              child: Text(
+                'Belum ada transaksi pengeluaran pada periode ini.',
+                textAlign: TextAlign.center,
+                style: AppTypography.bodyMd(color: AppColors.onSurfaceVariant),
+              ),
+            )
+          else ...[
+            Builder(
+              builder: (context) {
+                final donut = SizedBox(
+                  width: 176,
+                  height: 176,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      PieChart(
+                        PieChartData(
+                          centerSpaceRadius: 56,
+                          sectionsSpace: 2,
+                          startDegreeOffset: -90,
+                          sections: rows.asMap().entries.map((entry) {
+                            final i = entry.key;
+                            final row = entry.value;
+                            return PieChartSectionData(
+                              value: row.amount > 0 ? row.amount : 1,
+                              color: _googleCategoryPalette[
+                                  i % _googleCategoryPalette.length],
+                              radius: 22,
+                              showTitle: false,
+                            );
+                          }).toList(growable: false),
+                        ),
+                      ),
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text('Terbesar', style: AppTypography.bodySm()),
+                          Text(
+                            '${topRow?.percentageRounded ?? 0}%',
+                            style: AppTypography.titleLg(),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                );
+
+                final rankedList = Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: rows.asMap().entries.map((entry) {
+                    final i = entry.key;
+                    final row = entry.value;
+                    final color = _googleCategoryPalette[
+                        i % _googleCategoryPalette.length];
+                    final tint = _googleCategoryTintPalette[
+                        i % _googleCategoryTintPalette.length];
+                    final onTint = _googleCategoryOnTintPalette[
+                        i % _googleCategoryOnTintPalette.length];
+
+                    return Padding(
+                      padding: EdgeInsets.only(
+                        bottom: i < rows.length - 1 ? 14 : 0,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                width: 10,
+                                height: 10,
+                                decoration: BoxDecoration(
+                                  color: color,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Wrap(
+                                  spacing: 6,
+                                  runSpacing: 4,
+                                  alignment: WrapAlignment.spaceBetween,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            row.categoryName,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: AppTypography.titleSm(),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: tint,
+                                            borderRadius:
+                                                BorderRadius.circular(9999),
+                                          ),
+                                          child: Text(
+                                            '${row.percentageRounded}%',
+                                            style: AppTypography.labelSm(
+                                              color: onTint,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    Text(
+                                      CurrencyFormatter.formatIdr(row.amount),
+                                      style: AppTypography.titleSm(),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(9999),
+                            child: Container(
+                              height: 8,
+                              color: AppColors.surfaceSubtle,
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: FractionallySizedBox(
+                                  widthFactor: row.percentage.clamp(0.0, 1.0),
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: color,
+                                      borderRadius: BorderRadius.circular(9999),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList(growable: false),
+                );
+
+                if (isWideInner) {
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      donut,
+                      const SizedBox(width: 24),
+                      Expanded(child: rankedList),
+                    ],
+                  );
+                }
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(child: donut),
+                    const SizedBox(height: 20),
+                    rankedList,
+                  ],
+                );
+              },
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAccountDistributionCard(List<CashAccount> accounts, double width) {
+    final totalBalance = accounts.fold<double>(
+      0.0,
+      (sum, acc) => sum + (acc.balance > 0 ? acc.balance : 0),
+    );
+    final isCompactMobile = width < AppSpacing.tabletBreakpoint;
+
+    return Container(
+      padding: EdgeInsets.all(isCompactMobile ? 16 : 24),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceLowest,
+        borderRadius: AppBorders.cardRadius,
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Distribusi Saldo Akun', style: AppTypography.titleMd()),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Posisi dana saat ini di ${accounts.length} dompet',
+                      style: AppTypography.bodySm(),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                CurrencyFormatter.formatIdr(totalBalance),
+                style: AppTypography.titleSm(),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          if (accounts.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              child: Text(
+                'Belum ada akun kas aktif.',
+                textAlign: TextAlign.center,
+                style: AppTypography.bodyMd(color: AppColors.onSurfaceVariant),
+              ),
+            )
+          else ...[
+            // Horizontal Stacked Proportional Bar
+            ClipRRect(
+              borderRadius: BorderRadius.circular(9999),
+              child: SizedBox(
+                height: 12,
+                child: totalBalance <= 0
+                    ? Container(color: AppColors.surfaceSubtle)
+                    : Row(
+                        children: accounts.asMap().entries.map((entry) {
+                          final i = entry.key;
+                          final acc = entry.value;
+                          final ratio = acc.balance > 0
+                              ? (acc.balance / totalBalance)
+                              : 0.0;
+                          final flex = math.max(1, (ratio * 1000).round());
+                          return Expanded(
+                            flex: flex,
+                            child: Container(
+                              margin: EdgeInsets.only(
+                                right: i < accounts.length - 1 ? 2 : 0,
+                              ),
+                              color: _googleCategoryPalette[
+                                  i % _googleCategoryPalette.length],
+                            ),
+                          );
+                        }).toList(growable: false),
+                      ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            ...accounts.asMap().entries.map((entry) {
+              final i = entry.key;
+              final acc = entry.value;
+              final pct = totalBalance > 0 && acc.balance > 0
+                  ? ((acc.balance / totalBalance) * 100).round()
+                  : 0;
+              return Container(
+                margin: EdgeInsets.only(bottom: i < accounts.length - 1 ? 10 : 0),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: AppBorders.controlRadius,
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Row(
+                  children: [
+                    LedgerVisuals.accountBadge(acc, size: 36),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                acc.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.titleSm(),
+                              ),
+                              Text(
+                                '$pct% dari total saldo',
+                                style: AppTypography.bodySm(),
+                              ),
+                            ],
+                          ),
+                          Text(
+                            CurrencyFormatter.formatIdr(acc.balance),
+                            style: AppTypography.titleSm(),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ],
         ],
       ),
     );
@@ -368,216 +1435,144 @@ class _LanggananLaporanPageState extends ConsumerState<LanggananLaporanPage> {
     required double width,
   }) {
     final summary = subsState.summary;
-    final isWide = width >= 860;
+    final isTabletOrDesktop = width >= AppSpacing.tabletBreakpoint;
     final firstAlert = summary.alertEvaluations.firstOrNull;
     final paidSample = subsState.subscriptions
         .where((s) => SubscriptionStatusEvaluator.isPaidInMonth(s))
         .firstOrNull;
 
+    final metricCards = [
+      _SubMetricTile(
+        title: 'Total Biaya / Bulan',
+        value: CurrencyFormatter.formatIdr(summary.monthlyNormalizedTotal),
+        subtitle: '${summary.activeCount} layanan aktif',
+        icon: Icons.autorenew_rounded,
+        tintColor: AppColors.tintBlue,
+        onTintColor: AppColors.onTintBlue,
+      ),
+      _SubMetricTile(
+        title: 'Sudah Dibayar Bulan Ini',
+        value: '${summary.paidThisMonthCount} Layanan',
+        subtitle: paidSample != null
+            ? '${paidSample.serviceName} · ${CurrencyFormatter.formatIdr(summary.paidThisMonthTotal)}'
+            : 'Belum ada pembayaran bulan ini',
+        icon: Icons.check_circle_outline,
+        tintColor: AppColors.tintGreen,
+        onTintColor: AppColors.onTintGreen,
+      ),
+      _SubMetricTile(
+        title: 'Mendekati Jatuh Tempo',
+        value: '${summary.dueAlertCount} Layanan',
+        subtitle: firstAlert != null
+            ? '${firstAlert.subscription.serviceName} · ${CurrencyFormatter.formatIdr(firstAlert.subscription.amount)}'
+            : 'Semua jadwal aman',
+        badgeText: summary.dueAlertCount > 0 ? 'H-3' : null,
+        icon: Icons.notifications_active_outlined,
+        tintColor: summary.dueAlertCount > 0
+            ? AppColors.tintYellow
+            : AppColors.surfaceSubtle,
+        onTintColor: summary.dueAlertCount > 0
+            ? AppColors.onTintYellow
+            : AppColors.onSurfaceVariant,
+      ),
+    ];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-          decoration: const BoxDecoration(
-            border: Border(
-              bottom: BorderSide(color: AppColors.primary, width: 1),
-            ),
-          ),
-          child: Wrap(
-            spacing: AppSpacing.md,
-            runSpacing: AppSpacing.sm,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.end,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'MODUL 01 // KOMITMEN RUTIN',
-                    style: AppTypography.labelSm(
-                      color: AppColors.onSurfaceVariant,
-                    ),
-                  ),
-                  Text(
-                    'LANGGANAN BERKALA (RECURRING)',
-                    style: AppTypography.headlineLg(),
-                  ),
-                ],
-              ),
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.xs,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(
-                    'STATUS: ${summary.activeCount} LAYANAN AKTIF',
-                    style: AppTypography.labelSm(
-                      color: AppColors.onSurfaceVariant,
-                    ),
-                  ),
-                  BrutalistButton(
-                    label: '+ Tambah Langganan',
-                    compact: true,
-                    onPressed: () => showSubscriptionFormDialog(context, ref),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-
-        // 3 Metrics Cards
-        Container(
-          decoration: BoxDecoration(
-            color: AppColors.surfaceLowest,
-            border: Border.all(color: AppColors.border, width: 1),
-          ),
-          child: isWide
-              ? Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: _SubMetricCard(
-                        title: 'TOTAL BIAYA / BULAN',
-                        value: CurrencyFormatter.formatIdr(
-                          summary.monthlyNormalizedTotal,
-                        ),
-                        footerLeft: 'Komitmen rutin bulanan',
-                        footerRight: '${summary.activeCount} Aktif',
-                        trailing: const Icon(
-                          Icons.account_balance_wallet_outlined,
-                          size: 16,
-                          color: AppColors.onSurfaceVariant,
-                        ),
-                        borderRight: true,
-                      ),
-                    ),
-                    Expanded(
-                      child: _SubMetricCard(
-                        title: 'SUDAH DIBAYAR BULAN INI',
-                        value: '${summary.paidThisMonthCount} Layanan',
-                        footerLeft: paidSample?.serviceName ?? 'Belum ada bulan ini',
-                        footerRight: summary.paidThisMonthTotal > 0
-                            ? 'LUNAS ${CurrencyFormatter.formatIdr(summary.paidThisMonthTotal)}'
-                            : '-',
-                        footerRightColor: AppColors.safeGreen,
-                        trailing: const MascotWidget(
-                          mascot: InisiatorMascot.tidur,
-                          width: 44,
-                          height: 28,
-                        ),
-                        borderRight: true,
-                      ),
-                    ),
-                    Expanded(
-                      child: _SubMetricCard(
-                        title: 'MENDEKATI JATUH TEMPO',
-                        value: '${summary.dueAlertCount} Layanan',
-                        valueColor: summary.dueAlertCount > 0
-                            ? AppColors.dangerRed
-                            : AppColors.primary,
-                        badge: summary.dueAlertCount > 0 ? 'H-3' : null,
-                        footerLeft: firstAlert?.subscription.serviceName ??
-                            'Semua aman',
-                        footerRight: firstAlert != null
-                            ? CurrencyFormatter.formatIdr(
-                                firstAlert.subscription.amount,
-                              )
-                            : '-',
-                        backgroundColor: AppColors.surfaceLow,
-                        trailing: const MascotWidget(
-                          mascot: InisiatorMascot.peeking,
-                          width: 40,
-                          height: 26,
-                        ),
-                      ),
-                    ),
-                  ],
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _SubMetricCard(
-                      title: 'TOTAL BIAYA / BULAN',
-                      value: CurrencyFormatter.formatIdr(
-                        summary.monthlyNormalizedTotal,
-                      ),
-                      footerLeft: 'Komitmen rutin bulanan',
-                      footerRight: '${summary.activeCount} Aktif',
-                      borderBottom: true,
-                    ),
-                    _SubMetricCard(
-                      title: 'SUDAH DIBAYAR BULAN INI',
-                      value: '${summary.paidThisMonthCount} Layanan',
-                      footerLeft: paidSample?.serviceName ?? 'Belum ada bulan ini',
-                      footerRight: summary.paidThisMonthTotal > 0
-                          ? 'LUNAS ${CurrencyFormatter.formatIdr(summary.paidThisMonthTotal)}'
-                          : '-',
-                      footerRightColor: AppColors.safeGreen,
-                      trailing: const MascotWidget(
-                        mascot: InisiatorMascot.tidur,
-                        width: 44,
-                        height: 28,
-                      ),
-                      borderBottom: true,
-                    ),
-                    _SubMetricCard(
-                      title: 'MENDEKATI JATUH TEMPO',
-                      value: '${summary.dueAlertCount} Layanan',
-                      valueColor: summary.dueAlertCount > 0
-                          ? AppColors.dangerRed
-                          : AppColors.primary,
-                      badge: summary.dueAlertCount > 0 ? 'H-3' : null,
-                      footerLeft:
-                          firstAlert?.subscription.serviceName ?? 'Semua aman',
-                      footerRight: firstAlert != null
-                          ? CurrencyFormatter.formatIdr(
-                              firstAlert.subscription.amount,
-                            )
-                          : '-',
-                      backgroundColor: AppColors.surfaceLow,
-                    ),
-                  ],
+        Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Langganan Berkala', style: AppTypography.headlineSm()),
+                const SizedBox(height: 2),
+                Text(
+                  'Pengingat otomatis H-3 sebelum jatuh tempo (${summary.activeCount} layanan aktif)',
+                  style: AppTypography.bodySm(),
                 ),
+              ],
+            ),
+            FilledButton.icon(
+              onPressed: () => showSubscriptionFormDialog(context, ref),
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Tambah Langganan'),
+            ),
+          ],
         ),
-        const SizedBox(height: AppSpacing.md),
+        const SizedBox(height: 16),
 
-        // Subscriptions List / Table
+        if (isTabletOrDesktop)
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: metricCards[0]),
+                const SizedBox(width: 16),
+                Expanded(child: metricCards[1]),
+                const SizedBox(width: 16),
+                Expanded(child: metricCards[2]),
+              ],
+            ),
+          )
+        else ...[
+          metricCards[0],
+          const SizedBox(height: 12),
+          metricCards[1],
+          const SizedBox(height: 12),
+          metricCards[2],
+        ],
+        const SizedBox(height: 16),
+
         if (subsState.isLoading && subsState.subscriptions.isEmpty)
           const Padding(
-            padding: EdgeInsets.all(AppSpacing.xl),
+            padding: EdgeInsets.symmetric(vertical: 32),
             child: Center(child: CircularProgressIndicator()),
           )
         else if (subsState.subscriptions.isEmpty)
-          BrutalistCard(
-            backgroundColor: AppColors.surfaceLowest,
-            padding: const EdgeInsets.all(AppSpacing.xl),
+          Container(
+            padding: const EdgeInsets.all(32),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceLowest,
+              borderRadius: AppBorders.cardRadius,
+              border: Border.all(color: AppColors.border),
+            ),
             child: Column(
               children: [
-                const MascotWidget(
-                  mascot: InisiatorMascot.tidur,
-                  width: 84,
-                  height: 48,
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: AppColors.tintBlue,
+                    borderRadius: AppBorders.cardRadius,
+                  ),
+                  child: const Icon(
+                    Icons.autorenew_rounded,
+                    size: 26,
+                    color: AppColors.onTintBlue,
+                  ),
                 ),
-                const SizedBox(height: AppSpacing.sm),
+                const SizedBox(height: 14),
                 Text(
-                  'Belum Ada Langganan Berkala',
+                  'Belum ada langganan berkala',
                   style: AppTypography.headlineSm(),
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: AppSpacing.xs),
+                const SizedBox(height: 6),
                 Text(
                   'Catat tagihan rutin seperti WiFi kos, listrik, atau Spotify untuk menerima pengingat otomatis H-3.',
                   style: AppTypography.bodySm(),
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: AppSpacing.md),
-                BrutalistButton(
-                  label: '+ Tambah Langganan Pertama',
-                  compact: true,
+                const SizedBox(height: 18),
+                FilledButton.icon(
                   onPressed: () => showSubscriptionFormDialog(context, ref),
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text('Tambah Langganan Pertama'),
                 ),
               ],
             ),
@@ -586,10 +1581,10 @@ class _LanggananLaporanPageState extends ConsumerState<LanggananLaporanPage> {
           Container(
             decoration: BoxDecoration(
               color: AppColors.surfaceLowest,
-              border: Border.all(color: AppColors.border, width: 1),
+              borderRadius: AppBorders.cardRadius,
+              border: Border.all(color: AppColors.border),
             ),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: subsState.subscriptions.asMap().entries.map((entry) {
                 final idx = entry.key;
                 final sub = entry.value;
@@ -597,103 +1592,110 @@ class _LanggananLaporanPageState extends ConsumerState<LanggananLaporanPage> {
                 final catName = categoriesById[sub.categoryId]?.name ??
                     'Kategori #${sub.categoryId}';
 
-                final BrutalistBadgeTone statusTone;
+                final Color badgeBg;
+                final Color badgeFg;
                 final String statusLabel;
                 if (!sub.isActive) {
-                  statusTone = BrutalistBadgeTone.neutral;
-                  statusLabel = 'NONAKTIF';
+                  badgeBg = AppColors.surfaceSubtle;
+                  badgeFg = AppColors.onSurfaceVariant;
+                  statusLabel = 'Nonaktif';
                 } else if (eval.alertLevel == SubscriptionAlertLevel.overdue) {
-                  statusTone = BrutalistBadgeTone.danger;
-                  statusLabel = 'TERLAMBAT ${eval.daysUntilDue.abs()} HARI';
+                  badgeBg = AppColors.tintRed;
+                  badgeFg = AppColors.onTintRed;
+                  statusLabel = 'Terlambat ${eval.daysUntilDue.abs()} Hari';
                 } else if (eval.alertLevel == SubscriptionAlertLevel.dueSoon) {
-                  statusTone = BrutalistBadgeTone.warning;
+                  badgeBg = AppColors.tintYellow;
+                  badgeFg = AppColors.onTintYellow;
                   statusLabel = eval.daysUntilDue == 0
-                      ? 'H-0 JATUH TEMPO'
-                      : 'H-${eval.daysUntilDue} JATUH TEMPO';
+                      ? 'H-0 Jatuh Tempo'
+                      : 'H-${eval.daysUntilDue} Jatuh Tempo';
                 } else {
-                  statusTone = BrutalistBadgeTone.neutral;
-                  statusLabel = '${eval.daysUntilDue} HARI LAGI';
+                  badgeBg = AppColors.surfaceSubtle;
+                  badgeFg = AppColors.onSurfaceVariant;
+                  statusLabel = '${eval.daysUntilDue} Hari Lagi';
                 }
 
                 return Container(
-                  padding: const EdgeInsets.all(AppSpacing.md),
+                  padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                    color: eval.needsAttention
-                        ? AppColors.surfaceLow
-                        : AppColors.surfaceLowest,
-                    border: Border(
-                      left: BorderSide(
-                        color: !sub.isActive
-                            ? AppColors.border
-                            : (eval.alertLevel == SubscriptionAlertLevel.overdue
-                                ? AppColors.dangerRed
-                                : (eval.alertLevel ==
-                                        SubscriptionAlertLevel.dueSoon
-                                    ? AppColors.warningAmber
-                                    : Colors.transparent)),
-                        width: 3,
-                      ),
-                      bottom: idx < subsState.subscriptions.length - 1
-                          ? const BorderSide(color: AppColors.border, width: 1)
-                          : BorderSide.none,
-                    ),
+                    border: idx < subsState.subscriptions.length - 1
+                        ? const Border(
+                            bottom: BorderSide(color: AppColors.border),
+                          )
+                        : null,
                   ),
                   child: Wrap(
-                    spacing: AppSpacing.md,
-                    runSpacing: AppSpacing.sm,
+                    spacing: 12,
+                    runSpacing: 12,
                     alignment: WrapAlignment.spaceBetween,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 320),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        constraints: const BoxConstraints(maxWidth: 340),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
-                              sub.serviceName,
-                              style: AppTypography.labelLg(),
+                            Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                color: eval.needsAttention
+                                    ? badgeBg
+                                    : AppColors.tintBlue,
+                                borderRadius: AppBorders.controlRadius,
+                              ),
+                              child: Icon(
+                                Icons.autorenew_rounded,
+                                size: 20,
+                                color: eval.needsAttention
+                                    ? badgeFg
+                                    : AppColors.onTintBlue,
+                              ),
                             ),
-                            const SizedBox(height: 4),
-                            Wrap(
-                              spacing: AppSpacing.xs,
-                              runSpacing: 4,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                BrutalistBadge(
-                                  label: catName.toUpperCase(),
-                                  tone: BrutalistBadgeTone.neutral,
-                                  compact: true,
-                                ),
-                                Text(
-                                  '• ${sub.billingCycle.label.toUpperCase()}',
-                                  style: AppTypography.labelSm(
-                                    color: AppColors.onSurfaceVariant,
+                            const SizedBox(width: 12),
+                            Flexible(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    sub.serviceName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTypography.titleMd(),
                                   ),
-                                ),
-                                Text(
-                                  '• Tempo ${DateFormatter.formatShort(sub.nextDueDate)}',
-                                  style: AppTypography.labelSm(
-                                    color: AppColors.primary,
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '$catName · ${sub.billingCycle.label} · Tempo ${DateFormatter.formatShort(sub.nextDueDate)}',
+                                    style: AppTypography.bodySm(),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ],
                         ),
                       ),
                       Wrap(
-                        spacing: AppSpacing.sm,
-                        runSpacing: AppSpacing.xs,
+                        spacing: 8,
+                        runSpacing: 8,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           Text(
                             CurrencyFormatter.formatIdr(sub.amount),
                             style: AppTypography.headlineSm(),
                           ),
-                          BrutalistBadge(
-                            label: statusLabel,
-                            tone: statusTone,
-                            compact: true,
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: badgeBg,
+                              borderRadius: BorderRadius.circular(9999),
+                            ),
+                            child: Text(
+                              statusLabel,
+                              style: AppTypography.labelSm(color: badgeFg),
+                            ),
                           ),
                           IconButton(
                             onPressed: () => showSubscriptionFormDialog(
@@ -702,34 +1704,57 @@ class _LanggananLaporanPageState extends ConsumerState<LanggananLaporanPage> {
                               existing: sub,
                             ),
                             tooltip: 'Ubah langganan',
-                            icon: const Icon(Icons.edit_outlined, size: 17),
+                            icon: const Icon(
+                              Icons.edit_outlined,
+                              size: 18,
+                              color: AppColors.onSurfaceVariant,
+                            ),
                           ),
                           IconButton(
                             onPressed: () => _confirmDeleteSub(sub),
                             tooltip: 'Hapus langganan',
                             icon: const Icon(
                               Icons.delete_outline,
-                              size: 17,
-                              color: AppColors.dangerRed,
+                              size: 18,
+                              color: AppColors.onTintRed,
                             ),
                           ),
                           if (sub.isActive)
-                            BrutalistButton(
-                              label: eval.needsAttention
-                                  ? 'Bayar Sekarang'
-                                  : 'Tandai Bayar',
-                              variant: eval.needsAttention
-                                  ? BrutalistButtonVariant.primary
-                                  : BrutalistButtonVariant.secondary,
-                              compact: true,
-                              onPressed: subsState.isSubmitting
-                                  ? null
-                                  : () => showPaySubscriptionDialog(
-                                        context,
-                                        ref,
-                                        subscription: sub,
+                            eval.needsAttention
+                                ? FilledButton(
+                                    onPressed: subsState.isSubmitting
+                                        ? null
+                                        : () => showPaySubscriptionDialog(
+                                              context,
+                                              ref,
+                                              subscription: sub,
+                                            ),
+                                    style: FilledButton.styleFrom(
+                                      minimumSize: const Size(0, 38),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 8,
                                       ),
-                            ),
+                                    ),
+                                    child: const Text('Bayar Sekarang'),
+                                  )
+                                : OutlinedButton(
+                                    onPressed: subsState.isSubmitting
+                                        ? null
+                                        : () => showPaySubscriptionDialog(
+                                              context,
+                                              ref,
+                                              subscription: sub,
+                                            ),
+                                    style: OutlinedButton.styleFrom(
+                                      minimumSize: const Size(0, 38),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 8,
+                                      ),
+                                    ),
+                                    child: const Text('Tandai Bayar'),
+                                  ),
                         ],
                       ),
                     ],
@@ -741,639 +1766,56 @@ class _LanggananLaporanPageState extends ConsumerState<LanggananLaporanPage> {
       ],
     );
   }
+}
 
-  Widget _buildAnalyticsSection({
-    required ReportDateRange range,
-    required AsyncValue<FinancialReportData> reportAsync,
-    required double width,
-  }) {
-    final isDesktop = width >= 1024;
-    final rangeLabel =
-        '${DateFormatter.formatShort(range.startDate).toUpperCase()} — ${DateFormatter.formatShort(range.endDate).toUpperCase()}';
+class _CompactMobileReportCard extends StatelessWidget {
+  const _CompactMobileReportCard({
+    required this.title,
+    required this.amount,
+    required this.badgeText,
+    required this.tintColor,
+    required this.borderColor,
+    required this.onTintColor,
+  });
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Container(
-          padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-          decoration: const BoxDecoration(
-            border: Border(
-              bottom: BorderSide(color: AppColors.primary, width: 1),
-            ),
-          ),
-          child: Wrap(
-            spacing: AppSpacing.md,
-            runSpacing: AppSpacing.sm,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.end,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'MODUL 02 // VISUALISASI NERACA',
-                    style: AppTypography.labelSm(
-                      color: AppColors.onSurfaceVariant,
-                    ),
-                  ),
-                  Text(
-                    'LAPORAN KEUANGAN & ANALITIK',
-                    style: AppTypography.headlineLg(),
-                  ),
-                ],
-              ),
-              Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.xs,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Container(
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceLowest,
-                      border: Border.all(color: AppColors.border, width: 1),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        InkWell(
-                          onTap: () => ref
-                              .read(reportDateRangeProvider.notifier)
-                              .shiftMonth(-1),
-                          child: const SizedBox(
-                            width: 34,
-                            height: 36,
-                            child: Icon(Icons.chevron_left, size: 18),
-                          ),
-                        ),
-                        Flexible(
-                          child: InkWell(
-                            onTap: () => _pickCustomRange(range),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: AppSpacing.sm,
-                                vertical: 8,
-                              ),
-                              decoration: const BoxDecoration(
-                                border: Border.symmetric(
-                                  vertical: BorderSide(
-                                    color: AppColors.border,
-                                    width: 1,
-                                  ),
-                                ),
-                              ),
-                              child: Text(
-                                rangeLabel,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTypography.labelSm(
-                                  color: AppColors.primary,
-                                ).copyWith(fontWeight: FontWeight.w700),
-                              ),
-                            ),
-                          ),
-                        ),
-                        InkWell(
-                          onTap: () => ref
-                              .read(reportDateRangeProvider.notifier)
-                              .shiftMonth(1),
-                          child: const SizedBox(
-                            width: 34,
-                            height: 36,
-                            child: Icon(Icons.chevron_right, size: 18),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  BrutalistButton(
-                    label: 'Ekspor CSV',
-                    icon: Icons.download,
-                    compact: true,
-                    onPressed: reportAsync.value != null
-                        ? () => _exportCsv(reportAsync.value!)
-                        : null,
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
+  final String title;
+  final String amount;
+  final String badgeText;
+  final Color tintColor;
+  final Color borderColor;
+  final Color onTintColor;
 
-        reportAsync.when(
-          loading: () => const Padding(
-            padding: EdgeInsets.all(AppSpacing.xl),
-            child: Center(child: CircularProgressIndicator()),
-          ),
-          error: (err, _) => BrutalistCard(
-            backgroundColor: AppColors.dangerRedTint,
-            borderColor: AppColors.dangerRed,
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Text(
-              'Gagal memuat laporan: $err',
-              style: AppTypography.bodySm(color: AppColors.dangerRed),
-            ),
-          ),
-          data: (report) {
-            final chart1 = _buildWeeklyCashflowCard(report);
-            final chart2 = _buildCategoryDistributionCard(report);
-
-            if (isDesktop) {
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: chart1),
-                  const SizedBox(width: AppSpacing.lg),
-                  Expanded(child: chart2),
-                ],
-              );
-            }
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                chart1,
-                const SizedBox(height: AppSpacing.lg),
-                chart2,
-              ],
-            );
-          },
-        ),
-      ],
-    );
-  }
-
-  Widget _buildWeeklyCashflowCard(FinancialReportData report) {
-    final maxBucketValue = report.weeklyBuckets.fold<double>(
-      0.0,
-      (m, b) => math.max(m, math.max(b.income, b.expense)),
-    );
-    final maxY = maxBucketValue > 0 ? maxBucketValue * 1.15 : 100000.0;
-    final savingsPct = (report.savingsRatio * 100).toStringAsFixed(1);
-
-    return BrutalistCard(
-      backgroundColor: AppColors.surfaceLowest,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-            decoration: const BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: AppColors.border, width: 1),
-              ),
-            ),
-            child: Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.xs,
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'CHART 01 // NERACA MINGGUAN',
-                      style: AppTypography.labelSm(
-                        color: AppColors.onSurfaceVariant,
-                      ),
-                    ),
-                    Text('ARUS KAS MINGGUAN', style: AppTypography.headlineSm()),
-                  ],
-                ),
-                const Wrap(
-                  spacing: AppSpacing.md,
-                  children: [
-                    _LegendItem(
-                      color: AppColors.safeGreen,
-                      label: 'PEMASUKAN',
-                    ),
-                    _LegendItem(
-                      color: AppColors.dangerRed,
-                      label: 'PENGELUARAN',
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-            decoration: const BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: AppColors.border, width: 1),
-              ),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _CashflowMiniStat(
-                    label: 'TOTAL MASUK',
-                    value: CurrencyFormatter.formatIdr(report.totalIncome),
-                    color: AppColors.safeGreen,
-                    borderRight: true,
-                  ),
-                ),
-                Expanded(
-                  child: _CashflowMiniStat(
-                    label: 'TOTAL KELUAR',
-                    value: CurrencyFormatter.formatIdr(report.totalExpense),
-                    color: AppColors.dangerRed,
-                    borderRight: true,
-                  ),
-                ),
-                Expanded(
-                  child: _CashflowMiniStat(
-                    label: 'SURPLUS BERSIH',
-                    value: CurrencyFormatter.formatIdr(
-                      report.netSurplus,
-                      showSign: true,
-                    ),
-                    color: report.netSurplus >= 0
-                        ? AppColors.primary
-                        : AppColors.dangerRed,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          SizedBox(
-            height: 210,
-            child: BarChart(
-              BarChartData(
-                maxY: maxY,
-                minY: 0,
-                gridData: FlGridData(
-                  show: true,
-                  drawVerticalLine: false,
-                  horizontalInterval: maxY / 3,
-                  getDrawingHorizontalLine: (_) => const FlLine(
-                    color: AppColors.border,
-                    strokeWidth: 1,
-                    dashArray: [4, 4],
-                  ),
-                ),
-                borderData: FlBorderData(
-                  show: true,
-                  border: const Border(
-                    bottom: BorderSide(color: AppColors.primary, width: 1),
-                  ),
-                ),
-                titlesData: FlTitlesData(
-                  topTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  rightTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  leftTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 70,
-                      interval: maxY / 3,
-                      getTitlesWidget: (value, _) => Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: Text(
-                          CurrencyFormatter.formatCompactIdr(value),
-                          style: AppTypography.labelSm(
-                            color: AppColors.onSurfaceVariant,
-                          ),
-                          textAlign: TextAlign.right,
-                        ),
-                      ),
-                    ),
-                  ),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      getTitlesWidget: (value, _) {
-                        final idx = value.toInt();
-                        if (idx < 0 || idx >= report.weeklyBuckets.length) {
-                          return const SizedBox.shrink();
-                        }
-                        return Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: Text(
-                            report.weeklyBuckets[idx].label,
-                            style: AppTypography.labelSm(
-                              color: AppColors.primary,
-                            ).copyWith(fontWeight: FontWeight.w700),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-                barGroups: report.weeklyBuckets.asMap().entries.map((entry) {
-                  final i = entry.key;
-                  final b = entry.value;
-                  return BarChartGroupData(
-                    x: i,
-                    barsSpace: 6,
-                    barRods: [
-                      BarChartRodData(
-                        toY: b.income,
-                        color: AppColors.safeGreen,
-                        width: 18,
-                        borderRadius: BorderRadius.zero,
-                      ),
-                      BarChartRodData(
-                        toY: b.expense,
-                        color: AppColors.dangerRed,
-                        width: 18,
-                        borderRadius: BorderRadius.zero,
-                      ),
-                    ],
-                  );
-                }).toList(growable: false),
-              ),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Container(
-            padding: const EdgeInsets.only(top: AppSpacing.xs),
-            decoration: const BoxDecoration(
-              border: Border(
-                top: BorderSide(color: AppColors.border, width: 1),
-              ),
-            ),
-            child: Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.xs,
-              alignment: WrapAlignment.spaceBetween,
-              children: [
-                Text(
-                  'RATA-RATA KELUAR / MINGGU: ${CurrencyFormatter.formatIdr(report.averageWeeklyExpense)}',
-                  style: AppTypography.labelSm(
-                    color: AppColors.onSurfaceVariant,
-                  ),
-                ),
-                Text(
-                  '${report.netSurplus >= 0 ? '+' : ''}$savingsPct% RASIO TABUNGAN',
-                  style: AppTypography.labelSm(
-                    color: report.savingsRatio >= 0
-                        ? AppColors.safeGreen
-                        : AppColors.dangerRed,
-                  ).copyWith(fontWeight: FontWeight.w700),
-                ),
-              ],
-            ),
-          ),
-        ],
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: tintColor,
+        borderRadius: AppBorders.cardRadius,
+        border: Border.all(color: borderColor),
       ),
-    );
-  }
-
-  Widget _buildCategoryDistributionCard(FinancialReportData report) {
-    final rows = report.categoryBreakdowns;
-
-    return BrutalistCard(
-      backgroundColor: AppColors.surfaceLowest,
-      padding: const EdgeInsets.all(AppSpacing.md),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Container(
-            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-            decoration: const BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: AppColors.border, width: 1),
-              ),
-            ),
-            child: Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.xs,
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'CHART 02 // DISTRIBUSI BEBAN',
-                      style: AppTypography.labelSm(
-                        color: AppColors.onSurfaceVariant,
-                      ),
-                    ),
-                    Text(
-                      'PORSI PENGELUARAN PER KATEGORI',
-                      style: AppTypography.headlineSm(),
-                    ),
-                  ],
-                ),
-                BrutalistBadge(
-                  label:
-                      'TOTAL: ${CurrencyFormatter.formatIdr(report.totalExpense)}',
-                  tone: BrutalistBadgeTone.neutral,
-                  compact: true,
-                ),
-              ],
-            ),
+          Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.labelSm(color: onTintColor),
           ),
-          const SizedBox(height: AppSpacing.md),
-          if (rows.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-              child: Column(
-                children: [
-                  const MascotWidget(
-                    mascot: InisiatorMascot.tidur,
-                    width: 72,
-                    height: 44,
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    'Belum ada transaksi pengeluaran pada periode ini.',
-                    style: AppTypography.bodySm(),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
-            )
-          else ...[
-            // Stacked horizontal proportional bar
-            Container(
-              height: 32,
-              padding: const EdgeInsets.all(2),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceLow,
-                border: Border.all(color: AppColors.primary, width: 1),
-              ),
-              child: Row(
-                children: rows.asMap().entries.map((entry) {
-                  final i = entry.key;
-                  final row = entry.value;
-                  final flexVal = math.max(1, (row.percentage * 1000).round());
-                  final bg = _stackedPalette[i % _stackedPalette.length];
-                  final textColor = i <= 2
-                      ? AppColors.onPrimary
-                      : AppColors.onSurface;
-                  return Expanded(
-                    flex: flexVal,
-                    child: Container(
-                      margin: EdgeInsets.only(
-                        right: i < rows.length - 1 ? 2 : 0,
-                      ),
-                      color: bg,
-                      alignment: Alignment.center,
-                      child: row.percentageRounded >= 8
-                          ? Text(
-                              '${row.percentageRounded}%',
-                              style: AppTypography.labelSm(color: textColor)
-                                  .copyWith(fontWeight: FontWeight.w700),
-                            )
-                          : null,
-                    ),
-                  );
-                }).toList(growable: false),
-              ),
-            ),
-            const SizedBox(height: 4),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: ['0%', '25%', '50%', '75%', '100%']
-                  .map(
-                    (tick) => Text(
-                      tick,
-                      style: AppTypography.labelSm(
-                        color: AppColors.onSurfaceVariant,
-                      ),
-                    ),
-                  )
-                  .toList(growable: false),
-            ),
-            const SizedBox(height: AppSpacing.md),
-
-            // Ranked table
-            Container(
-              decoration: BoxDecoration(
-                border: Border.all(color: AppColors.border, width: 1),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: rows.asMap().entries.map((entry) {
-                  final i = entry.key;
-                  final row = entry.value;
-                  final swatch = _stackedPalette[i % _stackedPalette.length];
-
-                  final String deltaLabel;
-                  final Color deltaColor;
-                  if (row.deltaPercent == null) {
-                    deltaLabel = 'Baru';
-                    deltaColor = AppColors.onSurfaceVariant;
-                  } else if (row.deltaPercent!.abs() < 0.5) {
-                    deltaLabel = '0% (Stabil)';
-                    deltaColor = AppColors.onSurfaceVariant;
-                  } else if (row.deltaPercent! < 0) {
-                    deltaLabel =
-                        '${row.deltaPercent!.round()}% (Hemat)';
-                    deltaColor = AppColors.safeGreen;
-                  } else {
-                    deltaLabel =
-                        '+${row.deltaPercent!.round()}% (Naik)';
-                    deltaColor = AppColors.dangerRed;
-                  }
-
-                  return Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.sm,
-                      vertical: AppSpacing.sm,
-                    ),
-                    decoration: BoxDecoration(
-                      border: i < rows.length - 1
-                          ? const Border(
-                              bottom: BorderSide(
-                                color: AppColors.border,
-                                width: 1,
-                              ),
-                            )
-                          : null,
-                    ),
-                    child: Wrap(
-                      spacing: AppSpacing.sm,
-                      runSpacing: 4,
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 210),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                '#${row.rank}',
-                                style: AppTypography.labelLg(),
-                              ),
-                              const SizedBox(width: AppSpacing.xs),
-                              Container(width: 8, height: 8, color: swatch),
-                              const SizedBox(width: AppSpacing.xs),
-                              Flexible(
-                                child: Text(
-                                  row.categoryName,
-                                  style: AppTypography.bodySm(
-                                    color: AppColors.primary,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Wrap(
-                          spacing: AppSpacing.md,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            Text(
-                              '${row.percentageRounded}%',
-                              style: AppTypography.labelLg(),
-                            ),
-                            Text(
-                              CurrencyFormatter.formatIdr(row.amount),
-                              style: AppTypography.bodySm(
-                                color: AppColors.primary,
-                              ),
-                            ),
-                            Text(
-                              deltaLabel,
-                              style: AppTypography.labelSm(color: deltaColor)
-                                  .copyWith(fontWeight: FontWeight.w700),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  );
-                }).toList(growable: false),
-              ),
-            ),
-          ],
-          const SizedBox(height: AppSpacing.md),
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.sm),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              border: Border.all(color: AppColors.border, width: 1),
-            ),
-            child: Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.xs,
-              alignment: WrapAlignment.spaceBetween,
-              children: [
-                Text(
-                  'STATUS EFISIENSI: ${report.netSurplus >= 0 ? 'OPTIMAL' : 'DEFISIT'}',
-                  style: AppTypography.labelSm(
-                    color: AppColors.onSurfaceVariant,
-                  ),
-                ),
-                Text(
-                  '${report.transactionsInRange.length} TRANSAKSI PERIODE',
-                  style: AppTypography.labelSm(color: AppColors.primary)
-                      .copyWith(fontWeight: FontWeight.w700),
-                ),
-              ],
-            ),
+          const SizedBox(height: 6),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(amount, style: AppTypography.titleLg()),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            badgeText,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.labelSm(color: onTintColor),
           ),
         ],
       ),
@@ -1381,50 +1823,37 @@ class _LanggananLaporanPageState extends ConsumerState<LanggananLaporanPage> {
   }
 }
 
-class _SubMetricCard extends StatelessWidget {
-  const _SubMetricCard({
+class _ReportSummaryCard extends StatelessWidget {
+  const _ReportSummaryCard({
     required this.title,
-    required this.value,
-    this.valueColor = AppColors.primary,
-    required this.footerLeft,
-    required this.footerRight,
-    this.footerRightColor = AppColors.primary,
-    this.badge,
-    this.trailing,
-    this.backgroundColor = AppColors.surfaceLowest,
-    this.borderRight = false,
-    this.borderBottom = false,
+    required this.amount,
+    required this.badgeText,
+    required this.icon,
+    required this.tintColor,
+    required this.borderColor,
+    required this.onTintColor,
   });
 
   final String title;
-  final String value;
-  final Color valueColor;
-  final String footerLeft;
-  final String footerRight;
-  final Color footerRightColor;
-  final String? badge;
-  final Widget? trailing;
-  final Color backgroundColor;
-  final bool borderRight;
-  final bool borderBottom;
+  final String amount;
+  final String badgeText;
+  final IconData icon;
+  final Color tintColor;
+  final Color borderColor;
+  final Color onTintColor;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: backgroundColor,
-        border: Border(
-          right: borderRight
-              ? const BorderSide(color: AppColors.border, width: 1)
-              : BorderSide.none,
-          bottom: borderBottom
-              ? const BorderSide(color: AppColors.border, width: 1)
-              : BorderSide.none,
-        ),
+        color: tintColor,
+        borderRadius: AppBorders.cardRadius,
+        border: Border.all(color: borderColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1432,50 +1861,35 @@ class _SubMetricCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.labelSm(
-                    color: AppColors.onSurfaceVariant,
-                  ),
+                  style: AppTypography.labelLg(color: onTintColor),
                 ),
               ),
-              if (trailing != null) ...[
-                const SizedBox(width: AppSpacing.xs),
-                trailing!,
-              ],
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceLowest,
+                  borderRadius: AppBorders.controlRadius,
+                ),
+                child: Icon(icon, size: 18, color: onTintColor),
+              ),
             ],
           ),
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: 14),
           Wrap(
-            spacing: AppSpacing.xs,
+            spacing: 8,
+            runSpacing: 4,
+            alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text(value, style: AppTypography.headlineMd(color: valueColor)),
-              if (badge != null)
-                BrutalistBadge(
-                  label: badge!,
-                  tone: BrutalistBadgeTone.danger,
-                  compact: true,
-                ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  footerLeft,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.bodySm(),
-                ),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(amount, style: AppTypography.headlineMd()),
               ),
-              const SizedBox(width: AppSpacing.xs),
               Text(
-                footerRight,
-                style: AppTypography.labelSm(color: footerRightColor)
-                    .copyWith(fontWeight: FontWeight.w700),
+                badgeText,
+                style: AppTypography.labelSm(color: onTintColor),
               ),
             ],
           ),
@@ -1485,8 +1899,178 @@ class _SubMetricCard extends StatelessWidget {
   }
 }
 
-class _LegendItem extends StatelessWidget {
-  const _LegendItem({required this.color, required this.label});
+class _SubMetricTile extends StatelessWidget {
+  const _SubMetricTile({
+    required this.title,
+    required this.value,
+    required this.subtitle,
+    required this.icon,
+    required this.tintColor,
+    required this.onTintColor,
+    this.badgeText,
+  });
+
+  final String title;
+  final String value;
+  final String subtitle;
+  final IconData icon;
+  final Color tintColor;
+  final Color onTintColor;
+  final String? badgeText;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceLowest,
+        borderRadius: AppBorders.cardRadius,
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: AppTypography.labelMd(),
+                ),
+              ),
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: tintColor,
+                  borderRadius: AppBorders.controlRadius,
+                ),
+                child: Icon(icon, size: 18, color: onTintColor),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(value, style: AppTypography.headlineMd()),
+              if (badgeText != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.tintRed,
+                    borderRadius: BorderRadius.circular(9999),
+                  ),
+                  child: Text(
+                    badgeText!,
+                    style: AppTypography.labelSm(color: AppColors.onTintRed),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.bodySm(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PillChoiceButton extends StatelessWidget {
+  const _PillChoiceButton({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.compact = false,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? AppColors.tintBlue : AppColors.surfaceLowest,
+      borderRadius: BorderRadius.circular(9999),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(9999),
+        child: Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 12 : 16,
+            vertical: compact ? 6 : 8,
+          ),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(9999),
+            border: Border.all(
+              color: selected ? Colors.transparent : AppColors.border,
+            ),
+          ),
+          child: Text(
+            label,
+            style: AppTypography.labelMd(
+              color: selected
+                  ? AppColors.onTintBlue
+                  : AppColors.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CircleArrowButton extends StatelessWidget {
+  const _CircleArrowButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: AppColors.surfaceLowest,
+        shape: const CircleBorder(),
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const CircleBorder(),
+          child: Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Icon(icon, size: 18, color: AppColors.onSurfaceVariant),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LegendDot extends StatelessWidget {
+  const _LegendDot({required this.color, required this.label});
 
   final Color color;
   final String label;
@@ -1496,61 +2080,17 @@ class _LegendItem extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(width: 10, height: 10, color: color),
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
         const SizedBox(width: 6),
         Text(
           label,
-          style: AppTypography.labelSm(color: AppColors.onSurface)
-              .copyWith(fontWeight: FontWeight.w700),
+          style: AppTypography.labelMd(color: AppColors.onSurface),
         ),
       ],
-    );
-  }
-}
-
-class _CashflowMiniStat extends StatelessWidget {
-  const _CashflowMiniStat({
-    required this.label,
-    required this.value,
-    required this.color,
-    this.borderRight = false,
-  });
-
-  final String label;
-  final String value;
-  final Color color;
-  final bool borderRight;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-      decoration: BoxDecoration(
-        border: borderRight
-            ? const Border(
-                right: BorderSide(color: AppColors.border, width: 1),
-              )
-            : null,
-      ),
-      child: Column(
-        children: [
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: AppTypography.labelSm(color: AppColors.onSurfaceVariant),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: AppTypography.labelLg(color: color),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -1558,35 +2098,48 @@ class _CashflowMiniStat extends StatelessWidget {
 class _FeedbackBar extends StatelessWidget {
   const _FeedbackBar({
     required this.message,
-    required this.color,
-    required this.bgColor,
+    required this.isError,
     required this.onClose,
   });
 
   final String message;
-  final Color color;
-  final Color bgColor;
+  final bool isError;
   final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.sm,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: bgColor,
-        border: Border(bottom: BorderSide(color: color, width: 1)),
+        color: isError ? AppColors.tintRed : AppColors.tintGreen,
+        borderRadius: AppBorders.controlRadius,
+        border: Border.all(
+          color: isError ? AppColors.googleRed : AppColors.googleGreen,
+        ),
       ),
       child: Row(
         children: [
+          Icon(
+            isError ? Icons.error_outline : Icons.check_circle_outline,
+            size: 18,
+            color: isError ? AppColors.onTintRed : AppColors.onTintGreen,
+          ),
+          const SizedBox(width: 10),
           Expanded(
-            child: Text(message, style: AppTypography.bodySm(color: color)),
+            child: Text(
+              message,
+              style: AppTypography.bodySm(
+                color: isError ? AppColors.onTintRed : AppColors.onTintGreen,
+              ),
+            ),
           ),
           IconButton(
             onPressed: onClose,
-            icon: Icon(Icons.close, size: 16, color: color),
+            icon: Icon(
+              Icons.close,
+              size: 16,
+              color: isError ? AppColors.onTintRed : AppColors.onTintGreen,
+            ),
           ),
         ],
       ),
