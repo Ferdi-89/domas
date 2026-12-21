@@ -10,7 +10,7 @@ Aplikasi manajemen keuangan berbasis mobile dan web untuk mahasiswa: Akun Kas, T
 ## Tech Stack
 - **Framework Utama**: Flutter + Dart (Target Android & Web Adaptive)
 - **State Management & Routing**: `flutter_riverpod` + `go_router`
-- **Database & Auth**: Supabase (`supabase_flutter`, PostgreSQL + Row Level Security + RPC Functions)
+- **Database & Auth**: Firebase (`firebase_auth` + `cloud_firestore`, Security Rules pengganti RLS; lihat `firestore.rules`)
 - **UI & Visualisasi**: Stitch Swiss-Brutalist Design System (`google_fonts`, `flutter_svg`, `fl_chart`)
 
 ## Menjalankan Proyek Flutter Secara Lokal
@@ -21,15 +21,18 @@ Aplikasi manajemen keuangan berbasis mobile dan web untuk mahasiswa: Akun Kas, T
    ```
 
 2. **Konfigurasi Lingkungan (`.env`)**:
-   Salin `.env.example` ke `.env` dan isi kredensial Supabase Anda:
+   Salin `.env.example` ke `.env` dan isi kredensial Firebase Anda (Firebase Console > Project settings > Your apps):
    ```env
-   SUPABASE_URL=https://<project-ref>.supabase.co
-   SUPABASE_ANON_KEY=<your-anon-key>
+   FIREBASE_API_KEY=<your-firebase-api-key>
+   FIREBASE_APP_ID=<your-firebase-app-id>
+   FIREBASE_MESSAGING_SENDER_ID=<your-messaging-sender-id>
+   FIREBASE_PROJECT_ID=<your-firebase-project-id>
+   FIREBASE_STORAGE_BUCKET=<your-firebase-project-id>.appspot.com
    GUEST_BASE_URL=http://localhost:8080
    ```
 
 3. **Inisialisasi Database**:
-   Jalankan seluruh query dari `supabase.sql` pada SQL Editor di dashboard Supabase Anda.
+   Buat proyek Firebase, aktifkan **Authentication (metode Email/Password)** dan **Cloud Firestore**, lalu terapkan aturan keamanan `firestore.rules` dan indeks `firestore.indexes.json` (mis. `firebase deploy --only firestore:rules,firestore:indexes` atau tempel isi `firestore.rules` di Firebase Console > Firestore Database > Rules).
 
 4. **Jalankan Aplikasi Flutter**:
    ```bash

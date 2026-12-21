@@ -26,6 +26,11 @@ class AuthValidators {
   static String? validatePassword(String? value, {bool isSignUp = false}) {
     final raw = value ?? '';
     if (raw.isEmpty) return 'Kata sandi wajib diisi.';
+    // Batas minimum default Firebase Auth; aturan lebih ketat (mis. simbol
+    // atau cek kebocoran) tetap ditangani respons `weak_password` server.
+    if (isSignUp && raw.length < 6) {
+      return 'Kata sandi minimal 6 karakter.';
+    }
     return null;
   }
 

@@ -84,7 +84,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         (user?.name ?? '').trim().isNotEmpty ? user!.name : 'Pengguna DOMAS';
     final displayEmail =
         (user?.email ?? '').trim().isNotEmpty ? user!.email : '-';
-    final isCloud = AppConfig.isSupabaseConfigured;
+    final isCloud = AppConfig.isFirebaseConfigured;
     final registeredText = user?.createdAt != null
         ? 'Terdaftar ${DateFormatter.formatShort(user!.createdAt!.toLocal())}'
         : null;
@@ -175,7 +175,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                                   borderRadius: BorderRadius.circular(9999),
                                 ),
                                 child: Text(
-                                  isCloud ? 'Supabase Aktif' : 'Mode Lokal',
+                                  isCloud ? 'Firebase Aktif' : 'Mode Lokal',
                                   style: AppTypography.labelSm(
                                     color: isCloud
                                         ? AppColors.onTintGreen
@@ -380,14 +380,14 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                               children: [
                                 Text(
                                   isCloud
-                                      ? 'Terhubung ke Supabase Cloud'
+                                      ? 'Terhubung ke Firebase Cloud'
                                       : 'Mode Penyimpanan Lokal',
                                   style: AppTypography.titleSm(),
                                 ),
                                 Text(
                                   isCloud
                                       ? 'Transaksi, anggaran, dan split bill tersinkronisasi aman.'
-                                      : 'Berjalan dengan repositori lokal tanpa konfigurasi Supabase.',
+                                      : 'Berjalan dengan repositori lokal tanpa konfigurasi Firebase.',
                                   style: AppTypography.bodySm(),
                                 ),
                               ],

@@ -2,11 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../core/config/app_config.dart';
 import '../../../core/errors/app_failure.dart';
-import '../data/supabase_auth_repository.dart';
+import '../../../core/providers/firebase_providers.dart';
+import '../data/firebase_auth_repository.dart';
 import '../domain/auth_repository.dart';
 import '../domain/user_profile.dart';
 
@@ -64,15 +63,13 @@ class AuthState {
   }
 }
 
-final supabaseClientProvider = Provider<SupabaseClient?>((ref) {
-  if (!AppConfig.isSupabaseConfigured) return null;
-  return Supabase.instance.client;
-});
-
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
-  final client = ref.watch(supabaseClientProvider);
-  if (client == null) return const UnconfiguredAuthRepository();
-  return SupabaseAuthRepository(client);
+  final auth = ref.watch(firebaseAuthProvider);
+  final firestore = ref.watch(firestoreProvider);
+  if (auth == null || firestore == null) {
+    return const UnconfiguredAuthRepository();
+  }
+  return FirebaseAuthRepository(auth, firestore);
 });
 
 class AuthController extends Notifier<AuthState> {

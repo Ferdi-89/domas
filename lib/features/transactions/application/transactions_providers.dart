@@ -1,11 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errors/app_failure.dart';
+import '../../../core/providers/firebase_providers.dart';
 import '../../../core/providers/period_provider.dart';
 import '../../accounts/application/accounts_providers.dart';
 import '../../accounts/domain/cash_account.dart';
 import '../../auth/application/auth_providers.dart';
-import '../data/supabase_transactions_repository.dart';
+import '../data/firestore_transactions_repository.dart';
 import '../domain/ledger_transaction.dart';
 import '../domain/transactions_repository.dart';
 
@@ -101,9 +102,12 @@ class TransactionsState {
 }
 
 final transactionsRepositoryProvider = Provider<TransactionsRepository>((ref) {
-  final client = ref.watch(supabaseClientProvider);
-  if (client == null) return const UnconfiguredTransactionsRepository();
-  return SupabaseTransactionsRepository(client);
+  final firestore = ref.watch(firestoreProvider);
+  final auth = ref.watch(firebaseAuthProvider);
+  if (firestore == null || auth == null) {
+    return const UnconfiguredTransactionsRepository();
+  }
+  return FirestoreTransactionsRepository(firestore, auth);
 });
 
 class TransactionsController extends Notifier<TransactionsState> {

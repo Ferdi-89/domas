@@ -1,0 +1,120 @@
+rules_version = '2';
+
+// Aturan keamanan Cloud Firestore untuk DOMAS (pengganti RLS Supabase).
+// Setiap dokumen pengguna menyimpan field `user_id` berisi UID Firebase
+// pemiliknya; akses hanya boleh untuk pemilik tersebut.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function ownsExisting() {
+      return isOwner(resource.data.user_id);
+    }
+
+    function ownsIncoming() {
+      return isOwner(request.resource.data.user_id);
+    }
+
+    function ownerOnly() {
+      allow get, list: if ownsExisting();
+      allow create: if ownsIncoming();
+      allow update: if ownsExisting() && ownsIncoming();
+      allow delete: if ownsExisting();
+    }
+
+    match /users/{uid} {
+      allow read, write: if isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Kategori sistem memakai user_id null/tidak ada dan boleh dibaca
+    // semua pengguna terdaftar; kategori kustom hanya oleh pemiliknya.
+    match /categories/{id} {
+      allow get, list: if isSignedIn() && (
+        !resource.data.keys().hasAny(['user_id']) ||
+        resource.data.user_id == null ||
+        ownsExisting()
+      );
+      allow create: if isSignedIn() && (
+        !request.resource.data.keys().hasAny(['user_id']) ||
+        request.resource.data.user_id == null ||
+        ownsIncoming()
+      );
+      allow update, delete: if ownsExisting();
+    }
+
+    match /accounts/{id} {
+      ownerOnly();
+    }
+
+    match /account_transfers/{id} {
+      ownerOnly();
+    }
+
+    match /transactions/{id} {
+      ownerOnly();
+    }
+
+    match /budgets/{id} {
+      ownerOnly();
+    }
+
+    match /shopping_lists/{id} {
+      ownerOnly();
+    }
+
+    match /shopping_items/{id} {
+      ownerOnly();
+    }
+
+    // Split bill boleh dibaca publik (tanpa login) bila memiliki
+    // guest_token — setara RPC get_guest_split_bill yang hanya
+    // mengekspos field terbatas. CATATAN: untuk produksi, pertimbangkan
+    // memindahkan guest read ke Cloud Function agar token tidak dapat
+    // dienumerasi lewat query list.
+    match /split_bills/{id} {
+      allow get, list: if ownsExisting() || resource.data.guest_token != null;
+      allow create: if ownsIncoming();
+      allow update: if ownsExisting() && ownsIncoming();
+      allow delete: if ownsExisting();
+    }
+
+    // Guest Webview (tanpa login) membaca members/items dari bill yang
+    // memiliki guest_token — setara payload RPC lama yang hanya
+    // mengekspos nama, nominal, dan status lunas. Assignments tetap
+    // khusus pemilik karena guest tidak membutuhkannya.
+    function hasGuestToken() {
+      let bill = get(
+        /databases/$(database)/documents/split_bills/$(resource.data.split_bill_id)
+      );
+      return bill != null && bill.data.guest_token != null;
+    }
+
+    match /split_bill_members/{id} {
+      allow get, list: if ownsExisting() || hasGuestToken();
+      allow create: if ownsIncoming();
+      allow update: if ownsExisting() && ownsIncoming();
+      allow delete: if ownsExisting();
+    }
+
+    match /split_bill_items/{id} {
+      allow get, list: if ownsExisting() || hasGuestToken();
+      allow create: if ownsIncoming();
+      allow update: if ownsExisting() && ownsIncoming();
+      allow delete: if ownsExisting();
+    }
+
+    match /split_bill_item_assignments/{id} {
+      ownerOnly();
+    }
+
+    match /subscriptions/{id} {
+      ownerOnly();
+    }
+  }
+}

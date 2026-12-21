@@ -16,7 +16,7 @@ enum TransactionType {
   }
 }
 
-/// Sumber pencatatan transaksi sesuai constraint `public.transactions.source`.
+/// Sumber pencatatan transaksi sesuai field `source` pada koleksi Firestore `transactions`.
 enum TransactionSource {
   manual('manual', 'MANUAL'),
   shoppingList('shopping_list', 'BELANJA'),
@@ -36,7 +36,7 @@ enum TransactionSource {
   }
 }
 
-/// Entitas kategori transaksi (`public.categories`).
+/// Entitas kategori transaksi (dokumen koleksi Firestore `categories`).
 /// Jika `userId == null`, kategori adalah bawaan sistem dan tidak boleh diubah/dihapus.
 class TransactionCategory {
   const TransactionCategory({
@@ -72,7 +72,7 @@ class TransactionCategory {
   }
 }
 
-/// Entitas transaksi kas (`public.transactions`).
+/// Entitas transaksi kas (dokumen koleksi Firestore `transactions`).
 class LedgerTransaction {
   const LedgerTransaction({
     required this.id,
@@ -237,7 +237,7 @@ class TransactionCalculator {
     }).toList(growable: false);
   }
 
-  /// Validasi input transaksi sebelum dikirim ke RPC Supabase.
+  /// Validasi input transaksi sebelum dikirim ke Firestore.
   static String? validateTransactionInput({
     required TransactionType type,
     required double amount,

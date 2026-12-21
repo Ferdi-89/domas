@@ -1,11 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errors/app_failure.dart';
+import '../../../core/providers/firebase_providers.dart';
 import '../../../core/utils/formatters.dart';
 import '../../accounts/application/accounts_providers.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../transactions/application/transactions_providers.dart';
-import '../data/supabase_subscriptions_repository.dart';
+import '../data/firestore_subscriptions_repository.dart';
 import '../domain/subscription.dart';
 import '../domain/subscriptions_repository.dart';
 
@@ -48,9 +49,12 @@ class SubscriptionsState {
 
 final subscriptionsRepositoryProvider =
     Provider<SubscriptionsRepository>((ref) {
-  final client = ref.watch(supabaseClientProvider);
-  if (client == null) return const UnconfiguredSubscriptionsRepository();
-  return SupabaseSubscriptionsRepository(client);
+  final firestore = ref.watch(firestoreProvider);
+  final auth = ref.watch(firebaseAuthProvider);
+  if (firestore == null || auth == null) {
+    return const UnconfiguredSubscriptionsRepository();
+  }
+  return FirestoreSubscriptionsRepository(firestore, auth);
 });
 
 class SubscriptionsController extends Notifier<SubscriptionsState> {

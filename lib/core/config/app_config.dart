@@ -11,15 +11,33 @@ class AppConfig {
   /// Nama aplikasi resmi untuk header/title UI.
   static const String appName = 'DOMAS';
 
-  /// URL proyek Supabase (mis. `https://<project-ref>.supabase.co`).
-  static const String supabaseUrl = String.fromEnvironment(
-    'SUPABASE_URL',
+  /// API key proyek Firebase (Authentication + Cloud Firestore).
+  static const String firebaseApiKey = String.fromEnvironment(
+    'FIREBASE_API_KEY',
     defaultValue: '',
   );
 
-  /// Anon / publishable key proyek Supabase.
-  static const String supabaseAnonKey = String.fromEnvironment(
-    'SUPABASE_ANON_KEY',
+  /// App ID aplikasi Firebase untuk platform yang sedang dibangun.
+  static const String firebaseAppId = String.fromEnvironment(
+    'FIREBASE_APP_ID',
+    defaultValue: '',
+  );
+
+  /// Messaging sender ID proyek Firebase.
+  static const String firebaseMessagingSenderId = String.fromEnvironment(
+    'FIREBASE_MESSAGING_SENDER_ID',
+    defaultValue: '',
+  );
+
+  /// Project ID proyek Firebase.
+  static const String firebaseProjectId = String.fromEnvironment(
+    'FIREBASE_PROJECT_ID',
+    defaultValue: '',
+  );
+
+  /// Storage bucket proyek Firebase (opsional).
+  static const String firebaseStorageBucket = String.fromEnvironment(
+    'FIREBASE_STORAGE_BUCKET',
     defaultValue: '',
   );
 
@@ -30,36 +48,27 @@ class AppConfig {
     defaultValue: '',
   );
 
-  /// Mengembalikan `true` apabila kredensial minimal Supabase telah terisi.
-  static bool get isSupabaseConfigured =>
-      supabaseUrl.trim().isNotEmpty && supabaseAnonKey.trim().isNotEmpty;
+  /// Mengembalikan `true` apabila kredensial minimal Firebase telah terisi.
+  static bool get isFirebaseConfigured =>
+      firebaseApiKey.trim().isNotEmpty &&
+      firebaseAppId.trim().isNotEmpty &&
+      firebaseMessagingSenderId.trim().isNotEmpty &&
+      firebaseProjectId.trim().isNotEmpty;
 
   /// Mengembalikan `true` apabila `GUEST_BASE_URL` telah dikonfigurasi.
   static bool get hasGuestBaseUrl => guestBaseUrl.trim().isNotEmpty;
 
-  /// Memvalidasi konfigurasi Supabase sebelum inisialisasi klien.
+  /// Memvalidasi konfigurasi Firebase sebelum inisialisasi klien.
   ///
   /// Melempar [StateError] dengan pesan yang jelas bila variabel `--dart-define`
-  /// wajib belum disediakan atau format `SUPABASE_URL` tidak valid.
-  static void validateSupabaseConfig() {
-    final trimmedUrl = supabaseUrl.trim();
-    final trimmedKey = supabaseAnonKey.trim();
-
-    if (trimmedUrl.isEmpty || trimmedKey.isEmpty) {
+  /// wajib belum disediakan.
+  static void validateFirebaseConfig() {
+    if (!isFirebaseConfigured) {
       throw StateError(
-        'Konfigurasi Supabase belum lengkap. Pastikan SUPABASE_URL dan '
-        'SUPABASE_ANON_KEY diteruskan melalui --dart-define-from-file=.env '
-        'atau flag --dart-define.',
-      );
-    }
-
-    final parsed = Uri.tryParse(trimmedUrl);
-    if (parsed == null ||
-        !(parsed.isScheme('https') || parsed.isScheme('http')) ||
-        parsed.host.isEmpty) {
-      throw StateError(
-        'SUPABASE_URL tidak valid: "$trimmedUrl". Gunakan URL penuh seperti '
-        'https://<project-ref>.supabase.co.',
+        'Konfigurasi Firebase belum lengkap. Pastikan FIREBASE_API_KEY, '
+        'FIREBASE_APP_ID, FIREBASE_MESSAGING_SENDER_ID, dan '
+        'FIREBASE_PROJECT_ID diteruskan melalui '
+        '--dart-define-from-file=.env atau flag --dart-define.',
       );
     }
   }
@@ -74,7 +83,6 @@ class AppConfig {
     if (normalizedToken.isEmpty) {
       throw ArgumentError.value(
         guestToken,
-        'guestToken',
         'Token guest split bill tidak boleh kosong.',
       );
     }

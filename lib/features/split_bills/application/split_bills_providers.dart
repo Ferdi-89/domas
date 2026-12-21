@@ -1,11 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errors/app_failure.dart';
+import '../../../core/providers/firebase_providers.dart';
 import '../../../core/utils/formatters.dart';
 import '../../accounts/application/accounts_providers.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../transactions/application/transactions_providers.dart';
-import '../data/supabase_split_bills_repository.dart';
+import '../data/firestore_split_bills_repository.dart';
 import '../domain/split_bill.dart';
 import '../domain/split_bills_repository.dart';
 
@@ -107,9 +108,12 @@ class SplitBillsState {
 }
 
 final splitBillsRepositoryProvider = Provider<SplitBillsRepository>((ref) {
-  final client = ref.watch(supabaseClientProvider);
-  if (client == null) return const UnconfiguredSplitBillsRepository();
-  return SupabaseSplitBillsRepository(client);
+  final firestore = ref.watch(firestoreProvider);
+  final auth = ref.watch(firebaseAuthProvider);
+  if (firestore == null || auth == null) {
+    return const UnconfiguredSplitBillsRepository();
+  }
+  return FirestoreSplitBillsRepository(firestore, auth);
 });
 
 class SplitBillsController extends Notifier<SplitBillsState> {

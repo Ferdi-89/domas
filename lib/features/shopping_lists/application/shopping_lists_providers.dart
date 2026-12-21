@@ -1,11 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errors/app_failure.dart';
+import '../../../core/providers/firebase_providers.dart';
 import '../../../core/utils/formatters.dart';
 import '../../accounts/application/accounts_providers.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../transactions/application/transactions_providers.dart';
-import '../data/supabase_shopping_lists_repository.dart';
+import '../data/firestore_shopping_lists_repository.dart';
 import '../domain/shopping_list.dart';
 import '../domain/shopping_lists_repository.dart';
 
@@ -63,8 +64,9 @@ class ShoppingListsState {
     return ShoppingListsState(
       lists: lists ?? this.lists,
       items: items ?? this.items,
-      selectedListId:
-          clearSelectedList ? null : (selectedListId ?? this.selectedListId),
+      selectedListId: clearSelectedList
+          ? null
+          : (selectedListId ?? this.selectedListId),
       isLoading: isLoading ?? this.isLoading,
       isSubmitting: isSubmitting ?? this.isSubmitting,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
@@ -75,11 +77,15 @@ class ShoppingListsState {
   }
 }
 
-final shoppingListsRepositoryProvider =
-    Provider<ShoppingListsRepository>((ref) {
-  final client = ref.watch(supabaseClientProvider);
-  if (client == null) return const UnconfiguredShoppingListsRepository();
-  return SupabaseShoppingListsRepository(client);
+final shoppingListsRepositoryProvider = Provider<ShoppingListsRepository>((
+  ref,
+) {
+  final firestore = ref.watch(firestoreProvider);
+  final auth = ref.watch(firebaseAuthProvider);
+  if (firestore == null || auth == null) {
+    return const UnconfiguredShoppingListsRepository();
+  }
+  return FirestoreShoppingListsRepository(firestore, auth);
 });
 
 class ShoppingListsController extends Notifier<ShoppingListsState> {
@@ -353,8 +359,8 @@ class ShoppingListsController extends Notifier<ShoppingListsState> {
         purchaseToastMessage: result.alreadyPurchased
             ? '${item.name} sudah tercatat sebelumnya (idempoten).'
             : linkedBudgetId != null
-                ? '${item.name} dicatat sebagai pengeluaran & memotong anggaran $targetLabel (${CurrencyFormatter.formatIdr(-result.item.effectivePrice)}).'
-                : '${item.name} dicatat sebagai pengeluaran (${CurrencyFormatter.formatIdr(-result.item.effectivePrice)}).',
+            ? '${item.name} dicatat sebagai pengeluaran & memotong anggaran $targetLabel (${CurrencyFormatter.formatIdr(-result.item.effectivePrice)}).'
+            : '${item.name} dicatat sebagai pengeluaran (${CurrencyFormatter.formatIdr(-result.item.effectivePrice)}).',
       );
       return result;
     } catch (error) {
@@ -370,5 +376,5 @@ class ShoppingListsController extends Notifier<ShoppingListsState> {
 
 final shoppingListsControllerProvider =
     NotifierProvider<ShoppingListsController, ShoppingListsState>(
-  ShoppingListsController.new,
-);
+      ShoppingListsController.new,
+    );

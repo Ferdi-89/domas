@@ -1,4 +1,4 @@
-/// Jenis sumber dana/akun kas sesuai skema `public.accounts.type`.
+/// Jenis sumber dana/akun kas sesuai field `type` pada koleksi Firestore `accounts`.
 enum AccountType {
   bank('bank', 'Rekening Bank', 'REKENING BANK'),
   eWallet('e_wallet', 'E-Wallet', 'DOMPET DIGITAL'),
@@ -19,7 +19,7 @@ enum AccountType {
   }
 }
 
-/// Entitas sumber dana/kantong saldo (`public.accounts`).
+/// Entitas sumber dana/kantong saldo (dokumen koleksi Firestore `accounts`).
 class CashAccount {
   const CashAccount({
     required this.id,
@@ -97,7 +97,7 @@ class CashAccount {
   }
 }
 
-/// Entitas log pindah saldo antar akun (`public.account_transfers`).
+/// Entitas log pindah saldo antar akun (dokumen koleksi Firestore `account_transfers`).
 class AccountTransfer {
   const AccountTransfer({
     required this.id,
@@ -224,7 +224,7 @@ class AccountLedgerCalculator {
     );
   }
 
-  /// Memvalidasi parameter transfer antar akun sebelum dikirim ke RPC Supabase.
+  /// Memvalidasi parameter transfer antar akun sebelum dikirim ke Firestore.
   /// Mengembalikan pesan error dalam Bahasa Indonesia atau `null` jika valid.
   static String? validateTransfer({
     required CashAccount? fromAccount,

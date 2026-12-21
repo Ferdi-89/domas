@@ -81,12 +81,12 @@ class AuthReceiptFrame extends StatelessWidget {
                             color: AppColors.onSurfaceVariant,
                           ),
                         ),
-                        if (!AppConfig.isSupabaseConfigured) ...[
+                        if (!AppConfig.isFirebaseConfigured) ...[
                           const SizedBox(height: 16),
                           const _AuthBanner(
                             icon: Icons.warning_amber_rounded,
                             message:
-                                'Supabase belum dikonfigurasi. Jalankan dengan --dart-define-from-file=.env agar login/registrasi aktif.',
+                                'Firebase belum dikonfigurasi. Jalankan dengan --dart-define-from-file=.env agar login/registrasi aktif.',
                             borderColor: AppColors.googleYellow,
                             backgroundColor: AppColors.googleYellowTint,
                             foregroundColor: AppColors.googleYellowDark,

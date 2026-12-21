@@ -1,8 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errors/app_failure.dart';
+import '../../../core/providers/firebase_providers.dart';
 import '../../auth/application/auth_providers.dart';
-import '../data/supabase_accounts_repository.dart';
+import '../data/firestore_accounts_repository.dart';
 import '../domain/accounts_repository.dart';
 import '../domain/cash_account.dart';
 
@@ -77,9 +78,12 @@ class AccountsState {
 }
 
 final accountsRepositoryProvider = Provider<AccountsRepository>((ref) {
-  final client = ref.watch(supabaseClientProvider);
-  if (client == null) return const UnconfiguredAccountsRepository();
-  return SupabaseAccountsRepository(client);
+  final firestore = ref.watch(firestoreProvider);
+  final auth = ref.watch(firebaseAuthProvider);
+  if (firestore == null || auth == null) {
+    return const UnconfiguredAccountsRepository();
+  }
+  return FirestoreAccountsRepository(firestore, auth);
 });
 
 class AccountsController extends Notifier<AccountsState> {

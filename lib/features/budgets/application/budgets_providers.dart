@@ -1,11 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errors/app_failure.dart';
+import '../../../core/providers/firebase_providers.dart';
 import '../../../core/providers/period_provider.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../shopping_lists/application/shopping_lists_providers.dart';
 import '../../transactions/application/transactions_providers.dart';
-import '../data/supabase_budgets_repository.dart';
+import '../data/firestore_budgets_repository.dart';
 import '../domain/budget.dart';
 import '../domain/budget_alert_evaluator.dart';
 import '../domain/budgets_repository.dart';
@@ -52,9 +53,12 @@ class BudgetsState {
 }
 
 final budgetsRepositoryProvider = Provider<BudgetsRepository>((ref) {
-  final client = ref.watch(supabaseClientProvider);
-  if (client == null) return const UnconfiguredBudgetsRepository();
-  return SupabaseBudgetsRepository(client);
+  final firestore = ref.watch(firestoreProvider);
+  final auth = ref.watch(firebaseAuthProvider);
+  if (firestore == null || auth == null) {
+    return const UnconfiguredBudgetsRepository();
+  }
+  return FirestoreBudgetsRepository(firestore, auth);
 });
 
 class BudgetsController extends Notifier<BudgetsState> {
@@ -88,8 +92,7 @@ class BudgetsController extends Notifier<BudgetsState> {
   }
 
   Future<void> refresh({LedgerPeriod? period}) async {
-    final activePeriod =
-        period ?? ref.read<LedgerPeriod>(ledgerPeriodProvider);
+    final activePeriod = period ?? ref.read<LedgerPeriod>(ledgerPeriodProvider);
     state = state.copyWith(isLoading: true, clearError: true);
 
     try {
@@ -97,7 +100,8 @@ class BudgetsController extends Notifier<BudgetsState> {
         year: activePeriod.year,
         month: activePeriod.month,
       );
-      final keepFilter = state.categoryFilterId != null &&
+      final keepFilter =
+          state.categoryFilterId != null &&
           list.any((b) => b.categoryId == state.categoryFilterId);
       state = state.copyWith(
         budgets: list,
@@ -126,9 +130,7 @@ class BudgetsController extends Notifier<BudgetsState> {
   }) async {
     final trimmedName = name.trim();
     if (trimmedName.isEmpty) {
-      state = state.copyWith(
-        errorMessage: 'Nama anggaran wajib diisi.',
-      );
+      state = state.copyWith(errorMessage: 'Nama anggaran wajib diisi.');
       return false;
     }
 
@@ -169,7 +171,8 @@ class BudgetsController extends Notifier<BudgetsState> {
         year: activePeriod.year,
         month: activePeriod.month,
       );
-      final keepFilter = state.categoryFilterId != null &&
+      final keepFilter =
+          state.categoryFilterId != null &&
           updated.any((b) => b.categoryId == state.categoryFilterId);
       state = state.copyWith(
         budgets: updated,
@@ -212,7 +215,8 @@ class BudgetsController extends Notifier<BudgetsState> {
             .refresh(period: activePeriod),
         ref.read(shoppingListsControllerProvider.notifier).refresh(),
       ]);
-      final keepFilter = state.categoryFilterId != null &&
+      final keepFilter =
+          state.categoryFilterId != null &&
           updated.any((b) => b.categoryId == state.categoryFilterId);
       state = state.copyWith(
         budgets: updated,
@@ -233,14 +237,13 @@ class BudgetsController extends Notifier<BudgetsState> {
 }
 
 final budgetsControllerProvider =
-    NotifierProvider<BudgetsController, BudgetsState>(
-  BudgetsController.new,
-);
+    NotifierProvider<BudgetsController, BudgetsState>(BudgetsController.new);
 
 /// Evaluasi real-time seluruh budget periode aktif terhadap transaksi aktual.
 final budgetsPeriodSummaryProvider = Provider<BudgetsPeriodSummary>((ref) {
   final budgets = ref.watch(budgetsControllerProvider.select((s) => s.budgets));
-  final transactions =
-      ref.watch(transactionsControllerProvider.select((s) => s.transactions));
+  final transactions = ref.watch(
+    transactionsControllerProvider.select((s) => s.transactions),
+  );
   return BudgetAlertEvaluator.evaluateAll(budgets, transactions);
 });

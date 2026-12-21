@@ -47,7 +47,8 @@ void main() {
 
     test('validates password and confirm password', () {
       expect(AuthValidators.validatePassword(''), isNotNull);
-      expect(AuthValidators.validatePassword('1', isSignUp: true), isNull);
+      expect(AuthValidators.validatePassword('1', isSignUp: true), isNotNull);
+      expect(AuthValidators.validatePassword('12345'), isNull);
       expect(AuthValidators.validatePassword('123456', isSignUp: true), isNull);
       expect(
         AuthValidators.validateConfirmPassword('123456', '654321'),

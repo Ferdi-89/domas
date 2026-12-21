@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 /// Representasi error domain yang ramah pengguna di seluruh lapisan aplikasi.
 sealed class AppFailure implements Exception {
@@ -47,7 +48,7 @@ final class UnexpectedFailure extends AppFailure {
   ]) : super(code: 'unexpected', cause: cause);
 }
 
-/// Memetakan exception dari Supabase/jaringan ke [AppFailure] berbahasa Indonesia.
+/// Memetakan exception dari Firebase/jaringan ke [AppFailure] berbahasa Indonesia.
 class FailureMapper {
   const FailureMapper._();
 
@@ -61,16 +62,16 @@ class FailureMapper {
       );
     }
 
-    if (error is AuthException) {
+    if (error is FirebaseAuthException) {
       return AuthFailure(
-        _mapAuthMessage(error.message),
-        code: error.statusCode,
+        _mapAuthMessage(error.message ?? '', code: error.code),
+        code: error.code,
         cause: error,
       );
     }
 
-    if (error is PostgrestException) {
-      return _mapPostgrest(error);
+    if (error is FirebaseException) {
+      return _mapFirebase(error);
     }
 
     if (error is ArgumentError || error is FormatException) {
@@ -83,52 +84,101 @@ class FailureMapper {
     );
   }
 
-  static String _mapAuthMessage(String raw) {
+  static String _mapAuthMessage(String raw, {String? code}) {
     final lower = raw.toLowerCase();
-    if (lower.contains('invalid login credentials')) {
+    if (code == 'invalid-credential' ||
+        code == 'invalid_credentials' ||
+        code == 'wrong-password' ||
+        code == 'user-not-found' ||
+        lower.contains('invalid login credentials')) {
       return 'Email atau kata sandi salah.';
     }
-    if (lower.contains('already registered') ||
-        lower.contains('already exists')) {
+    if (code == 'email-already-in-use' ||
+        code == 'user_already_exists' ||
+        lower.contains('already registered') ||
+        lower.contains('already exists') ||
+        lower.contains('email address is already in use')) {
       return 'Email sudah terdaftar. Silakan masuk dengan akun tersebut.';
     }
-    if (lower.contains('email not confirmed')) {
-      return 'Email belum dikonfirmasi. Periksa kotak masuk Anda.';
+    if (code == 'invalid-email') {
+      return 'Format email tidak valid.';
     }
-    if (lower.contains('password')) {
-      return 'Kata sandi belum memenuhi persyaratan keamanan.';
+    if (code == 'user-disabled') {
+      return 'Akun ini telah dinonaktifkan. Hubungi dukungan untuk bantuan.';
     }
-    return raw;
+    if (code == 'too-many-requests') {
+      return 'Terlalu banyak percobaan. Silakan tunggu beberapa saat lalu coba lagi.';
+    }
+    if (code == 'network-request-failed') {
+      return 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.';
+    }
+    // Kata sandi lemah hanya ditolak saat registrasi/ubah kata sandi.
+    // Jangan samarkan error login lain dengan pesan ini hanya karena
+    // pesannya mengandung kata "password".
+    if (code == 'weak-password' ||
+        code == 'weak_password' ||
+        lower.contains('password should be') ||
+        lower.contains('weak password')) {
+      return _weakPasswordMessage(lower);
+    }
+    return raw.isNotEmpty ? raw : 'Autentikasi gagal. Silakan coba lagi.';
   }
 
-  static AppFailure _mapPostgrest(PostgrestException error) {
-    if (error.code == '23505') {
-      return const ValidationFailure(
-        'Data duplikat terdeteksi untuk kombinasi yang sudah ada.',
-        code: '23505',
-      );
+  static String _weakPasswordMessage(String lower) {
+    if (lower.contains('pwned') ||
+        lower.contains('compromised') ||
+        lower.contains('known to be')) {
+      return 'Kata sandi ini pernah bocor dalam kebocoran data. '
+          'Gunakan kata sandi lain yang unik.';
     }
-    if (error.code == '23503') {
-      return const ValidationFailure(
-        'Data masih terkait dengan entri lain dan tidak dapat dihapus/diubah.',
-        code: '23503',
-      );
+    final lengthMatch = RegExp(r'at least (\d+)').firstMatch(lower);
+    if (lengthMatch != null) {
+      return 'Kata sandi terlalu pendek. '
+          'Gunakan minimal ${lengthMatch.group(1)} karakter.';
     }
-    if (error.code == 'PGRST116') {
-      return const NotFoundFailure();
+    if (lower.contains('symbol')) {
+      return 'Kata sandi harus mengandung simbol (mis. !, @, #).';
     }
-    if (error.code == '42501') {
-      return const AuthFailure(
-        'Anda tidak memiliki izin untuk mengakses atau mengubah data ini.',
-        code: '42501',
-      );
+    if (lower.contains('digit') || lower.contains('number')) {
+      return 'Kata sandi harus mengandung angka.';
     }
-    return DatabaseFailure(
-      error.message.isNotEmpty
-          ? error.message
-          : 'Gagal menyimpan atau mengambil data dari database.',
-      code: error.code,
-      cause: error,
-    );
+    if (lower.contains('letter') ||
+        lower.contains('lower') ||
+        lower.contains('upper')) {
+      return 'Kata sandi harus mengandung kombinasi huruf besar dan kecil.';
+    }
+    return 'Kata sandi belum memenuhi persyaratan keamanan.';
+  }
+
+  static AppFailure _mapFirebase(FirebaseException error) {
+    switch (error.code) {
+      case 'permission-denied':
+      case 'unauthenticated':
+        return AuthFailure(
+          'Anda tidak memiliki izin untuk mengakses atau mengubah data ini.',
+          code: error.code,
+          cause: error,
+        );
+      case 'not-found':
+        return NotFoundFailure();
+      case 'unavailable':
+        return NetworkFailure(
+          'Layanan tidak tersedia saat ini. Silakan coba lagi sesaat.',
+          error,
+        );
+      case 'already-exists':
+        return const ValidationFailure(
+          'Data duplikat terdeteksi untuk kombinasi yang sudah ada.',
+          code: 'already-exists',
+        );
+      default:
+        return DatabaseFailure(
+          error.message?.isNotEmpty == true
+              ? error.message!
+              : 'Gagal menyimpan atau mengambil data dari database.',
+          code: error.code,
+          cause: error,
+        );
+    }
   }
 }

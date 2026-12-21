@@ -53,7 +53,8 @@ class GuestBillItem {
   }
 }
 
-/// Rincian alokasi item ke peserta pada Guest Webview (bila disediakan RPC).
+/// Rincian alokasi item ke peserta pada Guest Webview bila disediakan
+/// payload Firestore.
 class GuestBillAssignment {
   const GuestBillAssignment({
     this.itemId,
@@ -79,7 +80,8 @@ class GuestBillAssignment {
   }
 }
 
-/// Model struk digital publik read-only (`get_guest_split_bill`).
+/// Model struk digital publik read-only (dokumen Firestore `split_bills`
+/// yang dibaca lewat `guest_token`).
 ///
 /// Sengaja tidak memuat `phoneNumber`, `userId`, maupun `email` pemilik/peserta.
 class GuestSplitBill {
@@ -177,7 +179,7 @@ class GuestSplitBill {
     return info;
   }
 
-  /// Validasi token UUID sebelum mengirim kueri RPC ke Supabase.
+  /// Validasi token UUID sebelum mengirim kueri Firestore.
   static bool isValidUuid(String token) {
     final uuidRegex = RegExp(
       r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',

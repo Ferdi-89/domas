@@ -1,26 +1,27 @@
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../../core/errors/app_failure.dart';
 import '../domain/auth_repository.dart';
 import '../domain/user_profile.dart';
 
-/// Implementasi [AuthRepository] berbasis Supabase Auth + tabel `public.users`.
-class SupabaseAuthRepository implements AuthRepository {
-  SupabaseAuthRepository(this._client);
+/// Implementasi [AuthRepository] berbasis Firebase Auth + koleksi `users`.
+class FirebaseAuthRepository implements AuthRepository {
+  FirebaseAuthRepository(this._auth, this._firestore);
 
-  final SupabaseClient _client;
+  final FirebaseAuth _auth;
+  final FirebaseFirestore _firestore;
 
   @override
   UserProfile? get currentUser {
-    final authUser = _client.auth.currentUser;
+    final authUser = _auth.currentUser;
     if (authUser == null) return null;
     return _mapAuthUser(authUser);
   }
 
   @override
   Stream<UserProfile?> get authStateChanges {
-    return _client.auth.onAuthStateChange.asyncMap((authState) async {
-      final user = authState.session?.user ?? _client.auth.currentUser;
+    return _auth.authStateChanges().asyncMap((user) async {
       if (user == null) return null;
       return _loadProfileSafely(user);
     });
@@ -36,20 +37,19 @@ class SupabaseAuthRepository implements AuthRepository {
       final normalizedName = name.trim();
       final normalizedEmail = email.trim().toLowerCase();
 
-      final response = await _client.auth.signUp(
+      final credential = await _auth.createUserWithEmailAndPassword(
         email: normalizedEmail,
         password: password,
-        data: <String, dynamic>{'name': normalizedName},
       );
 
-      final user = response.user;
+      final user = credential.user;
       if (user == null) {
         throw const AuthFailure(
           'Registrasi gagal diproses. Silakan coba beberapa saat lagi.',
         );
       }
 
-      if (response.session == null) {
+      if (_auth.currentUser == null) {
         return const SignUpResult(requiresEmailConfirmation: true);
       }
 
@@ -57,10 +57,7 @@ class SupabaseAuthRepository implements AuthRepository {
         user,
         preferredName: normalizedName,
       );
-      return SignUpResult(
-        profile: profile,
-        requiresEmailConfirmation: false,
-      );
+      return SignUpResult(profile: profile, requiresEmailConfirmation: false);
     } catch (error) {
       throw FailureMapper.fromException(error);
     }
@@ -72,12 +69,12 @@ class SupabaseAuthRepository implements AuthRepository {
     required String password,
   }) async {
     try {
-      final response = await _client.auth.signInWithPassword(
+      final credential = await _auth.signInWithEmailAndPassword(
         email: email.trim().toLowerCase(),
         password: password,
       );
 
-      final user = response.user;
+      final user = credential.user;
       if (user == null) {
         throw const AuthFailure('Sesi masuk tidak valid.');
       }
@@ -91,7 +88,7 @@ class SupabaseAuthRepository implements AuthRepository {
   @override
   Future<UserProfile?> fetchCurrentProfile() async {
     try {
-      final user = _client.auth.currentUser;
+      final user = _auth.currentUser;
       if (user == null) return null;
       return await _ensureProfileRow(user);
     } catch (error) {
@@ -102,7 +99,7 @@ class SupabaseAuthRepository implements AuthRepository {
   @override
   Future<UserProfile> updateProfileName({required String name}) async {
     try {
-      final user = _client.auth.currentUser;
+      final user = _auth.currentUser;
       if (user == null) {
         throw const AuthFailure('Sesi pengguna tidak aktif.');
       }
@@ -112,21 +109,22 @@ class SupabaseAuthRepository implements AuthRepository {
         throw const ValidationFailure('Nama lengkap minimal 2 karakter.');
       }
 
-      await _client.auth.updateUser(
-        UserAttributes(data: <String, dynamic>{'name': normalizedName}),
-      );
+      await user.updateDisplayName(normalizedName);
 
-      final row = await _client
-          .from('users')
-          .upsert(<String, dynamic>{
-            'id': user.id,
-            'name': normalizedName,
-            'email': user.email ?? '',
-          })
-          .select()
-          .single();
+      final docRef = _firestore.collection('users').doc(user.uid);
+      await docRef.set(<String, dynamic>{
+        'id': user.uid,
+        'name': normalizedName,
+        'email': user.email ?? '',
+        'updated_at': DateTime.now().toIso8601String(),
+      }, SetOptions(merge: true));
 
-      return _mapProfileRow(row);
+      final snap = await docRef.get();
+      final data = snap.data();
+      if (data == null) {
+        return _mapAuthUser(user, preferredName: normalizedName);
+      }
+      return _mapProfileRow(_normalizeProfileMap(data), fallbackId: user.uid);
     } catch (error) {
       throw FailureMapper.fromException(error);
     }
@@ -135,7 +133,7 @@ class SupabaseAuthRepository implements AuthRepository {
   @override
   Future<void> resetPasswordForEmail({required String email}) async {
     try {
-      await _client.auth.resetPasswordForEmail(email.trim().toLowerCase());
+      await _auth.sendPasswordResetEmail(email: email.trim().toLowerCase());
     } catch (error) {
       throw FailureMapper.fromException(error);
     }
@@ -144,7 +142,7 @@ class SupabaseAuthRepository implements AuthRepository {
   @override
   Future<void> signOut() async {
     try {
-      await _client.auth.signOut();
+      await _auth.signOut();
     } catch (error) {
       throw FailureMapper.fromException(error);
     }
@@ -162,53 +160,58 @@ class SupabaseAuthRepository implements AuthRepository {
     User user, {
     String? preferredName,
   }) async {
-    final existing = await _client
-        .from('users')
-        .select()
-        .eq('id', user.id)
-        .maybeSingle();
+    final docRef = _firestore.collection('users').doc(user.uid);
+    final snap = await docRef.get();
+    final existing = snap.data();
 
-    if (existing != null) {
-      return _mapProfileRow(existing);
+    if (snap.exists && existing != null) {
+      return _mapProfileRow(
+        _normalizeProfileMap(existing),
+        fallbackId: user.uid,
+      );
     }
 
     final fallback = _mapAuthUser(user, preferredName: preferredName);
-    final inserted = await _client
-        .from('users')
-        .upsert(<String, dynamic>{
-          'id': user.id,
-          'name': fallback.name,
-          'email': fallback.email,
-        })
-        .select()
-        .single();
+    final now = DateTime.now();
+    final data = <String, dynamic>{
+      'id': user.uid,
+      'name': fallback.name,
+      'email': fallback.email,
+      'created_at': (fallback.createdAt ?? now).toIso8601String(),
+      'updated_at': now.toIso8601String(),
+    };
+    await docRef.set(data);
 
-    return _mapProfileRow(inserted);
+    return _mapProfileRow(data, fallbackId: user.uid);
+  }
+
+  Map<String, dynamic> _normalizeProfileMap(Map<String, dynamic> data) {
+    return data.map(
+      (key, value) => MapEntry(
+        key,
+        value is Timestamp ? value.toDate().toIso8601String() : value,
+      ),
+    );
   }
 
   UserProfile _mapAuthUser(User user, {String? preferredName}) {
-    final metadata = user.userMetadata ?? const <String, dynamic>{};
-    final rawName = (preferredName ??
-            metadata['name']?.toString() ??
-            metadata['full_name']?.toString() ??
-            '')
-        .trim();
+    final rawName = (preferredName ?? user.displayName ?? '').trim();
     final email = (user.email ?? '').trim();
     final displayName = rawName.isNotEmpty
         ? rawName
         : (email.contains('@') ? email.split('@').first : 'Mahasiswa');
 
     return UserProfile(
-      id: user.id,
+      id: user.uid,
       name: displayName,
       email: email,
-      createdAt: DateTime.tryParse(user.createdAt),
+      createdAt: user.metadata.creationTime,
     );
   }
 
-  UserProfile _mapProfileRow(Map<String, dynamic> row) {
+  UserProfile _mapProfileRow(Map<String, dynamic> row, {String? fallbackId}) {
     return UserProfile(
-      id: row['id'].toString(),
+      id: (row['id'] ?? fallbackId ?? '').toString(),
       name: (row['name'] ?? '').toString(),
       email: (row['email'] ?? '').toString(),
       createdAt: DateTime.tryParse((row['created_at'] ?? '').toString()),
@@ -217,14 +220,15 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 }
 
-/// Repositori fallback ketika variabel `--dart-define` Supabase belum diisi.
+/// Repositori fallback ketika variabel `--dart-define` Firebase belum diisi.
 class UnconfiguredAuthRepository implements AuthRepository {
   const UnconfiguredAuthRepository();
 
   static const AuthFailure _unconfiguredError = AuthFailure(
-    'Konfigurasi Supabase (.env / --dart-define) belum tersedia. '
-    'Jalankan aplikasi dengan SUPABASE_URL dan SUPABASE_ANON_KEY.',
-    code: 'supabase_unconfigured',
+    'Konfigurasi Firebase (.env / --dart-define) belum tersedia. '
+    'Jalankan aplikasi dengan FIREBASE_API_KEY, FIREBASE_APP_ID, '
+    'FIREBASE_MESSAGING_SENDER_ID, dan FIREBASE_PROJECT_ID.',
+    code: 'firebase_unconfigured',
   );
 
   @override
