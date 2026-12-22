@@ -40,6 +40,14 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     }
   }
 
+  Future<void> _submitGoogle() async {
+    final success =
+        await ref.read(authControllerProvider.notifier).signInWithGoogle();
+    if (success && mounted) {
+      context.go('/beranda');
+    }
+  }
+
   Future<void> _showForgotPasswordDialog() async {
     final resetEmailController = TextEditingController(
       text: _emailController.text.trim(),
@@ -226,6 +234,12 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               label: 'Masuk',
               isLoading: authState.isSubmitting,
               onPressed: _submit,
+            ),
+            const SizedBox(height: 12),
+            GoogleAuthButton(
+              label: 'Masuk dengan Google',
+              isLoading: authState.isSubmitting,
+              onPressed: _submitGoogle,
             ),
           ],
         ),

@@ -79,6 +79,19 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<UserProfile?> signInWithGoogle() async {
+    final user = UserProfile(
+      id: 'user-google',
+      name: 'Raka Pratama',
+      email: 'raka@gmail.com',
+      createdAt: DateTime(2026, 11, 1),
+    );
+    _currentUser = user;
+    _controller.add(user);
+    return user;
+  }
+
+  @override
   Future<void> resetPasswordForEmail({required String email}) async {}
 
   @override
@@ -161,6 +174,24 @@ void main() {
       final state = container.read(authControllerProvider);
       expect(state.isAuthenticated, isFalse);
       expect(state.infoMessage, isNotNull);
+    });
+
+    test('signInWithGoogle transitions to authenticated', () async {
+      final repo = FakeAuthRepository();
+      addTearDown(repo.dispose);
+
+      final container = ProviderContainer(
+        overrides: [authRepositoryProvider.overrideWithValue(repo)],
+      );
+      addTearDown(container.dispose);
+
+      final ok =
+          await container.read(authControllerProvider.notifier).signInWithGoogle();
+
+      expect(ok, isTrue);
+      final state = container.read(authControllerProvider);
+      expect(state.isAuthenticated, isTrue);
+      expect(state.user?.email, 'raka@gmail.com');
     });
 
     test('updateProfileName updates authenticated user name', () async {

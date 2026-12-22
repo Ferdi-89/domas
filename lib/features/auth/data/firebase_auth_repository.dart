@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../../core/errors/app_failure.dart';
 import '../domain/auth_repository.dart';
@@ -86,6 +88,53 @@ class FirebaseAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<UserProfile?> signInWithGoogle() async {
+    try {
+      final User user;
+      if (kIsWeb) {
+        // Web: popup Firebase, hindari inisialisasi google_sign_in (DWDS hang).
+        final credential =
+            await _auth.signInWithPopup(GoogleAuthProvider());
+        final signedIn = credential.user;
+        if (signedIn == null) {
+          throw const AuthFailure('Sesi masuk Google tidak valid.');
+        }
+        user = signedIn;
+      } else {
+        // google_sign_in 7.x: initialize() wajib sebelum authenticate();
+        // authentication hanya menyediakan idToken (tanpa accessToken).
+        await GoogleSignIn.instance.initialize();
+        final googleUser = await GoogleSignIn.instance.authenticate();
+        final credential = GoogleAuthProvider.credential(
+          idToken: googleUser.authentication.idToken,
+        );
+        final signedIn = await _auth.signInWithCredential(credential);
+        final current = signedIn.user;
+        if (current == null) {
+          throw const AuthFailure('Sesi masuk Google tidak valid.');
+        }
+        user = current;
+      }
+      return await _ensureProfileRow(user);
+    } on FirebaseAuthException catch (error) {
+      if (error.code == 'popup-closed-by-user' ||
+          error.code == 'cancelled-popup-request') {
+        return null;
+      }
+      throw FailureMapper.fromException(error);
+    } on GoogleSignInException catch (error) {
+      // Dialog dibatalkan pengguna di Android: null = batal tanpa error UI.
+      if (error.code == GoogleSignInExceptionCode.canceled ||
+          error.code == GoogleSignInExceptionCode.interrupted) {
+        return null;
+      }
+      throw FailureMapper.fromException(error);
+    } catch (error) {
+      throw FailureMapper.fromException(error);
+    }
+  }
+
+  @override
   Future<UserProfile?> fetchCurrentProfile() async {
     try {
       final user = _auth.currentUser;
@@ -142,6 +191,11 @@ class FirebaseAuthRepository implements AuthRepository {
   @override
   Future<void> signOut() async {
     try {
+      if (!kIsWeb) {
+        // Web tidak menginisialisasi google_sign_in sehingga signOut di
+        // sana hanya lewat FirebaseAuth (hindari crash uninitialized).
+        await GoogleSignIn.instance.signOut();
+      }
       await _auth.signOut();
     } catch (error) {
       throw FailureMapper.fromException(error);
@@ -260,6 +314,11 @@ class UnconfiguredAuthRepository implements AuthRepository {
 
   @override
   Future<void> resetPasswordForEmail({required String email}) async {
+    throw _unconfiguredError;
+  }
+
+  @override
+  Future<UserProfile?> signInWithGoogle() async {
     throw _unconfiguredError;
   }
 

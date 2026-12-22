@@ -178,6 +178,19 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
               isLoading: authState.isSubmitting,
               onPressed: _submit,
             ),
+            const SizedBox(height: 12),
+            GoogleAuthButton(
+              label: 'Daftar dengan Google',
+              isLoading: authState.isSubmitting,
+              onPressed: () async {
+                final success = await ref
+                    .read(authControllerProvider.notifier)
+                    .signInWithGoogle();
+                if (success && mounted) {
+                  context.go('/beranda');
+                }
+              },
+            ),
           ],
         ),
       ),

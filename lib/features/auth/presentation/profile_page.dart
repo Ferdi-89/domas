@@ -1,7 +1,7 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -84,7 +84,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         (user?.name ?? '').trim().isNotEmpty ? user!.name : 'Pengguna DOMAS';
     final displayEmail =
         (user?.email ?? '').trim().isNotEmpty ? user!.email : '-';
-    final isCloud = AppConfig.isFirebaseConfigured;
+    final isCloud = Firebase.apps.isNotEmpty;
     final registeredText = user?.createdAt != null
         ? 'Terdaftar ${DateFormatter.formatShort(user!.createdAt!.toLocal())}'
         : null;

@@ -10,7 +10,7 @@ Aplikasi manajemen keuangan berbasis mobile dan web untuk mahasiswa: Akun Kas, T
 ## Tech Stack
 - **Framework Utama**: Flutter + Dart (Target Android & Web Adaptive)
 - **State Management & Routing**: `flutter_riverpod` + `go_router`
-- **Database & Auth**: Firebase (`firebase_auth` + `cloud_firestore`, Security Rules pengganti RLS; lihat `firestore.rules`)
+- **Database & Auth**: Firebase project `domas-0110` (`firebase_auth` Email/Password + Google Sign-In, `cloud_firestore`, Security Rules pengganti RLS; lihat `firestore.rules` & `firebase.json`)
 - **UI & Visualisasi**: Stitch Swiss-Brutalist Design System (`google_fonts`, `flutter_svg`, `fl_chart`)
 
 ## Menjalankan Proyek Flutter Secara Lokal
@@ -20,7 +20,17 @@ Aplikasi manajemen keuangan berbasis mobile dan web untuk mahasiswa: Akun Kas, T
    flutter pub get
    ```
 
-2. **Konfigurasi Lingkungan (`.env`)**:
+2. **Registrasi Aplikasi Flutter ke Firebase (`domas-0110`)**:
+   ```bash
+   npm install -g firebase-tools
+   dart pub global activate flutterfire_cli
+   firebase login
+   flutterfire configure --project=domas-0110 --platforms=android,web --android-package-name=id.ac.pnp.inisiator.inisiator --yes
+   firebase deploy --only auth,firestore:rules,firestore:indexes
+   ```
+   Perintah di atas mendaftarkan app Android/Web, membuat `android/app/google-services.json`, men-generate `lib/firebase_options.dart`, mengaktifkan provider Email/Password + Google (lihat blok `auth` di `firebase.json`), dan menerapkan `firestore.rules`/`firestore.indexes.json`. Untuk Google Sign-In di Android, tambahkan SHA-1 debug (`keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android`) di Firebase Console > Project settings > Your apps > Android app. Di Web, pastikan `localhost` ada di Authentication > Settings > Authorized domains.
+
+   Alternatif tanpa `flutterfire configure`, isi konfigurasi dari `--dart-define`:
    Salin `.env.example` ke `.env` dan isi kredensial Firebase Anda (Firebase Console > Project settings > Your apps):
    ```env
    FIREBASE_API_KEY=<your-firebase-api-key>

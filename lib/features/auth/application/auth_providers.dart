@@ -150,6 +150,33 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
+  /// Masuk/daftar dengan Google. Mengembalikan `false` bila dibatalkan
+  /// pengguna (tanpa pesan error) atau gagal (pesan error terisi).
+  Future<bool> signInWithGoogle() async {
+    state = state.copyWith(
+      isSubmitting: true,
+      clearError: true,
+      clearInfo: true,
+    );
+
+    try {
+      final profile = await _repository.signInWithGoogle();
+      if (profile == null) {
+        state = state.copyWith(isSubmitting: false);
+        return false;
+      }
+      state = AuthState.authenticated(profile);
+      return true;
+    } catch (error) {
+      final failure = FailureMapper.fromException(error);
+      state = state.copyWith(
+        isSubmitting: false,
+        errorMessage: failure.message,
+      );
+      return false;
+    }
+  }
+
   Future<SignUpResult?> signUp({
     required String name,
     required String email,

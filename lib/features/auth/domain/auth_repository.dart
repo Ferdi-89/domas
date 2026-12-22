@@ -21,10 +21,14 @@ abstract interface class AuthRepository {
     required String password,
   });
 
-  /// Mengambil atau menyinkronkan profil pengguna aktif dari `public.users`.
+  /// Masuk dengan Google (popup di Web, `google_sign_in` di Android).
+  /// Mengembalikan `null` bila pengguna membatalkan dialog pemilihan akun.
+  Future<UserProfile?> signInWithGoogle();
+
+  /// Mengambil atau menyinkronkan profil pengguna aktif dari `users/{uid}`.
   Future<UserProfile?> fetchCurrentProfile();
 
-  /// Memperbarui nama tampilan pengguna pada `public.users` dan metadata Auth.
+  /// Memperbarui nama tampilan pengguna pada `users/{uid}` dan metadata Auth.
   Future<UserProfile> updateProfileName({required String name});
 
   /// Mengirimkan tautan atur ulang kata sandi ke email pengguna.

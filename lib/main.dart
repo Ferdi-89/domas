@@ -1,7 +1,9 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'app/app.dart';
@@ -13,11 +15,23 @@ Future<void> main() async {
   usePathUrlStrategy();
   await initializeDateFormatting('id_ID');
 
-  if (AppConfig.isFirebaseConfigured) {
-    AppConfig.validateFirebaseConfig();
+  // Inisialisasi Firebase bila konfigurasi tersedia, dari --dart-define
+  // (.env) maupun hasil `flutterfire configure`. Bila belum tersedia,
+  // aplikasi tetap jalan dengan repositori Unconfigured (mode lokal).
+  try {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
+    if (!kIsWeb) {
+      // google_sign_in 7.x wajib initialize() sebelum authenticate().
+      // Di Web sengaja dilewati: sign-in memakai popup FirebaseAuth.
+      await GoogleSignIn.instance.initialize();
+    }
+  } catch (_) {
+    if (AppConfig.isFirebaseConfigured) {
+      AppConfig.validateFirebaseConfig();
+      rethrow;
+    }
   }
 
   runApp(

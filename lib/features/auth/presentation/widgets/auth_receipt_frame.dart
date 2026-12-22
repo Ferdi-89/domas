@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -81,12 +82,12 @@ class AuthReceiptFrame extends StatelessWidget {
                             color: AppColors.onSurfaceVariant,
                           ),
                         ),
-                        if (!AppConfig.isFirebaseConfigured) ...[
+                        if (Firebase.apps.isEmpty) ...[
                           const SizedBox(height: 16),
                           const _AuthBanner(
                             icon: Icons.warning_amber_rounded,
                             message:
-                                'Firebase belum dikonfigurasi. Jalankan dengan --dart-define-from-file=.env agar login/registrasi aktif.',
+                                'Firebase belum dikonfigurasi. Jalankan flutterfire configure atau gunakan --dart-define-from-file=.env agar login/registrasi aktif.',
                             borderColor: AppColors.googleYellow,
                             backgroundColor: AppColors.googleYellowTint,
                             foregroundColor: AppColors.googleYellowDark,
@@ -353,6 +354,59 @@ class AuthTextField extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Tombol Google Sign-In untuk halaman autentikasi DOMAS.
+class GoogleAuthButton extends StatelessWidget {
+  const GoogleAuthButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.isLoading = false,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final bool isLoading;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      height: 48,
+      child: OutlinedButton.icon(
+        onPressed: isLoading ? null : onPressed,
+        style: OutlinedButton.styleFrom(
+          backgroundColor: AppColors.surfaceLowest,
+          foregroundColor: AppColors.onSurface,
+          side: const BorderSide(color: AppColors.border),
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: GoogleFonts.plusJakartaSans(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        icon: isLoading
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : Text(
+                'G',
+                style: GoogleFonts.rubik(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF4285F4),
+                ),
+              ),
+        label: Text(label),
+      ),
     );
   }
 }
