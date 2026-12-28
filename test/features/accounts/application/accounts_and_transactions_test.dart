@@ -349,6 +349,8 @@ class FakeTransactionsRepository implements TransactionsRepository {
     String? description,
     int? accountId,
     int? budgetId,
+    TransactionSource source = TransactionSource.manual,
+    String? referenceId,
   }) async {
     final delta = type == TransactionType.income ? amount : -amount;
     _applyAccountDelta(accountId, delta);
@@ -363,9 +365,21 @@ class FakeTransactionsRepository implements TransactionsRepository {
       amount: amount,
       transactionDate: transactionDate,
       description: description,
+      source: source,
+      referenceId: referenceId,
     );
     store.transactions.insert(0, created);
     return created;
+  }
+
+  @override
+  Future<bool> transactionExistsWithReference({
+    required TransactionSource source,
+    required String referenceId,
+  }) async {
+    return store.transactions.any(
+      (t) => t.source == source && t.referenceId == referenceId,
+    );
   }
 
   @override

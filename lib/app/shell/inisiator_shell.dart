@@ -10,6 +10,7 @@ import '../../core/theme/app_typography.dart';
 import '../../core/utils/formatters.dart';
 import '../../features/auth/application/auth_providers.dart';
 import '../../features/auth/domain/user_profile.dart';
+import '../../features/notifications/application/auto_capture_controller.dart';
 import '../../features/transactions/presentation/widgets/transaction_drawer.dart';
 import 'notifications_button.dart';
 
@@ -103,6 +104,9 @@ class InisiatorShell extends ConsumerWidget {
     final isDesktop = width >= AppSpacing.desktopBreakpoint;
     final period = ref.watch(ledgerPeriodProvider);
     final user = ref.watch(authControllerProvider.select((s) => s.user));
+    // Mengaktifkan auto-catat notifikasi Android selama shell aktif:
+    // memasang live listener dan mengantrekan drain saat app resume.
+    ref.watch(autoCaptureControllerProvider);
 
     void handleQuickRecord() {
       if (onQuickRecordTransaction != null) {

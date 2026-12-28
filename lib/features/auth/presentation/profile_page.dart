@@ -6,6 +6,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../notifications/application/auto_capture_controller.dart';
+import '../../notifications/presentation/auto_capture_sheet.dart';
 import '../application/auth_providers.dart';
 import '../domain/auth_validators.dart';
 
@@ -69,6 +71,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authControllerProvider);
+    final autoCaptureSupported = ref.watch(
+      autoCaptureControllerProvider.select((s) => s.isSupported),
+    );
     final user = authState.user;
 
     if (user != null && _seededUserId != user.id) {
@@ -401,7 +406,65 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
               ),
               const SizedBox(height: 20),
 
-              // 4. Sesi & Akun Card (Sign Out)
+              // 4. Auto-Catat Notifikasi Card (khusus Android)
+              if (autoCaptureSupported) ...[
+                Material(
+                  color: AppColors.surfaceLowest,
+                  borderRadius: AppBorders.cardRadius,
+                  child: InkWell(
+                    borderRadius: AppBorders.cardRadius,
+                    onTap: () => showAutoCaptureSheet(context),
+                    child: Container(
+                      padding:
+                          EdgeInsets.all(isTabletOrDesktop ? 24 : 16),
+                      decoration: BoxDecoration(
+                        borderRadius: AppBorders.cardRadius,
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: AppColors.tintBlue,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(
+                              Icons.notifications_active_outlined,
+                              size: 18,
+                              color: AppColors.onSurface,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Auto-Catat Notifikasi',
+                                  style: AppTypography.titleSm(),
+                                ),
+                                Text(
+                                  'Catat transaksi otomatis dari notifikasi BRImo, GoPay, DANA, dan ShopeePay.',
+                                  style: AppTypography.bodySm(),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(
+                            Icons.chevron_right_rounded,
+                            color: AppColors.onSurfaceVariant,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+              ],
+
+              // 5. Sesi & Akun Card (Sign Out)
               Container(
                 padding: EdgeInsets.all(isTabletOrDesktop ? 24 : 16),
                 decoration: BoxDecoration(

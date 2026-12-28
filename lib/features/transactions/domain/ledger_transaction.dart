@@ -21,7 +21,8 @@ enum TransactionSource {
   manual('manual', 'MANUAL'),
   shoppingList('shopping_list', 'BELANJA'),
   splitBill('split_bill', 'SPLIT BILL'),
-  subscription('subscription', 'LANGGANAN');
+  subscription('subscription', 'LANGGANAN'),
+  notification('notification', 'NOTIFIKASI');
 
   const TransactionSource(this.dbValue, this.badgeLabel);
 

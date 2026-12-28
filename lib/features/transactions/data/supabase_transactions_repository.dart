@@ -148,6 +148,8 @@ class SupabaseTransactionsRepository implements TransactionsRepository {
     String? description,
     int? accountId,
     int? budgetId,
+    TransactionSource source = TransactionSource.manual,
+    String? referenceId,
   }) async {
     final effectiveBudgetId = type == TransactionType.expense ? budgetId : null;
     final trimmedDesc =
@@ -159,8 +161,8 @@ class SupabaseTransactionsRepository implements TransactionsRepository {
       'p_transaction_date': _formatDateOnly(transactionDate),
       'p_description': trimmedDesc,
       'p_account_id': accountId,
-      'p_source': 'manual',
-      'p_reference_id': null,
+      'p_source': source.dbValue,
+      'p_reference_id': referenceId,
     };
 
     try {
@@ -204,6 +206,25 @@ class SupabaseTransactionsRepository implements TransactionsRepository {
         }
       }
       throw FailureMapper.fromException(error);
+    } catch (error) {
+      throw FailureMapper.fromException(error);
+    }
+  }
+
+  @override
+  Future<bool> transactionExistsWithReference({
+    required TransactionSource source,
+    required String referenceId,
+  }) async {
+    try {
+      // RLS membatasi hasil ke transaksi milik pengguna saat ini.
+      final rows = await _client
+          .from('transactions')
+          .select('id')
+          .eq('source', source.dbValue)
+          .eq('reference_id', referenceId)
+          .limit(1);
+      return rows.isNotEmpty;
     } catch (error) {
       throw FailureMapper.fromException(error);
     }
@@ -345,9 +366,18 @@ class UnconfiguredTransactionsRepository implements TransactionsRepository {
     String? description,
     int? accountId,
     int? budgetId,
+    TransactionSource source = TransactionSource.manual,
+    String? referenceId,
   }) async {
     throw const AuthFailure('Konfigurasi Supabase belum aktif.');
   }
+
+  @override
+  Future<bool> transactionExistsWithReference({
+    required TransactionSource source,
+    required String referenceId,
+  }) async =>
+      false;
 
   @override
   Future<LedgerTransaction> updateTransaction({
