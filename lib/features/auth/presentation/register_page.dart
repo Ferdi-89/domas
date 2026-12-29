@@ -45,8 +45,6 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
 
     if (result.requiresEmailConfirmation) {
       context.go('/login');
-    } else if (result.profile != null) {
-      context.go('/beranda');
     }
   }
 

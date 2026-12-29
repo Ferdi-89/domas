@@ -1,3 +1,5 @@
+import '../../friends/social.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,7 +17,10 @@ import '../domain/split_bills_repository.dart';
 
 /// Membuka Floating Right-Side Drawer (desktop/tablet) atau Bottom Sheet (mobile)
 /// untuk membuat Split Bill baru sesuai `tambah_split_bill.html`.
-Future<bool> showSplitBillFormDialog(BuildContext context, WidgetRef ref) async {
+Future<bool> showSplitBillFormDialog(
+  BuildContext context,
+  WidgetRef ref,
+) async {
   final width = MediaQuery.sizeOf(context).width;
   if (width >= AppSpacing.tabletBreakpoint) {
     final saved = await showGeneralDialog<bool>(
@@ -58,15 +63,16 @@ Future<bool> showSplitBillFormDialog(BuildContext context, WidgetRef ref) async 
         );
       },
       transitionBuilder: (context, animation, _, child) {
-        final offsetAnimation = Tween<Offset>(
-          begin: const Offset(1.0, 0.0),
-          end: Offset.zero,
-        ).animate(
-          CurvedAnimation(
-            parent: animation,
-            curve: const Cubic(0.2, 0, 0, 1),
-          ),
-        );
+        final offsetAnimation =
+            Tween<Offset>(
+              begin: const Offset(1.0, 0.0),
+              end: Offset.zero,
+            ).animate(
+              CurvedAnimation(
+                parent: animation,
+                curve: const Cubic(0.2, 0, 0, 1),
+              ),
+            );
         return SlideTransition(position: offsetAnimation, child: child);
       },
     );
@@ -96,13 +102,14 @@ class _EditableMember {
     required String name,
     String phone = '',
     this.isOwner = false,
-  })  : nameController = TextEditingController(text: name),
-        phoneController = TextEditingController(text: phone);
+  }) : nameController = TextEditingController(text: name),
+       phoneController = TextEditingController(text: phone);
 
   final String key;
   final bool isOwner;
   final TextEditingController nameController;
   final TextEditingController phoneController;
+  String? friendId;
   bool _disposed = false;
 
   void dispose() {
@@ -120,10 +127,10 @@ class _EditableItem {
     String price = '',
     String quantity = '1',
     Set<String>? assignedKeys,
-  })  : nameController = TextEditingController(text: name),
-        priceController = TextEditingController(text: price),
-        quantityController = TextEditingController(text: quantity),
-        assignedMemberKeys = assignedKeys ?? <String>{};
+  }) : nameController = TextEditingController(text: name),
+       priceController = TextEditingController(text: price),
+       quantityController = TextEditingController(text: quantity),
+       assignedMemberKeys = assignedKeys ?? <String>{};
 
   final String key;
   final TextEditingController nameController;
@@ -184,10 +191,7 @@ class _SplitBillDrawerBodyState extends ConsumerState<_SplitBillDrawerBody> {
     ]);
 
     _items.add(
-      _EditableItem(
-        key: 'i_${_seq++}',
-        assignedKeys: <String>{ownerKey},
-      ),
+      _EditableItem(key: 'i_${_seq++}', assignedKeys: <String>{ownerKey}),
     );
 
     final activeAccounts = ref
@@ -310,8 +314,7 @@ class _SplitBillDrawerBodyState extends ConsumerState<_SplitBillDrawerBody> {
         .map((e) {
           final unitPrice =
               double.tryParse(e.value.priceController.text.trim()) ?? 0;
-          final qty =
-              int.tryParse(e.value.quantityController.text.trim()) ?? 1;
+          final qty = int.tryParse(e.value.quantityController.text.trim()) ?? 1;
           final selected = e.value.assignedMemberKeys.isEmpty
               ? memberInputs.map((m) => m.key)
               : e.value.assignedMemberKeys;
@@ -384,6 +387,7 @@ class _SplitBillDrawerBodyState extends ConsumerState<_SplitBillDrawerBody> {
           (m) => CalculationMemberInput(
             key: m.key,
             name: m.nameController.text.trim(),
+            friendId: m.friendId,
             phoneNumber: m.phoneController.text.trim(),
             isOwner: m.isOwner,
           ),
@@ -402,9 +406,7 @@ class _SplitBillDrawerBodyState extends ConsumerState<_SplitBillDrawerBody> {
             name: item.nameController.text.trim(),
             unitPrice: unitPrice,
             quantity: qty <= 0 ? 1 : qty,
-            memberWeights: <String, double>{
-              for (final k in assigned) k: 1.0,
-            },
+            memberWeights: <String, double>{for (final k in assigned) k: 1.0},
           );
         })
         .toList(growable: false);
@@ -429,7 +431,7 @@ class _SplitBillDrawerBodyState extends ConsumerState<_SplitBillDrawerBody> {
       setState(() {
         _localError =
             ref.read(splitBillsControllerProvider).errorMessage ??
-                'Gagal menyimpan split bill.';
+            'Gagal menyimpan split bill.';
       });
     }
   }
@@ -474,7 +476,9 @@ class _SplitBillDrawerBodyState extends ConsumerState<_SplitBillDrawerBody> {
           // Header (56px mobile / 64px desktop)
           Container(
             height: isCompactMobile ? 56 : 64,
-            padding: EdgeInsets.symmetric(horizontal: isCompactMobile ? 16 : 20),
+            padding: EdgeInsets.symmetric(
+              horizontal: isCompactMobile ? 16 : 20,
+            ),
             decoration: const BoxDecoration(
               color: AppColors.surfaceLowest,
               border: Border(bottom: BorderSide(color: AppColors.border)),
@@ -581,7 +585,9 @@ class _SplitBillDrawerBodyState extends ConsumerState<_SplitBillDrawerBody> {
                       DropdownButtonFormField<int?>(
                         initialValue: _selectedAccountId,
                         isExpanded: true,
-                        decoration: InputDecoration(fillColor: AppColors.surface),
+                        decoration: InputDecoration(
+                          fillColor: AppColors.surface,
+                        ),
                         items: [
                           const DropdownMenuItem<int?>(
                             value: null,
@@ -632,6 +638,32 @@ class _SplitBillDrawerBodyState extends ConsumerState<_SplitBillDrawerBody> {
                     const SizedBox(height: 20),
 
                     // Peserta section
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        icon: const Icon(Icons.person_add_alt),
+                        label: const Text('Pilih teman DOMAS'),
+                        onPressed: () async {
+                          final p = await pickFriend(
+                            context,
+                            ref,
+                            _members.map((m) => m.friendId).toSet(),
+                          );
+                          if (!mounted || p == null) return;
+                          final label = '@${p['handle']}';
+                          if (_members.length == 2 &&
+                              _members.last.nameController.text == 'Teman 1' &&
+                              _members.last.phoneController.text.isEmpty) {
+                            _members.last.nameController.text = label;
+                          } else {
+                            _addMember(customName: label);
+                          }
+                          setState(
+                            () => _members.last.friendId = p['peer'] as String,
+                          );
+                        },
+                      ),
+                    ),
                     Wrap(
                       spacing: 8,
                       runSpacing: 4,
@@ -704,6 +736,7 @@ class _SplitBillDrawerBodyState extends ConsumerState<_SplitBillDrawerBody> {
                               flex: 3,
                               child: TextField(
                                 controller: member.nameController,
+                                readOnly: member.friendId != null,
                                 style: AppTypography.bodySm(
                                   color: AppColors.onSurface,
                                 ),
@@ -926,9 +959,8 @@ class _SplitBillDrawerBodyState extends ConsumerState<_SplitBillDrawerBody> {
                                 ..._members.map((member) {
                                   final isSelected = item.assignedMemberKeys
                                       .contains(member.key);
-                                  final label = member.nameController.text
-                                          .trim()
-                                          .isEmpty
+                                  final label =
+                                      member.nameController.text.trim().isEmpty
                                       ? 'Peserta'
                                       : member.nameController.text.trim();
                                   return _BuyerChip(
@@ -944,11 +976,13 @@ class _SplitBillDrawerBodyState extends ConsumerState<_SplitBillDrawerBody> {
                                         } else if (isSelected &&
                                             item.assignedMemberKeys.length >
                                                 1) {
-                                          item.assignedMemberKeys
-                                              .remove(member.key);
+                                          item.assignedMemberKeys.remove(
+                                            member.key,
+                                          );
                                         } else {
-                                          item.assignedMemberKeys
-                                              .add(member.key);
+                                          item.assignedMemberKeys.add(
+                                            member.key,
+                                          );
                                         }
                                       });
                                     },
@@ -969,8 +1003,8 @@ class _SplitBillDrawerBodyState extends ConsumerState<_SplitBillDrawerBody> {
                                           );
                                         }
                                       } else {
-                                        final keepKey = item
-                                                .assignedMemberKeys.isNotEmpty
+                                        final keepKey =
+                                            item.assignedMemberKeys.isNotEmpty
                                             ? item.assignedMemberKeys.first
                                             : _members.first.key;
                                         item.assignedMemberKeys
@@ -995,8 +1029,10 @@ class _SplitBillDrawerBodyState extends ConsumerState<_SplitBillDrawerBody> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Pajak & Layanan',
-                                  style: AppTypography.labelMd()),
+                              Text(
+                                'Pajak & Layanan',
+                                style: AppTypography.labelMd(),
+                              ),
                               const SizedBox(height: 6),
                               TextFormField(
                                 controller: _taxController,
@@ -1019,8 +1055,10 @@ class _SplitBillDrawerBodyState extends ConsumerState<_SplitBillDrawerBody> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Diskon / Promo',
-                                  style: AppTypography.labelMd()),
+                              Text(
+                                'Diskon / Promo',
+                                style: AppTypography.labelMd(),
+                              ),
                               const SizedBox(height: 6),
                               TextFormField(
                                 controller: _discountController,
@@ -1063,7 +1101,9 @@ class _SplitBillDrawerBodyState extends ConsumerState<_SplitBillDrawerBody> {
                               ),
                               const SizedBox(width: 8),
                               Text(
-                                CurrencyFormatter.formatIdr(preview.totalAmount),
+                                CurrencyFormatter.formatIdr(
+                                  preview.totalAmount,
+                                ),
                                 style: AppTypography.headlineSm(),
                               ),
                             ],
@@ -1083,7 +1123,8 @@ class _SplitBillDrawerBodyState extends ConsumerState<_SplitBillDrawerBody> {
                                 : m.nameController.text.trim();
                             final itemSub = share?.itemSubtotal ?? 0;
                             final hasTaxOrDisc =
-                                preview.taxAmount > 0 || preview.discountAmount > 0;
+                                preview.taxAmount > 0 ||
+                                preview.discountAmount > 0;
                             return Padding(
                               padding: const EdgeInsets.symmetric(vertical: 3),
                               child: Row(
@@ -1170,10 +1211,7 @@ class _SplitBillDrawerBodyState extends ConsumerState<_SplitBillDrawerBody> {
                         : const Icon(Icons.check, size: 18),
                     label: const FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Text(
-                        'Simpan Split Bill',
-                        maxLines: 1,
-                      ),
+                      child: Text('Simpan Split Bill', maxLines: 1),
                     ),
                   ),
                 ),

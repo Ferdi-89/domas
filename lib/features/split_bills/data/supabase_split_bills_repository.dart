@@ -114,7 +114,8 @@ class SupabaseSplitBillsRepository implements SplitBillsRepository {
               bill: bill,
               members: membersByBill[bill.id] ?? const <SplitBillMember>[],
               items: itemsByBill[bill.id] ?? const <SplitBillItem>[],
-              assignments: assignmentsByBill[bill.id] ??
+              assignments:
+                  assignmentsByBill[bill.id] ??
                   const <SplitBillItemAssignment>[],
             ),
           )
@@ -155,23 +156,29 @@ class SupabaseSplitBillsRepository implements SplitBillsRepository {
       createdBillId = bill.id;
       final nowIso = DateTime.now().toUtc().toIso8601String();
 
-      final memberPayloads = input.members.map((member) {
-        final share = calculation.memberShares[member.key];
-        final normalizedPhone =
-            WhatsAppBillingHelper.normalizeIndonesianPhone(member.phoneNumber);
-        final rawPhone = member.phoneNumber?.trim();
-        final phoneToSave = normalizedPhone ??
-            (rawPhone == null || rawPhone.isEmpty ? null : rawPhone);
+      final memberPayloads = input.members
+          .map((member) {
+            final share = calculation.memberShares[member.key];
+            final normalizedPhone =
+                WhatsAppBillingHelper.normalizeIndonesianPhone(
+                  member.phoneNumber,
+                );
+            final rawPhone = member.phoneNumber?.trim();
+            final phoneToSave =
+                normalizedPhone ??
+                (rawPhone == null || rawPhone.isEmpty ? null : rawPhone);
 
-        return <String, dynamic>{
-          'split_bill_id': bill.id,
-          'name': member.name.trim(),
-          'phone_number': ?phoneToSave,
-          'amount_owed': share?.amountOwed ?? 0,
-          'is_paid': member.isOwner,
-          if (member.isOwner) 'paid_at': nowIso,
-        };
-      }).toList(growable: false);
+            return <String, dynamic>{
+              'split_bill_id': bill.id,
+              'name': member.name.trim(),
+              'phone_number': ?phoneToSave,
+              'friend_id': ?member.friendId,
+              'amount_owed': share?.amountOwed ?? 0,
+              'is_paid': member.isOwner,
+              if (member.isOwner) 'paid_at': nowIso,
+            };
+          })
+          .toList(growable: false);
 
       final insertedMemberRows = await _client
           .from('split_bill_members')
@@ -185,7 +192,11 @@ class SupabaseSplitBillsRepository implements SplitBillsRepository {
           .toList(growable: false);
 
       final memberIdByKey = <String, int>{};
-      for (var i = 0; i < input.members.length && i < insertedMembers.length; i++) {
+      for (
+        var i = 0;
+        i < input.members.length && i < insertedMembers.length;
+        i++
+      ) {
         memberIdByKey[input.members[i].key] = insertedMembers[i].id;
       }
 
@@ -216,10 +227,15 @@ class SupabaseSplitBillsRepository implements SplitBillsRepository {
         );
 
         final assignmentPayloads = <Map<String, dynamic>>[];
-        for (var i = 0; i < input.items.length && i < insertedItems.length; i++) {
+        for (
+          var i = 0;
+          i < input.items.length && i < insertedItems.length;
+          i++
+        ) {
           final itemInput = input.items[i];
           final createdItem = insertedItems[i];
-          final ratios = calculation.normalizedItemRatios[itemInput.key] ??
+          final ratios =
+              calculation.normalizedItemRatios[itemInput.key] ??
               const <String, double>{};
           for (final entry in ratios.entries) {
             final memberId = memberIdByKey[entry.key];
@@ -272,10 +288,13 @@ class SupabaseSplitBillsRepository implements SplitBillsRepository {
     required bool isPaid,
   }) async {
     try {
-      await _client.from('split_bill_members').update(<String, dynamic>{
-        'is_paid': isPaid,
-        'paid_at': isPaid ? DateTime.now().toUtc().toIso8601String() : null,
-      }).eq('id', memberId);
+      await _client
+          .from('split_bill_members')
+          .update(<String, dynamic>{
+            'is_paid': isPaid,
+            'paid_at': isPaid ? DateTime.now().toUtc().toIso8601String() : null,
+          })
+          .eq('id', memberId);
     } catch (error) {
       throw FailureMapper.fromException(error);
     }
@@ -319,10 +338,7 @@ class SupabaseSplitBillsRepository implements SplitBillsRepository {
       }
 
       final bill = await _fetchSingleBill(splitBillId);
-      return CompleteSplitBillResult(
-        alreadySettled: false,
-        bill: bill,
-      );
+      return CompleteSplitBillResult(alreadySettled: false, bill: bill);
     } catch (error) {
       throw FailureMapper.fromException(error);
     }
@@ -366,10 +382,7 @@ class UnconfiguredSplitBillsRepository implements SplitBillsRepository {
   }
 
   @override
-  Future<void> toggleMemberPaid({
-    required int memberId,
-    required bool isPaid,
-  }) {
+  Future<void> toggleMemberPaid({required int memberId, required bool isPaid}) {
     throw StateError('Supabase belum dikonfigurasi.');
   }
 

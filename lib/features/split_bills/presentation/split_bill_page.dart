@@ -1,3 +1,5 @@
+import '../../friends/social.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -176,10 +178,7 @@ class _SplitBillPageState extends ConsumerState<SplitBillPage> {
       return;
     }
 
-    final launched = await launchUrl(
-      uri,
-      mode: LaunchMode.externalApplication,
-    );
+    final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!launched && mounted) {
       try {
         await Clipboard.setData(ClipboardData(text: message));
@@ -196,8 +195,9 @@ class _SplitBillPageState extends ConsumerState<SplitBillPage> {
   }
 
   Future<void> _handleCardWhatsAppAction(SplitBillBundle bundle) async {
-    final unpaidMembers =
-        bundle.members.where((m) => !m.isPaid).toList(growable: false);
+    final unpaidMembers = bundle.members
+        .where((m) => !m.isPaid)
+        .toList(growable: false);
     if (unpaidMembers.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Semua peserta sudah melunasi tagihan.')),
@@ -234,10 +234,7 @@ class _SplitBillPageState extends ConsumerState<SplitBillPage> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Flexible(
-                        child: Text(
-                          m.name,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                        child: Text(m.name, overflow: TextOverflow.ellipsis),
                       ),
                       const SizedBox(width: 8),
                       Text(
@@ -304,7 +301,8 @@ class _SplitBillPageState extends ConsumerState<SplitBillPage> {
         .where((c) => c.type == TransactionType.income)
         .toList(growable: false);
 
-    int? selectedCategoryId = incomeCategories
+    int? selectedCategoryId =
+        incomeCategories
             .where((c) => c.name.toLowerCase().contains('patungan'))
             .firstOrNull
             ?.id ??
@@ -438,7 +436,9 @@ class _SplitBillPageState extends ConsumerState<SplitBillPage> {
     );
 
     if (confirmed == true) {
-      await ref.read(splitBillsControllerProvider.notifier).completeSplitBill(
+      await ref
+          .read(splitBillsControllerProvider.notifier)
+          .completeSplitBill(
             splitBillId: bundle.bill.id,
             categoryId: selectedCategoryId,
             accountId: selectedAccountId,
@@ -485,8 +485,7 @@ class _SplitBillPageState extends ConsumerState<SplitBillPage> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(splitBillsControllerProvider);
-    final userName =
-        ref.watch(authControllerProvider).user?.name ?? 'Kamu';
+    final userName = ref.watch(authControllerProvider).user?.name ?? 'Kamu';
     final width = MediaQuery.sizeOf(context).width;
     final isDesktop = width >= AppSpacing.desktopBreakpoint;
     final isTabletOrDesktop = width >= AppSpacing.tabletBreakpoint;
@@ -610,14 +609,18 @@ class _SplitBillPageState extends ConsumerState<SplitBillPage> {
                   children: [
                     Text(
                       'Total Piutang',
-                      style: AppTypography.labelSm(color: AppColors.onTintYellow),
+                      style: AppTypography.labelSm(
+                        color: AppColors.onTintYellow,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
                       child: Text(
-                        CurrencyFormatter.formatIdr(state.totalUnpaidReceivable),
+                        CurrencyFormatter.formatIdr(
+                          state.totalUnpaidReceivable,
+                        ),
                         style: AppTypography.titleLg(),
                       ),
                     ),
@@ -713,14 +716,18 @@ class _SplitBillPageState extends ConsumerState<SplitBillPage> {
                   children: [
                     Text(
                       'Total Piutang',
-                      style: AppTypography.labelMd(color: AppColors.onTintYellow),
+                      style: AppTypography.labelMd(
+                        color: AppColors.onTintYellow,
+                      ),
                     ),
                     const SizedBox(height: 2),
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
                       child: Text(
-                        CurrencyFormatter.formatIdr(state.totalUnpaidReceivable),
+                        CurrencyFormatter.formatIdr(
+                          state.totalUnpaidReceivable,
+                        ),
                         style: AppTypography.headlineMd(),
                       ),
                     ),
@@ -886,10 +893,7 @@ class _SplitBillPageState extends ConsumerState<SplitBillPage> {
       runSpacing: 12,
       alignment: WrapAlignment.spaceBetween,
       crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        filterTabs,
-        createBtn,
-      ],
+      children: [filterTabs, createBtn],
     );
   }
 
@@ -1074,41 +1078,54 @@ class _SplitBillPageState extends ConsumerState<SplitBillPage> {
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: bundle.members.map((m) {
-                return Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(9999),
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: m.isPaid
-                              ? AppColors.googleGreen
-                              : AppColors.googleRed,
-                          shape: BoxShape.circle,
-                        ),
+              children: bundle.members
+                  .map((m) {
+                    return Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
                       ),
-                      const SizedBox(width: 6),
-                      Text(m.name, style: AppTypography.labelMd()),
-                    ],
-                  ),
-                );
-              }).toList(growable: false),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(9999),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: m.isPaid
+                                  ? AppColors.googleGreen
+                                  : AppColors.googleRed,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(m.name, style: AppTypography.labelMd()),
+                        ],
+                      ),
+                    );
+                  })
+                  .toList(growable: false),
             ),
             const SizedBox(height: 14),
             const Divider(height: 1, color: AppColors.border),
             const SizedBox(height: 12),
 
+            if (!isDone)
+              TextButton.icon(
+                icon: const Icon(Icons.notifications_active_outlined),
+                label: const Text('Ingatkan di DOMAS'),
+                onPressed: () async {
+                  await remind(context, ref, bill.id, bundle.members);
+                  if (mounted) {
+                    await ref.read(splitBillsControllerProvider.notifier).refresh();
+                  }
+                },
+              ),
             // Quick Action Row
             Wrap(
               spacing: 8,
@@ -1302,9 +1319,12 @@ class _SplitBillPageState extends ConsumerState<SplitBillPage> {
               final assigneeNames = assigns.isEmpty
                   ? bundle.members.map((m) => m.name).toList()
                   : assigns
-                      .map((a) =>
-                          membersById[a.splitBillMemberId]?.name ?? 'Peserta')
-                      .toList();
+                        .map(
+                          (a) =>
+                              membersById[a.splitBillMemberId]?.name ??
+                              'Peserta',
+                        )
+                        .toList();
 
               return Container(
                 margin: const EdgeInsets.only(bottom: 8),
@@ -1329,24 +1349,26 @@ class _SplitBillPageState extends ConsumerState<SplitBillPage> {
                           Wrap(
                             spacing: 4,
                             runSpacing: 4,
-                            children: assigneeNames.map((name) {
-                              return Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.tintBlue,
-                                  borderRadius: BorderRadius.circular(9999),
-                                ),
-                                child: Text(
-                                  name,
-                                  style: AppTypography.labelSm(
-                                    color: AppColors.onTintBlue,
-                                  ),
-                                ),
-                              );
-                            }).toList(growable: false),
+                            children: assigneeNames
+                                .map((name) {
+                                  return Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.tintBlue,
+                                      borderRadius: BorderRadius.circular(9999),
+                                    ),
+                                    child: Text(
+                                      name,
+                                      style: AppTypography.labelSm(
+                                        color: AppColors.onTintBlue,
+                                      ),
+                                    ),
+                                  );
+                                })
+                                .toList(growable: false),
                           ),
                         ],
                       ),
@@ -1573,12 +1595,14 @@ class _SplitBillPageState extends ConsumerState<SplitBillPage> {
                                   onTap: state.isSubmitting
                                       ? null
                                       : () => ref
-                                          .read(splitBillsControllerProvider
-                                              .notifier)
-                                          .toggleMemberPaid(
-                                            member: member,
-                                            isPaid: !member.isPaid,
-                                          ),
+                                            .read(
+                                              splitBillsControllerProvider
+                                                  .notifier,
+                                            )
+                                            .toggleMemberPaid(
+                                              member: member,
+                                              isPaid: !member.isPaid,
+                                            ),
                                   borderRadius: BorderRadius.circular(9999),
                                   child: Container(
                                     padding: const EdgeInsets.symmetric(
@@ -1592,7 +1616,9 @@ class _SplitBillPageState extends ConsumerState<SplitBillPage> {
                                       ),
                                     ),
                                     child: Text(
-                                      member.isPaid ? 'Lunas ✓' : 'Tandai Lunas',
+                                      member.isPaid
+                                          ? 'Lunas ✓'
+                                          : 'Tandai Lunas',
                                       style: AppTypography.labelMd(
                                         color: AppColors.onTintGreen,
                                       ),
@@ -1764,10 +1790,7 @@ class _BreakdownLine extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Expanded(
-          child: Text(
-            label,
-            style: AppTypography.bodySm(color: color),
-          ),
+          child: Text(label, style: AppTypography.bodySm(color: color)),
         ),
         const SizedBox(width: 8),
         Text(

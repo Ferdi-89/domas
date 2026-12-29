@@ -8,12 +8,14 @@ class CalculationMemberInput {
     required this.key,
     required this.name,
     this.phoneNumber,
+    this.friendId,
     this.isOwner = false,
   });
 
   final String key;
   final String name;
   final String? phoneNumber;
+  final String? friendId;
   final bool isOwner;
 }
 
@@ -118,13 +120,11 @@ class BillCalculationService {
     }
 
     final ownerKey = members
-        .firstWhere(
-          (m) => m.isOwner,
-          orElse: () => members.first,
-        )
+        .firstWhere((m) => m.isOwner, orElse: () => members.first)
         .key;
 
-    final hasFractionalInput = _hasSubRupiahDecimals(taxAmount) ||
+    final hasFractionalInput =
+        _hasSubRupiahDecimals(taxAmount) ||
         _hasSubRupiahDecimals(discountAmount) ||
         items.any((item) => _hasSubRupiahDecimals(item.unitPrice));
     final scaleFactor = hasFractionalInput ? 100.0 : 1.0;
@@ -164,7 +164,7 @@ class BillCalculationService {
       for (final entry in normalized.exactRatios.entries) {
         rawMemberItemSubtotals[entry.key] =
             (rawMemberItemSubtotals[entry.key] ?? 0.0) +
-                (lineTotal * entry.value);
+            (lineTotal * entry.value);
       }
     }
 
@@ -214,10 +214,11 @@ class BillCalculationService {
     if (ownerAmount < 0) {
       // Jaga invarian non-negatif bila diskon besar + pembulatan ke atas mendorong non-owner > totalAmount.
       final step = 1.0 / scaleFactor;
-      final nonOwnersByAmount = memberKeys
-          .where((k) => k != ownerKey && (roundedAmounts[k] ?? 0) > 0)
-          .toList()
-        ..sort((a, b) => roundedAmounts[b]!.compareTo(roundedAmounts[a]!));
+      final nonOwnersByAmount =
+          memberKeys
+              .where((k) => k != ownerKey && (roundedAmounts[k] ?? 0) > 0)
+              .toList()
+            ..sort((a, b) => roundedAmounts[b]!.compareTo(roundedAmounts[a]!));
 
       var guard = 0;
       while (ownerAmount < -1e-9 &&
@@ -277,7 +278,8 @@ class BillCalculationService {
   static ({
     Map<String, double> exactRatios,
     Map<String, double> roundedDbRatios,
-  }) _normalizeWeights(
+  })
+  _normalizeWeights(
     Map<String, double> rawWeights, {
     required List<String> allMemberKeys,
     required String ownerKey,
@@ -314,10 +316,7 @@ class BillCalculationService {
       }
     }
 
-    final anchorRatio = math.max(
-      0.0001,
-      _roundRatio(1.0 - othersRatioSum),
-    );
+    final anchorRatio = math.max(0.0001, _roundRatio(1.0 - othersRatioSum));
     rounded[anchorKey] = anchorRatio;
     return (exactRatios: exact, roundedDbRatios: rounded);
   }
@@ -328,7 +327,8 @@ class BillCalculationService {
   static double _roundByScale(double value, double scaleFactor) =>
       (value * scaleFactor).roundToDouble() / scaleFactor;
 
-  static double _roundRatio(double value) => (value * 10000).roundToDouble() / 10000;
+  static double _roundRatio(double value) =>
+      (value * 10000).roundToDouble() / 10000;
 }
 
 /// Utilitas normalisasi nomor WhatsApp Indonesia & generator tautan `wa.me` (`UC-26`).
@@ -411,10 +411,8 @@ class WhatsAppBillingHelper {
       paymentInfo: paymentInfo,
     );
 
-    return Uri.https(
-      'wa.me',
-      '/$normalized',
-      <String, String>{'text': message},
-    );
+    return Uri.https('wa.me', '/$normalized', <String, String>{
+      'text': message,
+    });
   }
 }

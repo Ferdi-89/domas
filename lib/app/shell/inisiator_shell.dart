@@ -118,8 +118,7 @@ class InisiatorShell extends ConsumerWidget {
 
     void prevMonth() =>
         ref.read(ledgerPeriodProvider.notifier).goToPreviousMonth();
-    void nextMonth() =>
-        ref.read(ledgerPeriodProvider.notifier).goToNextMonth();
+    void nextMonth() => ref.read(ledgerPeriodProvider.notifier).goToNextMonth();
     void selectPeriod(int year, int month) =>
         ref.read(ledgerPeriodProvider.notifier).setPeriod(year, month);
 
@@ -198,6 +197,8 @@ class InisiatorShell extends ConsumerWidget {
 
   String _titleForPath(String path) {
     if (path == '/langganan') return 'Langganan';
+    if (path.startsWith('/teman')) return 'Teman';
+    if (path.startsWith('/pengingat')) return 'Rincian tagihan';
     if (path == '/profil') return 'Profil';
     for (final item in kInisiatorDestinations) {
       if (item.routePath == path) return item.shortLabel;
@@ -207,11 +208,7 @@ class InisiatorShell extends ConsumerWidget {
 }
 
 class _BrandLogo extends StatelessWidget {
-  const _BrandLogo({
-    required this.onTap,
-    this.compact = false,
-    this.subtitle,
-  });
+  const _BrandLogo({required this.onTap, this.compact = false, this.subtitle});
 
   final VoidCallback onTap;
   final bool compact;
@@ -293,10 +290,12 @@ class _DesktopSidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final displayName =
-        (user?.name ?? '').trim().isNotEmpty ? user!.name : 'Pengguna DOMAS';
-    final displaySubtitle =
-        (user?.email ?? '').trim().isNotEmpty ? user!.email : 'Akun Mahasiswa';
+    final displayName = (user?.name ?? '').trim().isNotEmpty
+        ? user!.name
+        : 'Pengguna DOMAS';
+    final displaySubtitle = (user?.email ?? '').trim().isNotEmpty
+        ? user!.email
+        : 'Akun Mahasiswa';
     final initials = user?.initials ?? 'DM';
 
     return Container(
@@ -356,7 +355,9 @@ class _DesktopSidebar extends StatelessWidget {
                       alignment: Alignment.center,
                       child: Text(
                         initials,
-                        style: AppTypography.labelMd(color: AppColors.onTintBlue),
+                        style: AppTypography.labelMd(
+                          color: AppColors.onTintBlue,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -392,8 +393,10 @@ class _DesktopSidebar extends StatelessWidget {
               onTap: onSignOut,
               borderRadius: AppBorders.controlRadius,
               child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
                 child: Row(
                   children: [
                     const Icon(
@@ -522,6 +525,11 @@ class _DesktopTopBar extends StatelessWidget {
                 onSelectPeriod: onSelectPeriod,
               ),
               const SizedBox(width: 8),
+              IconButton(
+                tooltip: 'Teman',
+                onPressed: () => context.go('/teman'),
+                icon: const Icon(Icons.people_outline),
+              ),
               const NotificationsButton(),
             ],
           ),
@@ -643,7 +651,10 @@ class _MobileTopBar extends StatelessWidget {
                       for (var i = -4; i <= 2; i++)
                         () {
                           final dt = DateTime(period.year, period.month + i, 1);
-                          final p = LedgerPeriod(year: dt.year, month: dt.month);
+                          final p = LedgerPeriod(
+                            year: dt.year,
+                            month: dt.month,
+                          );
                           final isCurrent =
                               p.year == period.year && p.month == period.month;
                           return PopupMenuItem<String>(
@@ -716,6 +727,11 @@ class _MobileTopBar extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 4),
+                IconButton(
+                  tooltip: 'Teman',
+                  onPressed: () => context.go('/teman'),
+                  icon: const Icon(Icons.people_outline),
+                ),
                 const NotificationsButton(compact: true),
                 const SizedBox(width: 4),
                 Tooltip(
@@ -923,7 +939,8 @@ class _MobileBottomNav extends StatelessWidget {
                 Expanded(
                   child: _MobileNavItem(
                     item: item,
-                    selected: item.routePath == currentPath ||
+                    selected:
+                        item.routePath == currentPath ||
                         (item.routePath == '/laporan' &&
                             currentPath == '/langganan'),
                     onTap: () => onSelectRoute(item.routePath),
@@ -979,15 +996,16 @@ class _MobileNavItem extends StatelessWidget {
                 item.shortLabel,
                 maxLines: 1,
                 softWrap: false,
-                style: AppTypography.labelSm(
-                  color: selected
-                      ? AppColors.primary
-                      : AppColors.onSurfaceVariant,
-                ).copyWith(
-                  fontSize: 10,
-                  height: 1.2,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                ),
+                style:
+                    AppTypography.labelSm(
+                      color: selected
+                          ? AppColors.primary
+                          : AppColors.onSurfaceVariant,
+                    ).copyWith(
+                      fontSize: 10,
+                      height: 1.2,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                    ),
               ),
             ),
           ],

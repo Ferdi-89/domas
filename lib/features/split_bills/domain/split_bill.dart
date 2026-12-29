@@ -111,6 +111,7 @@ class SplitBillMember {
     required this.splitBillId,
     required this.name,
     this.phoneNumber,
+    this.friendId,
     required this.amountOwed,
     this.isPaid = false,
     this.paidAt,
@@ -120,6 +121,7 @@ class SplitBillMember {
   final String splitBillId;
   final String name;
   final String? phoneNumber;
+  final String? friendId;
   final double amountOwed;
   final bool isPaid;
   final DateTime? paidAt;
@@ -143,6 +145,7 @@ class SplitBillMember {
       id: (map['id'] as num).toInt(),
       splitBillId: (map['split_bill_id'] ?? '').toString(),
       name: (map['name'] ?? '').toString(),
+      friendId: map['friend_id'] as String?,
       phoneNumber: map['phone_number'] as String?,
       amountOwed: _parseDouble(map['amount_owed']),
       isPaid: map['is_paid'] as bool? ?? false,
@@ -164,6 +167,7 @@ class SplitBillMember {
       id: id ?? this.id,
       splitBillId: splitBillId ?? this.splitBillId,
       name: name ?? this.name,
+      friendId: friendId,
       phoneNumber: phoneNumber ?? this.phoneNumber,
       amountOwed: amountOwed ?? this.amountOwed,
       isPaid: isPaid ?? this.isPaid,
@@ -243,16 +247,13 @@ class SplitBillBundle {
       items.fold(0.0, (sum, item) => sum + item.lineTotal);
 
   double get roundingAdjustment =>
-      bill.totalAmount -
-      (itemsSubtotal + bill.taxAmount - bill.discountAmount);
+      bill.totalAmount - (itemsSubtotal + bill.taxAmount - bill.discountAmount);
 
-  double get unpaidReceivableAmount => members
-      .where((m) => !m.isPaid)
-      .fold(0.0, (sum, m) => sum + m.amountOwed);
+  double get unpaidReceivableAmount =>
+      members.where((m) => !m.isPaid).fold(0.0, (sum, m) => sum + m.amountOwed);
 
-  double get paidCollectedAmount => members
-      .where((m) => m.isPaid)
-      .fold(0.0, (sum, m) => sum + m.amountOwed);
+  double get paidCollectedAmount =>
+      members.where((m) => m.isPaid).fold(0.0, (sum, m) => sum + m.amountOwed);
 
   int get paidMemberCount => members.where((m) => m.isPaid).length;
 

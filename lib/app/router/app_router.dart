@@ -1,3 +1,5 @@
+import '../../features/friends/social.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -17,6 +19,7 @@ import '../shell/inisiator_shell.dart';
 final appRouterProvider = Provider<GoRouter>((ref) {
   final refreshNotifier = ref.watch(authRouterNotifierProvider);
 
+  String? pending;
   return GoRouter(
     initialLocation: '/beranda',
     refreshListenable: refreshNotifier,
@@ -32,22 +35,34 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final isAuthRoute = path == '/login' || path == '/register';
 
       if (!isAuthenticated && !isAuthRoute) {
+        if (path.startsWith('/teman/')) pending = path;
         return '/login';
       }
-      if (isAuthenticated && isAuthRoute) {
-        return '/beranda';
+      if (isAuthenticated &&
+          (isAuthRoute || (pending != null && path == '/beranda'))) {
+        final next = pending;
+        pending = null;
+        return next ?? '/beranda';
       }
       return null;
     },
     routes: [
       ShellRoute(
         builder: (context, state, child) {
-          return InisiatorShell(
-            currentPath: state.uri.path,
-            child: child,
+          return UsernameGate(
+            child: InisiatorShell(currentPath: state.uri.path, child: child),
           );
         },
         routes: [
+          GoRoute(path: '/teman', builder: (_, _) => const FriendsPage()),
+          GoRoute(
+            path: '/teman/:token',
+            builder: (_, s) => FriendsPage(token: s.pathParameters['token']),
+          ),
+          GoRoute(
+            path: '/pengingat/:id',
+            builder: (_, s) => ReminderPage(id: s.pathParameters['id']!),
+          ),
           GoRoute(
             path: '/beranda',
             builder: (context, state) => const DashboardOverviewPage(),
@@ -86,10 +101,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
-      GoRoute(
-        path: '/login',
-        builder: (context, state) => const LoginPage(),
-      ),
+      GoRoute(path: '/login', builder: (context, state) => const LoginPage()),
       GoRoute(
         path: '/register',
         builder: (context, state) => const RegisterPage(),

@@ -7,6 +7,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../notifications/application/auto_capture_controller.dart';
+import '../../feedback/feedback.dart';
 import '../../notifications/presentation/auto_capture_sheet.dart';
 import '../application/auth_providers.dart';
 import '../domain/auth_validators.dart';
@@ -406,6 +407,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
               ),
               const SizedBox(height: 20),
 
+              const FeedbackSettings(),
+              const SizedBox(height: 20),
               // 4. Auto-Catat Notifikasi Card (khusus Android)
               if (autoCaptureSupported) ...[
                 Material(

@@ -31,13 +31,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
-    final success = await ref.read(authControllerProvider.notifier).signIn(
+    await ref.read(authControllerProvider.notifier).signIn(
           email: _emailController.text,
           password: _passwordController.text,
         );
-    if (success && mounted) {
-      context.go('/beranda');
-    }
+    // The router resumes any invitation after authentication.
   }
 
   Future<void> _showForgotPasswordDialog() async {

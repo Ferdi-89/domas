@@ -1,3 +1,5 @@
+import '../../features/friends/social.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
@@ -40,8 +42,8 @@ class _ReadAlertIdsNotifier extends Notifier<Set<String>> {
 
 final _readAlertIdsProvider =
     NotifierProvider<_ReadAlertIdsNotifier, Set<String>>(
-  _ReadAlertIdsNotifier.new,
-);
+      _ReadAlertIdsNotifier.new,
+    );
 
 /// Tombol lonceng notifikasi di topbar dengan badge dot merah untuk alert aktif
 /// (anggaran menipis/habis, saldo akun rendah, dan langganan jatuh tempo).
@@ -55,7 +57,11 @@ class NotificationsButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final alerts = _collectAlerts(ref);
     final readIds = ref.watch(_readAlertIdsProvider);
-    final hasUnread = alerts.any((a) => !readIds.contains(a.id));
+    final hasUnread = alerts.any(
+      (a) => a.id.startsWith('bill-')
+          ? a.id.endsWith('-false')
+          : !readIds.contains(a.id),
+    );
 
     final radius = BorderRadius.circular(compact ? 9999 : 12);
     final size = compact ? 36.0 : 40.0;
@@ -119,8 +125,9 @@ class NotificationsButton extends ConsumerWidget {
     final items = <_AlertItem>[];
 
     final budgetSummary = ref.watch(budgetsPeriodSummaryProvider);
-    final categoriesById =
-        ref.watch(transactionsControllerProvider).categoriesById;
+    final categoriesById = ref
+        .watch(transactionsControllerProvider)
+        .categoriesById;
     for (final eval in budgetSummary.alertEvaluations) {
       final pct = eval.percentageRounded;
       final isOver = eval.ratio >= 1.0;
@@ -135,8 +142,9 @@ class NotificationsButton extends ConsumerWidget {
               'Terpakai ${CurrencyFormatter.formatIdr(eval.spentAmount)} dari ${CurrencyFormatter.formatIdr(eval.budget.limitAmount)}',
           icon: Icons.pie_chart_outline_rounded,
           color: isOver ? AppColors.googleRedDark : AppColors.googleYellowDark,
-          tintColor:
-              isOver ? AppColors.googleRedTint : AppColors.googleYellowTint,
+          tintColor: isOver
+              ? AppColors.googleRedTint
+              : AppColors.googleYellowTint,
           routePath: '/anggaran',
         ),
       );
@@ -174,7 +182,20 @@ class NotificationsButton extends ConsumerWidget {
       );
     }
 
-    return items;
+    final rows = ref.watch(inboxProvider).asData?.value ?? [];
+    return [
+      for (final r in rows)
+        _AlertItem(
+          id: 'bill-${r['id']}-${r['seen']}',
+          title: r['seen'] == true ? 'Split Bill' : 'Baru - Split Bill',
+          subtitle: r['message'] as String,
+          icon: Icons.receipt_long,
+          color: AppColors.onSurface,
+          tintColor: AppColors.tintBlue,
+          routePath: '/pengingat/${r['id']}',
+        ),
+      ...items,
+    ];
   }
 
   void _showNotificationsPanel(BuildContext context, List<_AlertItem> alerts) {
